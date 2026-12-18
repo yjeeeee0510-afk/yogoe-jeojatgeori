@@ -1,7 +1,7 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 // Question: 실시간으로 요괴를 약하게 만들어 봉인하고, 봉인한 요괴가 옆에서 같이 싸우는 손맛이 마을→들판→레이드 한 판 동안 계속 재미있는가?
 // Date: 2026-12-18
-// 그래픽 시안 v4 B (굵은 검은 선 만화풍): 사람 넷과 도깨비불·도깨비를 앞모습 42×56칸으로 다시 그린다.
+// 그래픽 시안 v4 B (굵은 검은 선 만화풍): 사람 넷과 도깨비불·도깨비·물귀신을 앞모습 42×56칸으로, 구미호는 옆모습 78×46칸으로 다시 그린다.
 // 밑그림(SVG)을 칸마다 가장 많은 색으로 도트화하고, 정리 → 재질 경계 안쪽 선 → 손으로 찍은 얼굴 → 검은 외곽선 순서.
 // 밑그림을 읽는 일은 비동기라서, 다 구워지기 전까지는 예전 그림(chars.js)이 쓰이다가 끝나면 바꿔 낀다.
 (() => {
@@ -9,7 +9,7 @@
 const RAMPS = {
   hat:['h4','h3','h2','h1'], gold:['g','G'], hair:['c','b','a'], skin:['s','t','u','U'], eye:['i','v','e'], red:['r','q','Q'],
   bead:['Y'], white:['w','x','y'], vest:['j','k','K2'], leather:['J','K'], pants:['L','M','N'], boot:['F','D','E'],
-  scab:['Z'], charm:['C1','C2'], wood:['n'], metal:['m1','m2'], jade:['o1','o2','o3'], demon:['R1','R2','R3'], horn:['H1','H2'], fire:['f1','f2','f3','f4'], blush:['p'] };
+  scab:['Z'], charm:['C1','C2'], wood:['n'], metal:['m1','m2'], jade:['o1','o2','o3'], demon:['R1','R2','R3'], horn:['H1','H2'], fire:['f1','f2','f3','f4'], blush:['p'], pale:['P1','P2','P3'], wet:['W1','W2','W3'] };
 const GROUP = {}, DEEP = {};
 for (const gname in RAMPS) { const r = RAMPS[gname]; r.forEach(k => GROUP[k] = gname); DEEP[gname] = r[r.length - 1]; }
 DEEP.skin = 'U'; DEEP.eye = 'e'; DEEP.blush = 'U'; DEEP.bead = 'G';
@@ -20,7 +20,8 @@ const BASE = {
   r:'#f2645a', q:'#c2384a', Q:'#7e2242', Y:'#f8e2a0', w:'#f6f1e6', x:'#cfc6cc', y:'#958aa4', j:'#5a8ccc', k:'#335696', K2:'#22305e',
   J:'#9a6440', K:'#5e3a2c', L:'#ead7ab', M:'#c4a27c', N:'#8c6c5a', F:'#a26a48', D:'#6e4232', E:'#3c2428', Z:'#3c2c40', n:'#7a5040',
   m1:'#e4ecf4', m2:'#8e9ab0', o1:'#c4e2c4', o2:'#84b29a', o3:'#4e7468', C1:'#c2384a', C2:'#7e2242', R1:'#ff9e6e', R2:'#e0603e', R3:'#9e3640',
-  H1:'#f6ead0', H2:'#c8a870', f1:'#effdff', f2:'#82d8ff', f3:'#3a8ae0', f4:'#1e46a0' };
+  H1:'#f6ead0', H2:'#c8a870', f1:'#effdff', f2:'#82d8ff', f3:'#3a8ae0', f4:'#1e46a0',
+  P1:'#eef4f2', P2:'#b8d0d4', P3:'#7c98a8', W1:'#4a6272', W2:'#263644', W3:'#151d28' };
 const SV = s => `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="320" shape-rendering="crispEdges">${s}</svg>`;
 function head(P, o) {
   let s = '';
@@ -113,6 +114,54 @@ const dokkaebi = (P, nf, act) => SV(`<g transform="${act ? 'rotate(-40 184 250)'
   ${nf ? `<rect x="64" y="118" width="112" height="44" fill="${P.R1}"/><rect x="120" y="118" width="56" height="44" fill="${P.R2}"/>` : `<circle cx="92" cy="122" r="15" fill="${P.w}"/><circle cx="148" cy="122" r="15" fill="${P.x}"/><rect x="92" y="114" width="12" height="16" fill="${P.e}"/><rect x="146" y="114" width="12" height="16" fill="${P.e}"/>
   <path d="M82,148 Q120,190 158,148Z" fill="${P.e}"/><rect x="92" y="148" width="12" height="12" fill="${P.w}"/><rect x="136" y="148" width="12" height="12" fill="${P.w}"/>`}`);
 
+// 물귀신: 앞모습. 젖은 긴 머리가 얼굴을 반쯤 가리고, 해진 흰 소복, 창백한 손, 옷자락에서 물방울
+const ghost = (P, act) => {
+  const arms = act
+    ? `<path d="M82,200 L44,148 L22,166 L62,234Z" fill="${P.w}"/><path d="M158,200 L196,148 L218,166 L178,234Z" fill="${P.x}"/>
+       <ellipse cx="34" cy="142" rx="14" ry="14" fill="${P.P2}"/><rect x="22" y="112" width="6" height="26" fill="${P.P2}"/><rect x="31" y="106" width="6" height="30" fill="${P.P2}"/><rect x="40" y="112" width="6" height="26" fill="${P.P2}"/>
+       <ellipse cx="206" cy="142" rx="14" ry="14" fill="${P.P3}"/><rect x="194" y="112" width="6" height="26" fill="${P.P3}"/><rect x="203" y="106" width="6" height="30" fill="${P.P3}"/><rect x="212" y="112" width="6" height="26" fill="${P.P3}"/>`
+    : `<path d="M78,196 L54,214 L40,268 L78,272 L86,226Z" fill="${P.w}"/><path d="M162,196 L186,214 L200,268 L162,272 L154,226Z" fill="${P.x}"/>
+       <ellipse cx="58" cy="282" rx="12" ry="12" fill="${P.P2}"/><rect x="47" y="284" width="6" height="20" fill="${P.P2}"/><rect x="56" y="286" width="6" height="22" fill="${P.P2}"/><rect x="65" y="284" width="6" height="18" fill="${P.P2}"/>
+       <ellipse cx="182" cy="282" rx="12" ry="12" fill="${P.P3}"/><rect x="171" y="284" width="6" height="18" fill="${P.P3}"/><rect x="180" y="286" width="6" height="22" fill="${P.P3}"/><rect x="189" y="284" width="6" height="20" fill="${P.P3}"/>`;
+  return SV(`<path d="M58,120 C50,190 52,250 44,292 L64,280 L72,298 L88,282 L100,300 L120,286 L140,300 L152,282 L168,298 L176,280 L196,292 C188,250 190,190 182,120Z" fill="${P.W2}"/>
+  <path d="M152,130 C162,200 172,250 196,292 L176,280 L168,298 L152,282Z" fill="${P.W3}"/>
+  <path d="M76,190 L164,190 L188,298 L172,288 L160,306 L146,290 L132,308 L120,292 L108,308 L94,290 L80,306 L68,288 L52,298Z" fill="${P.w}"/>
+  <path d="M132,190 L164,190 L188,298 L172,288 L160,306 L146,290 L136,300Z" fill="${P.x}"/>
+  <path d="M100,190 L120,222 L140,190 L132,190 L120,206 L108,190Z" fill="${P.y}"/><rect x="72" y="244" width="96" height="9" fill="${P.y}"/>
+  <path d="M96,262 L100,300 L92,296Z" fill="${P.x}"/><path d="M146,258 L150,296 L142,292Z" fill="${P.y}"/>
+  <ellipse cx="82" cy="314" rx="5" ry="6" fill="${P.f2}"/><ellipse cx="134" cy="316" rx="5" ry="6" fill="${P.f2}"/><ellipse cx="166" cy="312" rx="4" ry="5" fill="${P.f3}"/>
+  ${arms}
+  <rect x="108" y="180" width="24" height="16" fill="${P.P3}"/>
+  <ellipse cx="120" cy="146" rx="46" ry="46" fill="${P.P2}"/><ellipse cx="110" cy="150" rx="30" ry="32" fill="${P.P1}"/>
+  <path d="M152,118 C172,150 162,184 132,190 L146,176 C158,162 160,140 152,118Z" fill="${P.P3}"/>
+  <path d="M58,150 C52,92 84,72 120,72 C156,72 188,92 182,150 L172,124 L164,150 L154,118 L142,140 L132,112 L122,128 L112,110 L102,138 L92,118 L80,146 L70,126Z" fill="${P.W2}"/>
+  <path d="M120,74 C150,74 180,92 182,150 L172,124 L164,150 L154,118 L142,140 L132,112 L124,124Z" fill="${P.W3}"/>
+  <path d="M58,110 L84,110 L80,250 L70,236 L62,256 L56,232Z" fill="${P.W2}"/><path d="M156,110 L182,110 L184,232 L178,256 L170,236 L160,250Z" fill="${P.W3}"/>
+  <path d="M70,90 C80,80 94,76 104,76 L88,96 L76,150 L70,140Z" fill="${P.W1}"/>`);
+};
+// 구미호: 옆모습(오른쪽을 본다), 78×46칸 단위로 그린다. 꼬리는 따로
+const SV2 = (w, h, s) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w * 6}" height="${h * 6}" shape-rendering="crispEdges"><g transform="scale(6)">${s}</g></svg>`;
+const foxBody = P => SV2(78, 46, `<path d="M19,31 L25,31 L24,43 L18,43Z" fill="${P.x}"/><path d="M43,30 L49,30 L49,43 L43,43Z" fill="${P.x}"/>
+  <rect x="17" y="42" width="8" height="2" fill="${P.G}"/><rect x="42" y="42" width="8" height="2" fill="${P.G}"/>
+  <ellipse cx="30" cy="27" rx="18" ry="9" fill="${P.w}"/><ellipse cx="31" cy="32" rx="12" ry="3" fill="${P.x}"/>
+  <ellipse cx="16" cy="28" rx="9" ry="10" fill="${P.w}"/><path d="M9,32 L19,33 L17,42 L9,42Z" fill="${P.w}"/><rect x="8" y="41" width="10" height="3" fill="${P.g}"/>
+  <ellipse cx="46" cy="24" rx="9" ry="10" fill="${P.w}"/><path d="M39,31 L42,35 L44,32 L47,36 L49,32 L52,34 L53,29Z" fill="${P.w}"/>
+  <path d="M48,28 L55,28 L55,41 L48,41Z" fill="${P.w}"/><rect x="47" y="41" width="9" height="3" fill="${P.g}"/>
+  <path d="M12,20 C22,16 34,16 42,18 L42,21 C34,20 22,20 13,23Z" fill="${P.g}"/>
+  <path d="M21,25 L26,22 L30,25 L26,24Z" fill="${P.q}"/><path d="M32,28 L37,25 L40,27 L36,27Z" fill="${P.q}"/>
+  <path d="M50,8 L52,0 L57,5Z" fill="${P.x}"/><path d="M51.5,6 L52.5,2.5 L55,5Z" fill="${P.p}"/>
+  <ellipse cx="60" cy="13" rx="12" ry="10" fill="${P.w}"/><path d="M66,9 L76,12.5 L76,15 L67,19 L60,18Z" fill="${P.w}"/><path d="M63,17 L75,15 L67,19Z" fill="${P.x}"/>
+  <path d="M70,10 C71,16 68,21 61,22 L57,20 C64,20 68,16 70,10Z" fill="${P.x}"/>
+  <path d="M51,15 L47,22 L52,20 L51,25 L56,20Z" fill="${P.w}"/>
+  <path d="M56,5 L62,0 L65,7Z" fill="${P.w}"/><path d="M57.5,5 L61.5,1.5 L63.5,6Z" fill="${P.p}"/>
+  <path d="M59,4 L60.5,5.5 L59,7 L57.5,5.5Z" fill="${P.r}"/>
+  <path d="M47,18 L57,22 L56,25 L46,21Z" fill="${P.q}"/><circle cx="52" cy="26" r="2" fill="${P.g}"/>`);
+const foxTail = P => SV2(24, 40, `<path d="M12,40 C8,36 6,30 5,24 C3,16 6,8 13,2 C16,0 19,1 20,3 C17,6 17,9 19,13 C22,19 21,28 17,34 C16,37 14,39 12,40Z" fill="${P.L}"/>
+  <path d="M19,13 C22,19 21,28 17,34 C16,37 14,39 12,40 C16,32 18,24 16,15Z" fill="${P.M}"/>
+  <path d="M5,20 C4,13 7,7 13,2 C16,0 19,1 20,3 C17,6 17,9 19,13 L16,12 L14,16 L11,13 L8,17 L6,15Z" fill="${P.w}"/>
+  <path d="M12,40 C10,38 8,36 8,34 L17,34 C16,37 14,39 12,40Z" fill="${P.g}"/>
+  <path d="M9,22 L12,26 L10,26Z" fill="${P.M}"/><path d="M11,29 L14,31 L12,31Z" fill="${P.M}"/>`);
+
 const EYE5 = [[0,0,'e'],[1,0,'e'],[2,0,'e'],[0,1,'i'],[1,1,'i'],[2,1,'e'],[0,2,'i'],[1,2,'e'],[2,2,'e'],[0,3,'e'],[1,3,'v'],[2,3,'v'],[0,4,'v'],[1,4,'v'],[2,4,'v']];
 const at = (list, ox, oy) => list.map(([x, y, k]) => [x + ox, y + oy, k]);
 const FACES = {
@@ -123,13 +172,16 @@ const FACES = {
   wisp:   { eye: [[0,0,'e'],[1,0,'e'],[2,0,'e'],[0,1,'i'],[1,1,'e'],[2,1,'e'],[0,2,'e'],[1,2,'e'],[2,2,'e'],[0,3,'e'],[1,3,'e'],[2,3,'e']].map(([x, y, k]) => [x + 17, y + 35, k]), dx: 6, mirror: [], center: [[20,42,'e'],[21,42,'e']] },
   goblin: { eye: [], dx: 0, mirror: [[13,18,'a'],[14,18,'a'],[15,18,'a'],[16,18,'a'],[17,18,'a'],[18,19,'a'],
       [14,19,'w'],[15,19,'w'],[16,19,'w'],[13,20,'w'],[14,20,'w'],[15,20,'w'],[16,20,'e'],[17,20,'e'],[13,21,'w'],[14,21,'w'],[15,21,'w'],[16,21,'e'],[17,21,'e'],[14,22,'w'],[15,22,'w'],[16,22,'w'],[17,22,'w'],
-      [15,26,'e'],[16,26,'e'],[17,26,'w'],[18,26,'e'],[19,26,'e'],[20,26,'e'],[16,27,'e'],[17,27,'w'],[18,27,'e'],[19,27,'e'],[20,27,'e'],[18,28,'e'],[19,28,'e'],[20,28,'e']], center: [] } };
+      [15,26,'e'],[16,26,'e'],[17,26,'w'],[18,26,'e'],[19,26,'e'],[20,26,'e'],[16,27,'e'],[17,27,'w'],[18,27,'e'],[19,27,'e'],[20,27,'e'],[18,28,'e'],[19,28,'e'],[20,28,'e']], center: [] },
+  ghost:  { eye: [[0,0,'e'],[1,0,'e'],[2,0,'e'],[0,1,'r'],[1,1,'Y'],[2,1,'r'],[0,2,'e'],[1,2,'r'],[2,2,'e']].map(([x, y, k]) => [x + 15, y + 26, k]), dx: 9, mirror: [], center: [[19,31,'e'],[20,31,'e'],[21,31,'e'],[22,31,'e'],[20,32,'e'],[21,32,'e']] },
+  fox:    { eye: [], dx: 0, mirror: [], center: [[62,11,'e'],[63,11,'e'],[64,11,'e'],[65,11,'r'],[66,10,'r'],[61,12,'r'],[62,12,'i'],[63,12,'g'],[64,12,'e'],[65,12,'r'],[62,13,'e'],[63,13,'g'],[64,13,'e'],
+      [75,13,'e'],[76,13,'e'],[75,14,'e'],[68,17,'e'],[69,17,'e'],[70,17,'e'],[71,16,'e'],[56,15,'r'],[57,15,'r'],[56,17,'r'],[57,17,'r']] } };
 
   // ---- 밑그림 → 칸 글자 (비동기, 한 번만)
   const W = 42, H = 56, CELL = 6;
   const hex2rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
   const mix = (h1, h2, t) => { const a = hex2rgb(h1), b = hex2rgb(h2); return '#' + a.map((v, i) => Math.round(v + (b[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
-  async function toGrid(svgText, P) {
+  async function toGrid(svgText, P, W = 42, H = 56) {
     const KEYS = Object.keys(P), RGB = KEYS.map(k => hex2rgb(P[k]));
     const near = (r, g, b) => { let best = 0, bd = 1e9; RGB.forEach((c, i) => { const d = (c[0]-r)**2 + (c[1]-g)**2 + (c[2]-b)**2; if (d < bd) { bd = d; best = i; } }); return KEYS[best]; };
     const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgText); await img.decode();
@@ -157,6 +209,7 @@ const FACES = {
   }
   // ---- 칸 글자 → 게임 그림 {c, white, w, h} (동기: 색만 바꿔 다시 칠할 수 있다)
   function paint(grid, P, face, dy = 0) {
+    const H = grid.length, W = grid[0].length;
     const at = (x, y) => (x >= 0 && y >= 0 && x < W && y < H) ? grid[y][x] : '.';
     const col = grid.map(r => r.map(k => k === '.' ? null : P[k]));
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const k = grid[y][x]; if (k === '.' || KEEP.has(k)) continue;
@@ -165,7 +218,7 @@ const FACES = {
       if ((up !== '.' && GROUP[up] !== gk && !isE(up)) || (lf !== '.' && GROUP[lf] !== gk && !isE(lf))) col[y][x] = mix(P[DEEP[gk]], '#120a14', 0.45); }
     if (face) { const F = FACES[face], put = (x, y, k) => { y += dy; if (y >= 0 && y < H && col[y][x]) col[y][x] = P[k]; };
       for (const [x, y, k] of F.eye) { put(x, y, k); put(x + F.dx, y, k); }
-      for (const [x, y, k] of F.mirror) { put(x, y, k); put(41 - x, y, k); }
+      for (const [x, y, k] of F.mirror) { put(x, y, k); put(W - 1 - x, y, k); }
       for (const [x, y, k] of F.center) put(x, y, k); }
     const PW = W + 2, PH = H + 2, c = document.createElement('canvas'); c.width = PW; c.height = PH;
     const g = c.getContext('2d'), im = g.createImageData(PW, PH);
@@ -196,6 +249,11 @@ const FACES = {
     for (const k of ['pojol', 'mudang', 'seonbi']) ART.SPR[k] = ppl(k, BASE);
     ART.SPR.wisp = { idle: paint(wg.idle, BASE, 'wisp'), idle2: paint(wg.idle2, BASE, 'wisp'), float: 3 };
     ART.SPR.club = { idle: paint(cg.idle, BASE, 'goblin'), act: paint(cg.act, BASE, 'goblin') };
+    const gg = { idle: await toGrid(ghost(P), P), act: await toGrid(ghost(P, true), P) };
+    ART.SPR.water = { idle: paint(gg.idle, BASE, 'ghost'), act: paint(gg.act, BASE, 'ghost'), float: 2 };
+    const fb = await toGrid(foxBody(P), P, 78, 46), ft = await toGrid(foxTail(P), P, 24, 40);
+    ART.SPR.fox = { idle: paint(fb, BASE, 'fox') }; ART.TAIL = paint(ft, BASE, null);
+    ART.FOX_HIP = [11, 22]; ART.FOX_NOSE = [79, 9]; // 바깥선 1칸을 더한 그림 기준
     // 사냥꾼: 장비 색(A 옷, X 칼날, C 부적)으로 조끼·칼·주머니를 다시 칠한다
     const old = ART.hunter, cache = {}, sh = ART.shade;
     ART.hunter = colors => {

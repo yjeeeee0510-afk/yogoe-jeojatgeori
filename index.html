@@ -322,11 +322,11 @@ function shadowAt(x, y, w) { // 가장자리가 옅은 도트 타원 그림자
 }
 const TAILS = {};
 function tailRot(deg) { // 꼬리를 밑동 기준으로 돌린 그림 (4도 단위로 한 번씩 굽는다)
-  deg = Math.round(deg / 4) * 4; if (TAILS[deg]) return TAILS[deg];
+  deg = Math.round(deg / 4) * 4; if (TAILS[deg] && TAILS[deg].src === A.TAIL) return TAILS[deg];
   const S = A.TAIL.h * 2 + 4;
   const mk = img => { const c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
     g.translate(S / 2, S / 2); g.rotate(deg * Math.PI / 180); g.drawImage(img, -Math.round(A.TAIL.w / 2), -A.TAIL.h + 2); return c; };
-  return TAILS[deg] = { c: mk(A.TAIL.c), white: mk(A.TAIL.white), S };
+  return TAILS[deg] = { c: mk(A.TAIL.c), white: mk(A.TAIL.white), S, src: A.TAIL };
 }
 function drawFox(x, y, px, face, t, tails, charge, flash) { // 구미호: 꼬리(남은 체력만큼) → 몸 → 여우구슬
   const B = A.SPR.fox.idle, hx = (A.FOX_HIP[0] + 1 - B.w / 2) * px, hy = -(B.h - A.FOX_HIP[1] - 1) * px;
