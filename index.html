@@ -41,6 +41,7 @@
 <script src="config.js"></script>
 <script src="art.js"></script>
 <script src="chars.js"></script>
+<script src="sprites4.js"></script>
 <script>
 'use strict';
 // 요괴 저잣거리: 봇으로 북적이는 조선 장터에서 퀘스트를 받아 들판의 요괴를 실시간으로 싸워
@@ -1901,7 +1902,7 @@ function drawHud() {
   const p = state.p, st = pStats(), t = state.t;
   box(10, 10, 400, 124);
   ctx.fillStyle = UI.edge; ctx.fillRect(20, 22, 66, 66); ctx.fillStyle = '#3a4a7a'; ctx.fillRect(22, 24, 62, 62); ctx.fillStyle = '#4e62a0'; ctx.fillRect(22, 24, 62, 20);
-  { const hs = A.hunter(hunterColors(p)).idle; ctx.imageSmoothingEnabled = false; ctx.drawImage(hs.c, 6, 0, 26, 24, 22, 22, 64, 59); }
+  { const hs = A.hunter(hunterColors(p)).idle; ctx.imageSmoothingEnabled = false; if (A.V4) { const [bx, by, bw, bh] = A.HEAD_BOX; ctx.drawImage(hs.c, bx, by, bw, bh, 22, 22, 64, 64); } else ctx.drawImage(hs.c, 6, 0, 26, 24, 22, 22, 64, 59); }
   ctx.fillStyle = '#f0c060'; ctx.fillRect(20, 88, 66, 2);
   ctx.save(); ctx.translate(70, 0);
   textO(`Lv ${p.lv} 요괴 사냥꾼`, 28, 34, 19, UI.gold, 'left', true);

@@ -1,0 +1,212 @@
+// PROTOTYPE - NOT FOR PRODUCTION
+// Question: 실시간으로 요괴를 약하게 만들어 봉인하고, 봉인한 요괴가 옆에서 같이 싸우는 손맛이 마을→들판→레이드 한 판 동안 계속 재미있는가?
+// Date: 2026-12-18
+// 그래픽 시안 v4 B (굵은 검은 선 만화풍): 사람 넷과 도깨비불·도깨비를 앞모습 42×56칸으로 다시 그린다.
+// 밑그림(SVG)을 칸마다 가장 많은 색으로 도트화하고, 정리 → 재질 경계 안쪽 선 → 손으로 찍은 얼굴 → 검은 외곽선 순서.
+// 밑그림을 읽는 일은 비동기라서, 다 구워지기 전까지는 예전 그림(chars.js)이 쓰이다가 끝나면 바꿔 낀다.
+(() => {
+  const ART = window.ART;
+const RAMPS = {
+  hat:['h4','h3','h2','h1'], gold:['g','G'], hair:['c','b','a'], skin:['s','t','u','U'], eye:['i','v','e'], red:['r','q','Q'],
+  bead:['Y'], white:['w','x','y'], vest:['j','k','K2'], leather:['J','K'], pants:['L','M','N'], boot:['F','D','E'],
+  scab:['Z'], charm:['C1','C2'], wood:['n'], metal:['m1','m2'], jade:['o1','o2','o3'], demon:['R1','R2','R3'], horn:['H1','H2'], fire:['f1','f2','f3','f4'], blush:['p'] };
+const GROUP = {}, DEEP = {};
+for (const gname in RAMPS) { const r = RAMPS[gname]; r.forEach(k => GROUP[k] = gname); DEEP[gname] = r[r.length - 1]; }
+DEEP.skin = 'U'; DEEP.eye = 'e'; DEEP.blush = 'U'; DEEP.bead = 'G';
+const KEEP = new Set(['i', 'Y', 'v', 'p', 'g']);
+const BASE = {
+  h4:'#7a7698', h3:'#4c4868', h2:'#2e2a44', h1:'#1b1828', g:'#f0c25a', G:'#a8702c', c:'#6a5a84', b:'#3e3454', a:'#221d34',
+  s:'#fcd8b2', t:'#efab86', u:'#c4765e', U:'#8e4c4c', e:'#24162a', v:'#4a6ab8', i:'#ffffff', p:'#f08a80',
+  r:'#f2645a', q:'#c2384a', Q:'#7e2242', Y:'#f8e2a0', w:'#f6f1e6', x:'#cfc6cc', y:'#958aa4', j:'#5a8ccc', k:'#335696', K2:'#22305e',
+  J:'#9a6440', K:'#5e3a2c', L:'#ead7ab', M:'#c4a27c', N:'#8c6c5a', F:'#a26a48', D:'#6e4232', E:'#3c2428', Z:'#3c2c40', n:'#7a5040',
+  m1:'#e4ecf4', m2:'#8e9ab0', o1:'#c4e2c4', o2:'#84b29a', o3:'#4e7468', C1:'#c2384a', C2:'#7e2242', R1:'#ff9e6e', R2:'#e0603e', R3:'#9e3640',
+  H1:'#f6ead0', H2:'#c8a870', f1:'#effdff', f2:'#82d8ff', f3:'#3a8ae0', f4:'#1e46a0' };
+const SV = s => `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="320" shape-rendering="crispEdges">${s}</svg>`;
+function head(P, o) {
+  let s = '';
+  if (o.topknot) s += `<circle cx="120" cy="66" r="18" fill="${P.b}"/><circle cx="114" cy="60" r="8" fill="${P.c}"/>`;
+  s += `<ellipse cx="66" cy="150" rx="9" ry="13" fill="${P.t}"/><ellipse cx="174" cy="150" rx="9" ry="13" fill="${P.u}"/>
+   <ellipse cx="120" cy="142" rx="54" ry="50" fill="${P.t}"/>
+   <ellipse cx="108" cy="150" rx="38" ry="34" fill="${P.s}"/>
+   <path d="M158,116 C180,150 170,186 136,192 L150,178 C164,164 166,140 158,116Z" fill="${P.u}"/>
+   <path d="M64,138 C60,96 90,80 120,80 C150,80 180,96 176,138 L168,126 L160,108 L148,130 L136,104 L122,128 L108,104 L96,130 L84,108 L74,126Z" fill="${P.b}"/>
+   <path d="M76,112 C86,92 102,86 118,86 L100,104 L90,120Z" fill="${P.c}"/>
+   <path d="M150,92 C164,100 172,114 176,138 L168,126 L160,108Z" fill="${P.a}"/>
+   <rect x="60" y="116" width="14" height="58" fill="${P.b}"/><rect x="166" y="116" width="14" height="58" fill="${P.a}"/>
+   ${o.noface ? '' : `<rect x="82" y="126" width="24" height="7" fill="${P.a}"/><rect x="134" y="126" width="24" height="7" fill="${P.a}"/>
+   <rect x="84" y="138" width="20" height="32" fill="${P.e}"/><rect x="84" y="154" width="20" height="14" fill="${P.v}"/><rect x="86" y="140" width="9" height="10" fill="${P.i}"/>
+   <rect x="136" y="138" width="20" height="32" fill="${P.e}"/><rect x="136" y="154" width="20" height="14" fill="${P.v}"/><rect x="138" y="140" width="9" height="10" fill="${P.i}"/>
+   <rect x="70" y="172" width="16" height="8" fill="${P.p}"/><rect x="154" y="172" width="16" height="8" fill="${P.p}"/>
+   <rect x="113" y="182" width="14" height="6" fill="${P.U}"/>`}`;
+  return s;
+}
+function hat(P, o) {
+  switch (o.hat) {
+    case 'band': return `<rect x="60" y="102" width="120" height="14" fill="${P.q}"/><rect x="60" y="102" width="60" height="6" fill="${P.r}"/>
+      <path d="M62,104 L34,122 L18,160 L30,164 L44,130 L66,116Z" fill="${P.q}"/><path d="M60,112 L40,150 L36,188 L48,188 L52,152 L68,120Z" fill="${P.Q}"/>`;
+    case 'jeollip': return `<ellipse cx="120" cy="102" rx="80" ry="15" fill="${P.h1}"/><ellipse cx="116" cy="98" rx="74" ry="10" fill="${P.h2}"/>
+      <ellipse cx="120" cy="74" rx="50" ry="34" fill="${P.h2}"/><ellipse cx="104" cy="66" rx="24" ry="20" fill="${P.h3}"/><path d="M150,52 C168,70 170,90 160,100 L140,100Z" fill="${P.h1}"/>
+      <rect x="70" y="90" width="100" height="10" fill="${P.q}"/><circle cx="120" cy="36" r="15" fill="${P.r}"/><circle cx="126" cy="42" r="8" fill="${P.Q}"/><rect x="112" y="22" width="16" height="8" fill="${P.g}"/>`;
+    case 'gokkal': return `<path d="M70,110 L120,14 L170,110Z" fill="${P.w}"/><path d="M120,14 L170,110 L140,110Z" fill="${P.x}"/>
+      <rect x="66" y="98" width="108" height="14" fill="${P.q}"/><rect x="66" y="98" width="54" height="6" fill="${P.r}"/><circle cx="120" cy="62" r="10" fill="${P.g}"/>
+      <path d="M100,54 L110,40 L114,66Z" fill="${P.j}"/><path d="M140,54 L130,40 L126,66Z" fill="${P.k}"/>`;
+    case 'gat': return `<rect x="104" y="190" width="9" height="48" fill="${P.Y}"/><rect x="128" y="190" width="9" height="48" fill="${P.G}"/>
+      <ellipse cx="120" cy="102" rx="100" ry="15" fill="${P.h1}"/><ellipse cx="114" cy="98" rx="92" ry="10" fill="${P.h2}"/><rect x="34" y="94" width="50" height="6" fill="${P.h3}"/>
+      <path d="M90,34 Q120,24 150,34 L154,98 L86,98Z" fill="${P.h2}"/><path d="M90,34 L106,30 L104,98 L86,98Z" fill="${P.h3}"/><path d="M136,30 L150,34 L154,98 L136,98Z" fill="${P.h1}"/>
+      <rect x="86" y="84" width="68" height="10" fill="${P.h4}"/>`;
+  }
+  return '';
+}function person(P, o) {
+  const bot = o.long ? 302 : 266, vb = o.long ? 258 : 262;
+  let s = '';
+  const ly = o.walk ? -12 : 0, bob = o.walk ? -6 : 0, A = !!o.act;
+  const G = (t, str) => A && t ? `<g transform="${t}">${str}</g>` : str;
+  const WT = { sword: 'rotate(105 64 248)', spear: 'rotate(-28 190 268)' };
+  if (o.hold === 'spear') s += G(WT.spear, `<rect x="186" y="24" width="10" height="290" fill="${P.n}"/>`);
+  if (o.hold === 'sword') s += G(WT.sword, `<path d="M62,240 L76,250 L36,308 L22,298Z" fill="${P.m2}"/><path d="M62,240 L68,244 L28,302 L22,298Z" fill="${P.m1}"/><rect x="18" y="292" width="16" height="16" fill="${P.G}"/>`);
+  s += `<ellipse cx="98" cy="${308 + ly}" rx="19" ry="10" fill="${P.E}"/><ellipse cx="142" cy="308" rx="19" ry="10" fill="${P.E}"/>
+    <ellipse cx="98" cy="${302 + ly}" rx="18" ry="10" fill="${P.D}"/><ellipse cx="142" cy="302" rx="18" ry="10" fill="${P.D}"/><ellipse cx="94" cy="${298 + ly}" rx="9" ry="5" fill="${P.F}"/><g transform="translate(0,${bob})">`;
+  if (!o.long) s += `<rect x="86" y="256" width="68" height="44" fill="${P.L}"/><rect x="124" y="256" width="30" height="44" fill="${P.M}"/><rect x="116" y="268" width="8" height="34" fill="${P.N}"/>
+    <rect x="86" y="282" width="68" height="14" fill="${P.w}"/><rect x="124" y="282" width="30" height="14" fill="${P.x}"/>`;
+  s += `<path d="M72,192 L168,192 L180,${bot} L60,${bot}Z" fill="${P[o.body[0]]}"/><path d="M130,192 L168,192 L180,${bot} L136,${bot}Z" fill="${P[o.body[1]]}"/>`;
+  if (o.long) s += `<path d="M74,192 L94,192 L84,${bot} L60,${bot}Z" fill="${P[o.body[2] || o.body[0]]}"/><rect x="116" y="262" width="8" height="40" fill="${P[o.body[1]]}"/>`;
+  if (o.skirt) s += `<path d="M64,256 L176,256 L188,304 L52,304Z" fill="${P.q}"/><path d="M64,256 L96,256 L88,304 L52,304Z" fill="${P.r}"/><path d="M140,256 L176,256 L188,304 L148,304Z" fill="${P.Q}"/>`;
+  if (o.vest) { const [v1, v2, v3] = o.vest;
+    s += `<path d="M78,194 L162,194 L170,${vb} L70,${vb}Z" fill="${P[v2]}"/><path d="M78,194 L100,194 L94,${vb} L70,${vb}Z" fill="${P[v1]}"/>
+      <path d="M140,194 L162,194 L170,${vb} L146,${vb}Z" fill="${P[v3]}"/><rect x="112" y="194" width="16" height="${vb - 194}" fill="${P[o.body[0]]}"/>`; }
+  if (o.badge) s += `<circle cx="120" cy="226" r="17" fill="${P.g}"/><circle cx="120" cy="226" r="12" fill="${P.Q}"/><circle cx="116" cy="222" r="5" fill="${P.q}"/>`;
+  s += `<path d="M100,190 L120,214 L140,190 L132,190 L120,204 L108,190Z" fill="${P.w}"/>`;
+  s += `<rect x="64" y="246" width="112" height="13" fill="${P[o.belt[1]]}"/><rect x="64" y="246" width="56" height="5" fill="${P[o.belt[0]]}"/>`;
+  if (o.tassel) s += `<rect x="146" y="256" width="9" height="36" fill="${P.q}"/><rect x="144" y="286" width="13" height="10" fill="${P.r}"/>`;
+  if (o.pouch) s += `<path d="M76,256 L100,256 L100,280 C94,288 82,288 76,280Z" fill="${P.C1}"/><rect x="84" y="260" width="8" height="8" fill="${P.g}"/>`;
+  const L = 'M74,196 L50,212 L40,264 L70,268 L80,224Z', R = 'M166,196 L190,212 L200,264 L170,268 L160,224Z';
+  s += `<path d="${L}" fill="${P[o.sleeve[0]]}"/><path d="${R}" fill="${P[o.sleeve[1]]}"/>`;
+  if (o.saekdong) s += `<clipPath id="sl"><path d="${L}"/><path d="${R}"/></clipPath><g clip-path="url(#sl)">
+    <rect x="30" y="214" width="180" height="10" fill="${P.r}"/><rect x="30" y="224" width="180" height="10" fill="${P.Y}"/><rect x="30" y="234" width="180" height="10" fill="${P.j}"/><rect x="30" y="244" width="180" height="10" fill="${P.o1}"/></g>`;
+  s += `<path d="M40,254 L70,258 L70,268 L40,264Z" fill="${P[o.cuff]}"/><path d="M200,254 L170,258 L170,268 L200,264Z" fill="${P[o.cuff]}"/>`;
+  s += `<circle cx="55" cy="272" r="11" fill="${P.t}"/><circle cx="185" cy="272" r="11" fill="${P.u}"/>`;
+  if (o.hold === 'spear') s += G(WT.spear, `<rect x="186" y="24" width="10" height="236" fill="${P.n}"/><path d="M191,0 L203,30 L179,30Z" fill="${P.m1}"/><path d="M191,0 L203,30 L191,30Z" fill="${P.m2}"/><ellipse cx="191" cy="40" rx="14" ry="10" fill="${P.r}"/>`) + `<circle cx="185" cy="268" r="11" fill="${P.u}"/>`;
+  if (o.hold === 'sword') s += G(WT.sword, `<path d="M68,244 L84,222 L94,230 L78,252Z" fill="${P.n}"/><rect x="62" y="240" width="18" height="10" fill="${P.g}"/>`);
+  if (o.hold === 'bells') s += G('translate(-6,-34)', `<rect x="52" y="262" width="6" height="22" fill="${P.G}"/><circle cx="46" cy="290" r="8" fill="${P.g}"/><circle cx="62" cy="292" r="8" fill="${P.g}"/><circle cx="54" cy="302" r="8" fill="${P.G}"/>`)
+    + G('rotate(-35 186 270)', `<path d="M186,270 L232,236 L222,216 L194,214Z" fill="${P.r}"/><path d="M186,270 L222,216 L208,214Z" fill="${P.Y}"/>`);
+  if (o.hold === 'book') s += G('translate(0,-26)', `<rect x="30" y="250" width="30" height="40" fill="${P.k}"/><rect x="34" y="254" width="26" height="32" fill="${P.w}"/><rect x="30" y="250" width="8" height="40" fill="${P.K2}"/>`)
+    + G('rotate(-55 184 278)', `<path d="M182,276 L214,230 L224,238 L192,282Z" fill="${P.H2}"/><path d="M182,276 L210,234 L214,238 L186,280Z" fill="${P.H1}"/>`);
+  s += `<rect x="108" y="180" width="24" height="16" fill="${P.u}"/>` + head(P, o) + hat(P, o) + '</g>';
+  return SV(s);
+}
+const wisp = (P, nf, f2) => SV(`<g transform="${f2 ? 'translate(120,300) scale(1.06,0.94) translate(-120,-300)' : ''}"><path d="M120,24 C142,70 198,100 190,190 C184,264 152,300 120,300 C88,300 56,264 50,190 C46,130 90,110 94,58 C104,80 114,60 120,24Z" fill="${P.f3}"/>
+  <path d="M64,124 C54,92 72,70 64,44 C94,70 100,100 92,132Z" fill="${P.f3}"/><path d="M180,120 C196,96 186,74 196,52 C212,86 200,112 186,140Z" fill="${P.f4}"/>
+  <path d="M182,168 C190,232 162,286 124,298 L148,272 C168,242 176,212 182,168Z" fill="${P.f4}"/>
+  <ellipse cx="120" cy="208" rx="58" ry="72" fill="${P.f2}"/><ellipse cx="108" cy="214" rx="34" ry="46" fill="${P.f1}"/>
+  ${nf ? '' : `<rect x="94" y="196" width="18" height="26" fill="${P.e}"/><rect x="132" y="196" width="18" height="26" fill="${P.e}"/><rect x="112" y="236" width="18" height="9" fill="${P.e}"/>`}</g>`);
+const dokkaebi = (P, nf, act) => SV(`<g transform="${act ? 'rotate(-40 184 250)' : ''}"><path d="M172,256 L214,118 L240,128 L196,266Z" fill="${P.J}"/><path d="M214,118 L240,128 L232,150 L206,142Z" fill="${P.K}"/>
+  <circle cx="212" cy="160" r="7" fill="${P.Y}"/><circle cx="202" cy="196" r="7" fill="${P.Y}"/><circle cx="192" cy="230" r="7" fill="${P.Y}"/></g>
+  <ellipse cx="96" cy="300" rx="22" ry="12" fill="${P.R3}"/><ellipse cx="146" cy="300" rx="22" ry="12" fill="${P.R3}"/>
+  <rect x="82" y="254" width="30" height="44" fill="${P.R2}"/><rect x="128" y="254" width="30" height="44" fill="${P.R3}"/>
+  <ellipse cx="120" cy="218" rx="58" ry="48" fill="${P.R2}"/><ellipse cx="104" cy="208" rx="34" ry="30" fill="${P.R1}"/><path d="M168,200 C178,240 156,262 130,266 L150,246 C164,232 168,216 168,200Z" fill="${P.R3}"/>
+  <path d="M66,226 L174,226 L180,266 L60,266Z" fill="${P.Y}"/><path d="M84,226 L96,226 L90,266 L76,266Z" fill="${P.e}"/><path d="M118,226 L130,226 L126,266 L112,266Z" fill="${P.e}"/><path d="M152,226 L164,226 L164,266 L150,266Z" fill="${P.e}"/>
+  <path d="M70,188 L40,214 L36,256 L58,258 L66,220Z" fill="${P.R1}"/><circle cx="48" cy="262" r="12" fill="${P.R2}"/><circle cx="182" cy="244" r="13" fill="${P.R2}"/>
+  <path d="M104,62 L120,8 L136,62Z" fill="${P.H1}"/><path d="M120,8 L136,62 L124,62Z" fill="${P.H2}"/>
+  <ellipse cx="120" cy="120" rx="66" ry="60" fill="${P.R2}"/><ellipse cx="104" cy="108" rx="44" ry="38" fill="${P.R1}"/><path d="M170,92 C192,130 176,170 140,178 L158,160 C172,144 174,120 170,92Z" fill="${P.R3}"/>
+  <path d="M56,108 L48,70 L76,84 L84,56 L104,74 L120,60 L136,74 L156,56 L164,84 L192,70 L184,108 L168,90 L120,82 L72,90Z" fill="${P.a}"/>
+  <rect x="74" y="96" width="34" height="9" fill="${P.a}"/><rect x="132" y="96" width="34" height="9" fill="${P.a}"/>
+  ${nf ? `<rect x="64" y="118" width="112" height="44" fill="${P.R1}"/><rect x="120" y="118" width="56" height="44" fill="${P.R2}"/>` : `<circle cx="92" cy="122" r="15" fill="${P.w}"/><circle cx="148" cy="122" r="15" fill="${P.x}"/><rect x="92" y="114" width="12" height="16" fill="${P.e}"/><rect x="146" y="114" width="12" height="16" fill="${P.e}"/>
+  <path d="M82,148 Q120,190 158,148Z" fill="${P.e}"/><rect x="92" y="148" width="12" height="12" fill="${P.w}"/><rect x="136" y="148" width="12" height="12" fill="${P.w}"/>`}`);
+
+const EYE5 = [[0,0,'e'],[1,0,'e'],[2,0,'e'],[0,1,'i'],[1,1,'i'],[2,1,'e'],[0,2,'i'],[1,2,'e'],[2,2,'e'],[0,3,'e'],[1,3,'v'],[2,3,'v'],[0,4,'v'],[1,4,'v'],[2,4,'v']];
+const at = (list, ox, oy) => list.map(([x, y, k]) => [x + ox, y + oy, k]);
+const FACES = {
+  bright: { eye: at(EYE5, 15, 24), dx: 9, mirror: [[12,30,'p'],[13,30,'p']], center: [[20,32,'U'],[21,32,'U']] },
+  stern:  { eye: at(EYE5, 15, 25), dx: 9, mirror: [[13,22,'a'],[14,22,'a'],[15,23,'a'],[16,23,'a'],[17,24,'a']], center: [[19,32,'U'],[20,32,'U'],[21,32,'U'],[22,32,'U']] },
+  smile:  { eye: [], dx: 0, mirror: [[14,27,'e'],[15,26,'e'],[16,26,'e'],[17,26,'e'],[18,27,'e'],[13,29,'p'],[14,29,'p'],[15,29,'p']], center: [[19,31,'U'],[20,32,'U'],[21,32,'U'],[22,31,'U']] },
+  calm:   { eye: [[0,0,'a'],[1,0,'a'],[2,0,'a'],[0,1,'e'],[1,1,'e'],[2,1,'e'],[0,2,'i'],[1,2,'e'],[2,2,'e'],[0,3,'v'],[1,3,'v'],[2,3,'v']].map(([x, y, k]) => [x + 15, y + 25, k]), dx: 9, mirror: [], center: [[20,32,'U'],[21,32,'U']] },
+  wisp:   { eye: [[0,0,'e'],[1,0,'e'],[2,0,'e'],[0,1,'i'],[1,1,'e'],[2,1,'e'],[0,2,'e'],[1,2,'e'],[2,2,'e'],[0,3,'e'],[1,3,'e'],[2,3,'e']].map(([x, y, k]) => [x + 17, y + 35, k]), dx: 6, mirror: [], center: [[20,42,'e'],[21,42,'e']] },
+  goblin: { eye: [], dx: 0, mirror: [[13,18,'a'],[14,18,'a'],[15,18,'a'],[16,18,'a'],[17,18,'a'],[18,19,'a'],
+      [14,19,'w'],[15,19,'w'],[16,19,'w'],[13,20,'w'],[14,20,'w'],[15,20,'w'],[16,20,'e'],[17,20,'e'],[13,21,'w'],[14,21,'w'],[15,21,'w'],[16,21,'e'],[17,21,'e'],[14,22,'w'],[15,22,'w'],[16,22,'w'],[17,22,'w'],
+      [15,26,'e'],[16,26,'e'],[17,26,'w'],[18,26,'e'],[19,26,'e'],[20,26,'e'],[16,27,'e'],[17,27,'w'],[18,27,'e'],[19,27,'e'],[20,27,'e'],[18,28,'e'],[19,28,'e'],[20,28,'e']], center: [] } };
+
+  // ---- 밑그림 → 칸 글자 (비동기, 한 번만)
+  const W = 42, H = 56, CELL = 6;
+  const hex2rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const mix = (h1, h2, t) => { const a = hex2rgb(h1), b = hex2rgb(h2); return '#' + a.map((v, i) => Math.round(v + (b[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
+  async function toGrid(svgText, P) {
+    const KEYS = Object.keys(P), RGB = KEYS.map(k => hex2rgb(P[k]));
+    const near = (r, g, b) => { let best = 0, bd = 1e9; RGB.forEach((c, i) => { const d = (c[0]-r)**2 + (c[1]-g)**2 + (c[2]-b)**2; if (d < bd) { bd = d; best = i; } }); return KEYS[best]; };
+    const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgText); await img.decode();
+    const big = document.createElement('canvas'); big.width = W * CELL; big.height = H * CELL;
+    const bg = big.getContext('2d'); bg.drawImage(img, 0, 0, big.width, big.height); const d = bg.getImageData(0, 0, big.width, big.height).data;
+    let grid = [];
+    for (let y = 0; y < H; y++) { const row = []; for (let x = 0; x < W; x++) { const cnt = {}; let empty = 0;
+      for (let yy = 0; yy < CELL; yy++) for (let xx = 0; xx < CELL; xx++) { const q = ((y*CELL+yy)*big.width + x*CELL+xx)*4;
+        if (d[q+3] < 128) { empty++; continue; } const k = near(d[q], d[q+1], d[q+2]); cnt[k] = (cnt[k]||0) + 1; }
+      let best = '.', bn = empty; for (const k in cnt) if (cnt[k] > bn) { bn = cnt[k]; best = k; }
+      for (const k of ['i', 'p', 'Y']) if ((cnt[k]||0) >= 10 && best !== '.') best = k;
+      row.push(best); } grid.push(row); }
+    const at = (x, y) => (x >= 0 && y >= 0 && x < W && y < H) ? grid[y][x] : '.';
+    // 명암 단순하게 (시안 B)
+    grid = grid.map(r => r.map(k => { const gname = GROUP[k]; if (!gname || gname === 'eye' || gname === 'skin') return k;
+      const rr = RAMPS[gname]; if (rr.length >= 3 && k === rr[rr.length - 1]) return rr[rr.length - 2]; if (rr.length === 4 && k === rr[0]) return rr[1]; return k; }));
+    for (let pass = 0; pass < 2; pass++) { const ng = grid.map(r => r.slice());
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const k = grid[y][x]; if (k === '.' || KEEP.has(k)) continue;
+        let same = 0; const cnt = {};
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dy) continue; const n = at(x+dx, y+dy);
+          if (n === k) same++; if (Math.abs(dx) + Math.abs(dy) === 1) cnt[n] = (cnt[n]||0) + 1; }
+        if (!same) { let b2 = k, bn = 0; for (const n in cnt) if (cnt[n] > bn) { bn = cnt[n]; b2 = n; } ng[y][x] = b2; } }
+      grid = ng; }
+    return grid;
+  }
+  // ---- 칸 글자 → 게임 그림 {c, white, w, h} (동기: 색만 바꿔 다시 칠할 수 있다)
+  function paint(grid, P, face, dy = 0) {
+    const at = (x, y) => (x >= 0 && y >= 0 && x < W && y < H) ? grid[y][x] : '.';
+    const col = grid.map(r => r.map(k => k === '.' ? null : P[k]));
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const k = grid[y][x]; if (k === '.' || KEEP.has(k)) continue;
+      const gk = GROUP[k]; if (gk === 'eye' || gk === 'blush') continue;
+      const up = at(x, y-1), lf = at(x-1, y), isE = n => GROUP[n] === 'eye' || GROUP[n] === 'blush';
+      if ((up !== '.' && GROUP[up] !== gk && !isE(up)) || (lf !== '.' && GROUP[lf] !== gk && !isE(lf))) col[y][x] = mix(P[DEEP[gk]], '#120a14', 0.45); }
+    if (face) { const F = FACES[face], put = (x, y, k) => { y += dy; if (y >= 0 && y < H && col[y][x]) col[y][x] = P[k]; };
+      for (const [x, y, k] of F.eye) { put(x, y, k); put(x + F.dx, y, k); }
+      for (const [x, y, k] of F.mirror) { put(x, y, k); put(41 - x, y, k); }
+      for (const [x, y, k] of F.center) put(x, y, k); }
+    const PW = W + 2, PH = H + 2, c = document.createElement('canvas'); c.width = PW; c.height = PH;
+    const g = c.getContext('2d'), im = g.createImageData(PW, PH);
+    const set = (x, y, hex) => { im.data.set([...hex2rgb(hex), 255], (y * PW + x) * 4); };
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (col[y][x]) set(x+1, y+1, col[y][x]);
+    for (let y = -1; y <= H; y++) for (let x = -1; x <= W; x++) { if (at(x, y) !== '.') continue;
+      if ([at(x+1, y), at(x, y+1), at(x-1, y), at(x, y-1)].some(k => k !== '.')) set(x+1, y+1, '#140c14'); }
+    g.putImageData(im, 0, 0);
+    const wc = document.createElement('canvas'); wc.width = PW; wc.height = PH;
+    const wg = wc.getContext('2d'); wg.drawImage(c, 0, 0); wg.globalCompositeOperation = 'source-in'; wg.fillStyle = '#ffffff'; wg.fillRect(0, 0, PW, PH);
+    return { c, white: wc, w: PW, h: PH };
+  }
+
+  const HUN = { hat:'band', topknot:true, body:['w','x'], vest:['j','k','K2'], belt:['J','K'], sleeve:['w','x'], cuff:'k', hold:'sword', pouch:true };
+  const POJ = { hat:'jeollip', body:['k','K2'], vest:['r','q','Q'], badge:true, belt:['r','q'], sleeve:['k','K2'], cuff:'w', hold:'spear' };
+  const MUD = { hat:'gokkal', body:['w','x'], skirt:true, long:true, vest:['j','k','K2'], belt:['Y','G'], sleeve:['w','x'], saekdong:true, cuff:'w', hold:'bells' };
+  const SEO = { hat:'gat', body:['o2','o3','o1'], long:true, belt:['r','q'], sleeve:['o1','o2'], cuff:'o1', hold:'book', tassel:true };
+  const FR = { idle: {}, walk: { walk: true }, act: { act: true } };
+  const BOB = 1; // 걷기 그림에서 몸이 올라간 칸 수 (6px ÷ 6)
+  const ready = {};
+  (async () => {
+    const P = BASE, people = { hunter: [HUN, 'bright'], pojol: [POJ, 'stern'], mudang: [MUD, 'smile'], seonbi: [SEO, 'calm'] };
+    for (const k in people) { const [o, face] = people[k]; ready[k] = { face };
+      for (const f in FR) ready[k][f] = await toGrid(person(P, Object.assign({ noface: true }, o, FR[f])), P); }
+    const wg = { idle: await toGrid(wisp(P, true), P), idle2: await toGrid(wisp(P, true, true), P) };
+    const cg = { idle: await toGrid(dokkaebi(P, true), P), act: await toGrid(dokkaebi(P, true, true), P) };
+    const ppl = (k, pal) => ({ idle: paint(ready[k].idle, pal, ready[k].face), walk: paint(ready[k].walk, pal, ready[k].face, -BOB), act: paint(ready[k].act, pal, ready[k].face) });
+    for (const k of ['pojol', 'mudang', 'seonbi']) ART.SPR[k] = ppl(k, BASE);
+    ART.SPR.wisp = { idle: paint(wg.idle, BASE, 'wisp'), idle2: paint(wg.idle2, BASE, 'wisp'), float: 3 };
+    ART.SPR.club = { idle: paint(cg.idle, BASE, 'goblin'), act: paint(cg.act, BASE, 'goblin') };
+    // 사냥꾼: 장비 색(A 옷, X 칼날, C 부적)으로 조끼·칼·주머니를 다시 칠한다
+    const old = ART.hunter, cache = {}, sh = ART.shade;
+    ART.hunter = colors => {
+      const key = JSON.stringify(colors); if (cache[key]) return cache[key];
+      const pal = Object.assign({}, BASE);
+      if (colors.A && colors.A.toLowerCase() !== '#e8e2d0') { pal.j = sh(colors.A, 0.12); pal.k = sh(colors.A, -0.25); pal.K2 = sh(colors.A, -0.5); }
+      if (colors.X) { pal.m1 = sh(colors.X, 0.3); pal.m2 = sh(colors.X, -0.3); }
+      if (colors.C) { pal.C1 = colors.C; pal.C2 = sh(colors.C, -0.45); }
+      return cache[key] = ppl('hunter', pal);
+    };
+    ART.HEAD_BOX = [8, 6, 28, 28]; // 사냥꾼 그림에서 얼굴 부분 (창의 초상화용)
+    ART.V4 = true; void old;
+  })().catch(e => console.warn('v4 그림을 굽지 못해 예전 그림을 씁니다', e));
+})();
