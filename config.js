@@ -1,0 +1,154 @@
+// PROTOTYPE - NOT FOR PRODUCTION
+// Question: 실시간으로 요괴를 약하게 만들어 봉인하고, 봉인한 요괴가 옆에서 같이 싸우는 손맛이 마을→들판→레이드 한 판 동안 계속 재미있는가?
+// Date: 2026-12-17
+// Every tuning value lives here, each with value, min, max and step. The game reads them live
+// through tune.<name> (index.html); the tweak panel, an add-on, writes them back here.
+window.CONFIG = {
+  seed: 1, // every gameplay random call reads rng(), seeded from this (or ?seed= in the address)
+  volume: { value: 0.5, min: 0, max: 1, step: 0.05 },
+
+  // ---- 움직임 ----
+  walk_speed: { value: 230, min: 100, max: 400, step: 10 },     // 사냥꾼 걷는 속도, 픽셀/초
+  roll_speed: { value: 560, min: 300, max: 900, step: 20 },     // 구르기 속도, 픽셀/초
+  roll_time: { value: 0.22, min: 0.1, max: 0.5, step: 0.02 },   // 구르기 시간(무적), 초
+  roll_cd: { value: 0.7, min: 0.2, max: 2, step: 0.05 },        // 구르기 다시 쓰기까지, 초
+
+  // ---- 사냥꾼 전투 ----
+  hp_base: { value: 120, min: 50, max: 300, step: 5 },          // 레벨 1 체력
+  hp_per_lv: { value: 22, min: 5, max: 60, step: 1 },           // 레벨마다 체력
+  atk_base: { value: 14, min: 5, max: 40, step: 1 },            // 레벨 1 공격력
+  atk_per_lv: { value: 3, min: 1, max: 10, step: 0.5 },         // 레벨마다 공격력
+  def_per_lv: { value: 1, min: 0, max: 5, step: 0.5 },          // 레벨마다 방어
+  slash_range: { value: 78, min: 40, max: 140, step: 2 },       // Z 칼날이 닿는 거리, 픽셀
+  slash_cd: { value: 0.3, min: 0.15, max: 0.8, step: 0.01 },    // Z 사이 간격, 초
+  auto_aim: { value: 150, min: 60, max: 300, step: 10 },        // 이 안의 가장 가까운 적 쪽으로 돌아서 친다, 픽셀
+  fire_cd: { value: 3.5, min: 1, max: 10, step: 0.25 },         // X 불꽃부 재사용, 초
+  fire_mult: { value: 1.8, min: 0.5, max: 4, step: 0.1 },       // X 피해 배율
+  fire_radius: { value: 80, min: 30, max: 160, step: 5 },       // X 폭발 반경, 픽셀
+  wave_cd: { value: 5.5, min: 1, max: 12, step: 0.25 },         // C 물결부 재사용, 초
+  wave_mult: { value: 1.3, min: 0.5, max: 4, step: 0.1 },       // C 피해 배율
+  wave_range: { value: 150, min: 60, max: 260, step: 5 },       // C 부채꼴 거리, 픽셀
+  knockback: { value: 260, min: 0, max: 600, step: 10 },        // C 밀쳐내는 힘, 픽셀/초
+  potion_heal: { value: 0.45, min: 0.1, max: 1, step: 0.05 },   // Q 약재 한 번에 최대 체력의 몇 할
+  spread: { value: 0.1, min: 0, max: 0.3, step: 0.01 },         // 피해 흔들림 ±
+  crit_chance: { value: 0.08, min: 0, max: 0.5, step: 0.01 },
+  crit_mult: { value: 1.6, min: 1, max: 3, step: 0.1 },
+  strong_mult: { value: 1.5, min: 1, max: 3, step: 0.05 },      // 속성이 이길 때 (불>나무>물>불)
+  weak_mult: { value: 0.7, min: 0.3, max: 1, step: 0.05 },      // 속성이 질 때
+  def_factor: { value: 0.5, min: 0, max: 1, step: 0.05 },       // 방어가 피해를 깎는 비율
+
+  // ---- 봉인 ----
+  seal_range: { value: 300, min: 100, max: 500, step: 10 },     // E 봉인 부적이 날아가는 거리
+  seal_base: { value: 0.05, min: 0, max: 0.5, step: 0.01 },     // 체력이 가득할 때 성공 확률
+  seal_bonus: { value: 0.9, min: 0, max: 1, step: 0.01 },       // 체력이 바닥일 때 더해지는 확률 (줄어든 비율의 제곱에 비례)
+  seal_hint: { value: 0.4, min: 0.1, max: 0.8, step: 0.05 },    // 체력이 이 비율 아래면 머리 위에 '봉' 표시
+  seal_wobble: { value: 0.38, min: 0.15, max: 0.8, step: 0.01 },// 한 번 흔들리는 시간, 초 (세 번)
+  seal_start: { value: 5, min: 0, max: 20, step: 1 },           // 처음 가진 봉인부 수
+  seal_drop: { value: 0.18, min: 0, max: 1, step: 0.01 },       // 요괴가 봉인부를 떨굴 확률
+
+  // ---- 동료 요괴 ----
+  ally_max: { value: 2, min: 1, max: 3, step: 1 },              // 데리고 다니는 동료 수
+  ally_power: { value: 0.75, min: 0.2, max: 2, step: 0.05 },    // 동료 공격력 배율 (같은 요괴의 적 대비)
+  ally_hp: { value: 1.2, min: 0.3, max: 3, step: 0.05 },        // 동료 체력 배율
+  ally_revive: { value: 12, min: 3, max: 60, step: 1 },         // 쓰러진 동료가 다시 일어나기까지, 초
+  ally_leash: { value: 420, min: 150, max: 900, step: 10 },     // 이보다 멀어지면 사냥꾼에게 돌아온다
+
+  // ---- 요괴 ----
+  enemy_hp_mult: { value: 1, min: 0.3, max: 3, step: 0.05 },
+  enemy_atk_mult: { value: 1, min: 0.3, max: 3, step: 0.05 },
+  lv_scale: { value: 0.16, min: 0, max: 0.5, step: 0.01 },      // 요괴 레벨 하나당 능력치 증가
+  aggro_range: { value: 230, min: 80, max: 500, step: 10 },     // 이 안에 들어오면 달려든다
+  telegraph_time: { value: 0.95, min: 0.3, max: 2, step: 0.05 },// 흉 인장이 뜬 뒤 큰 공격까지, 초
+  respawn_time: { value: 22, min: 5, max: 120, step: 1 },       // 무리가 다시 나타나기까지, 초 (사냥꾼이 멀 때)
+
+  // ---- 성장과 보상 ----
+  xp_base: { value: 34, min: 10, max: 100, step: 1 },           // 레벨 n→n+1 필요 경험치 = xp_base × n^1.25
+  gear_drop: { value: 0.22, min: 0, max: 1, step: 0.01 },       // 졸개가 장비를 떨굴 확률 (우두머리는 항상)
+  rare_luck: { value: 1, min: 0.2, max: 4, step: 0.1 },         // 높은 등급이 나올 운 배율
+  potion_drop: { value: 0.1, min: 0, max: 1, step: 0.01 },
+
+  // ---- 마을과 봇 ----
+  bot_count: { value: 9, min: 0, max: 16, step: 1 },            // 봇 플레이어 수
+  chat_gap: { value: 5, min: 1, max: 20, step: 0.5 },           // 봇 채팅 사이 평균 간격, 초
+  bot_dps: { value: 6, min: 0, max: 30, step: 1 },              // 들판에서 싸우는 봇의 초당 피해
+
+  // ---- 구미호 레이드 ----
+  fox_hp: { value: 3600, min: 500, max: 10000, step: 100 },
+  fox_atk: { value: 26, min: 5, max: 80, step: 1 },
+  fox_volley_cd: { value: 2.4, min: 0.8, max: 6, step: 0.1 },   // 여우불 부채꼴 간격, 초
+  fox_heavy_cd: { value: 5, min: 2, max: 12, step: 0.25 },      // 큰 공격 간격, 초
+  fox_tail_haste: { value: 0.05, min: 0, max: 0.1, step: 0.01 },// 잃은 꼬리 하나당 예고 시간과 간격이 줄어드는 비율
+  fox_rain_tails: { value: 6, min: 0, max: 9, step: 1 },        // 꼬리가 이만큼 이하면 여우비(범위 여럿)
+  tank_taunt: { value: 0.45, min: 0, max: 1, step: 0.05 },      // 포졸 봇이 구미호를 끌어가는 비율
+  healer_cd: { value: 3.5, min: 1, max: 10, step: 0.25 },       // 무녀 봇 치유 간격, 초
+  healer_amount: { value: 0.16, min: 0, max: 0.5, step: 0.01 }, // 무녀 봇 한 번 치유, 최대 체력의 몇 할
+};
+
+// 요괴 도감. type: 불·물·나무 (불>나무>물>불). heavy: 흉 인장으로 예고하는 큰 공격.
+window.YOKAI = {
+  wisp:  { name: '도깨비불', type: '불', hp: 46, atk: 7, speed: 95, range: 260, cd: 1.6, xp: 9, gold: 3, ranged: true, px: 3,
+           basic: '불씨', heavy: null },
+  water: { name: '물귀신', type: '물', hp: 70, atk: 10, speed: 80, range: 54, cd: 1.3, xp: 14, gold: 5, px: 3,
+           basic: '할퀴기', heavy: { name: '끌어들이기', shape: 'line', len: 240, width: 60, mult: 1.6, pull: 170 } },
+  jang:  { name: '장승 귀신', type: '나무', hp: 120, atk: 13, speed: 55, range: 60, cd: 1.8, xp: 22, gold: 7, px: 3,
+           basic: '머리박기', heavy: { name: '땅울림', shape: 'ring', r: 150, mult: 1.5 } },
+  club:  { name: '몽둥이 도깨비', type: '나무', hp: 110, atk: 15, speed: 85, range: 66, cd: 1.5, xp: 24, gold: 9, px: 3,
+           basic: '몽둥이질', heavy: { name: '내려치기', shape: 'front', r: 110, mult: 2.2 } },
+  toad:  { name: '두꺼비 요괴', type: '물', hp: 80, atk: 12, speed: 70, range: 58, cd: 1.4, xp: 16, gold: 6, px: 3,
+           basic: '혀치기', heavy: { name: '덮치기', shape: 'leap', r: 78, mult: 1.9 } },
+};
+window.FOX = { name: '구미호', type: '불', xp: 300, gold: 200 };
+window.STARTERS = ['wisp', 'water', 'jang'];
+
+// 들판의 무리: [영역, 우두머리 or null, 졸개 목록, 레벨, 타일 x, 타일 y]
+window.PACKS = [
+  ['들판', null, ['wisp'], 1, 31, 29],
+  ['들판', null, ['wisp', 'wisp'], 1, 24, 26],
+  ['들판', null, ['wisp'], 1, 38, 25],
+  ['들판', null, ['toad'], 2, 44, 21],
+  ['들판', 'club', ['wisp', 'wisp'], 3, 31, 18],
+  ['들판', null, ['wisp', 'toad'], 2, 19, 19],
+  ['연못가', null, ['water'], 3, 54, 34],
+  ['연못가', null, ['toad', 'toad'], 3, 59, 40],
+  ['연못가', 'water', ['toad', 'water'], 4, 57, 18],
+  ['고갯길', null, ['jang'], 4, 10, 36],
+  ['고갯길', null, ['jang', 'wisp'], 4, 6, 26],
+  ['고갯길', 'jang', ['club', 'jang'], 5, 9, 15],
+];
+
+// 퀘스트 게시판: 하나 끝내면 다음이 붙는다.
+window.QUESTS = [
+  { title: '들판의 도깨비불', text: '도깨비불 한 마리를 봉인해 오세요', kind: 'seal', target: 'wisp', n: 1, at: [31, 27], xp: 30, gold: 20, seals: 3 },
+  { title: '들판 정리', text: '들판의 요괴를 6마리 물리치세요', kind: 'kill', zone: '들판', n: 6, at: [30, 22], xp: 60, gold: 30, gear: 1 },
+  { title: '연못가 약초', text: '연못가에서 반짝이는 약초 4개를 모으세요', kind: 'herb', n: 4, at: [55, 30], xp: 70, gold: 30, potions: 3 },
+  { title: '몽둥이 도깨비 우두머리', text: '들판 안쪽 몽둥이 도깨비 우두머리를 물리치세요', kind: 'boss', target: 'club', n: 1, at: [31, 18], xp: 110, gold: 50, gear: 2 },
+  { title: '고갯길의 장승', text: '고갯길 장승 귀신 우두머리를 물리치면 법당 봉인이 풀립니다', kind: 'boss', target: 'jang', n: 1, at: [9, 15], xp: 160, gold: 80, unlock: true },
+  { title: '구미호 레이드', text: '봇 파티와 법당의 구미호를 물리치세요 (레벨 6 권장)', kind: 'raid', n: 1, at: [32, 7], xp: 0, gold: 0 },
+];
+
+// 장비: 등급 0 흰 · 1 초록 · 2 파랑 · 3 보라
+window.GEAR = {
+  slots: { weapon: '무기', armor: '옷', charm: '노리개' },
+  bases: {
+    weapon: ['부적 칼', '환도', '삼지창 부적검'],
+    armor: ['무명 도포', '철릭', '쾌자'],
+    charm: ['나무 노리개', '옥 노리개', '호박 노리개'],
+  },
+  rarity: ['낡은', '단단한', '푸른 기운의', '보랏빛 전설의'],
+  rarity_col: ['#e8e2d0', '#7ce070', '#5ca8ff', '#c27cff'],
+  rarity_weight: [60, 28, 10, 2],
+  armor_col: ['#e8e2d0', '#6fae62', '#4a6fc0', '#7a4aa8'],
+  weapon_col: ['#b8c0c8', '#9ce090', '#9cd0ff', '#e0b0ff'],
+};
+
+// 봇 플레이어 (모두 봇이라고 표시된다)
+window.BOTS = {
+  names: ['막걸리왕', '한양불주먹', '부적장인', '갓쓴고양이', '도깨비사냥꾼', '물귀신무서워', '장승지기', '엽전부자', '달밤산책', '초보무녀', '구미호잡자', '저잣거리단골', '삼지창', '호박엿'],
+  chat: [
+    '들판 우두머리 같이 잡을 분?', '봉인부 하나만 빌려주실 분 ㅠ', '도깨비불 불속성이라 물결부 잘 들어요', '연못가 두꺼비 덮치기 아프다',
+    '대장간 앞 자리 좋네', '오늘 보라색 노리개 떴다!!', '구미호 꼬리 줄면 빨라지는 거 실화?', '장승은 불부적으로 지져야 함', '흉 뜨면 구르세요 여러분',
+    '치유소 무녀님 친절하시네', '고갯길 무서워서 못 가겠음', '레벨 6 되면 법당 가요', '엽전 다 썼다..', '물귀신 끌어당기기 옆으로 피하면 됨',
+  ],
+  cheer_lv: ['렙업 ㅊㅊ', '오 레벨업 축하!', '빠르시네요 ㄷㄷ', '가즈아'],
+  cheer_seal: ['봉인 성공 ㅊㅊ', '오 그거 잡으셨네', '도감 하나 더!'],
+};
