@@ -373,8 +373,20 @@ const FACES = {
     ART.SPR.jangsan = { idle: paint(js.idle, BASE, 'beast'), act: paint(js.act, BASE, 'beast', -4), walk: paint(js.walk, BASE, 'beast', -1) };
     const ed = { idle: await toGrid(eoduk(P), P, 42, 56), act: await toGrid(eoduk(P, true), P, 42, 56), walk: await toGrid(eoduk(P, false, true), P, 42, 56) };
     ART.SPR.eoduk = { idle: paint(ed.idle, BASE, 'shade'), act: paint(ed.act, BASE, null), walk: paint(ed.walk, BASE, 'shade'), float: 2 };
-    const bb = { idle: await toGrid(bulBody(P), P, 84, 52), act: await toGrid(bulBody(P, true), P, 84, 52), walk: await toGrid(bulBody(P, false, true), P, 84, 52) };
-    ART.SPR.bul = { idle: paint(bb.idle, BASE, 'bul'), act: paint(bb.act, BASE, null), walk: paint(bb.walk, BASE, 'bul') };
+    if (window.BUL5) { // 쇳물 불가사리 (bul5.js, 칸마다 직접 찍은 그림): 숨쉬기 4장, 걷기 2장, 포효 4장
+      const B = window.BUL5, mk = s => { const rows = s.split('|'), h = rows.length, c = document.createElement('canvas'); c.width = B.W; c.height = h;
+        const g = c.getContext('2d'), im = g.createImageData(B.W, h);
+        rows.forEach((r, y) => { for (let x = 0; x < r.length; x++) { const k = r[x]; if (k !== '.') im.data.set([...hex2rgb(B.pal[B.keys.indexOf(k)]), 255], (y * B.W + x) * 4); } });
+        g.putImageData(im, 0, 0);
+        const wc = document.createElement('canvas'); wc.width = B.W; wc.height = h; const wg = wc.getContext('2d');
+        wg.drawImage(c, 0, 0); wg.globalCompositeOperation = 'source-in'; wg.fillStyle = '#ffffff'; wg.fillRect(0, 0, B.W, h);
+        return { c, white: wc, w: B.W, h }; };
+      const F = B.frames, idles = F.idle.map(mk), roars = F.roar.map(mk), walks = F.walk.map(mk);
+      ART.SPR.bul = { idle: idles[0], idles, act: roars[3], roars, walk: walks[1], walks };
+    } else {
+      const bb = { idle: await toGrid(bulBody(P), P, 84, 52), act: await toGrid(bulBody(P, true), P, 84, 52), walk: await toGrid(bulBody(P, false, true), P, 84, 52) };
+      ART.SPR.bul = { idle: paint(bb.idle, BASE, 'bul'), act: paint(bb.act, BASE, null), walk: paint(bb.walk, BASE, 'bul') };
+    }
     // 마을 사람: 주모, 대장장이, 훈장, 보부상, 길 잃은 아이
     const NPC = { jumo: [{ hat:'none', topknot:true, body:['w','x'], long:true, skirt:true, vest:['o1','o2','o3'], belt:['r','q'], sleeve:['o1','o2'], cuff:'w' }, 'smile'],
       smith: [{ hat:'band', body:['M','N'], vest:['J','K','K'], belt:['K','E'], sleeve:['M','N'], cuff:'K', hold:'hammer' }, 'stern'],

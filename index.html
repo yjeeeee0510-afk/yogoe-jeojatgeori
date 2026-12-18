@@ -40,6 +40,7 @@
 <div id="rot"><div>휴대폰을 가로로 돌려 주세요<br><small style="color:#a8a090">가로 화면에서 왼쪽은 이동, 오른쪽은 기술 버튼이에요</small></div></div>
 <script src="config.js"></script>
 <script src="art.js"></script>
+<script src="bul5.js"></script>
 <script src="sprites4.js"></script>
 <script>
 'use strict';
@@ -1313,7 +1314,7 @@ function playerUpdate(dt) {
     const aim = aimAt(tune.auto_aim); let dx = p.face, dy = 0; if (aim) { dx = aim.dx; dy = aim.dy; p.face = dx >= 0 ? 1 : -1; }
     state.fx.push({ k: 'slash', x: p.x + dx * 36, y: p.y - 30 + dy * 30, a: Math.atan2(dy, dx), t: 0, life: 0.16 });
     for (const e of foes()) {
-      const ex = e.x - p.x, ey = (e.y - p.y), d = Math.hypot(ex, ey), reach = tune.slash_range + (e.boss ? 60 : 0);
+      const ex = e.x - p.x, ey = (e.y - p.y), d = Math.hypot(ex, ey), reach = tune.slash_range + (e.boss ? (e.kind === 'bul' ? 85 : 60) : 0);
       if (d < reach && (d < 30 || (ex * dx + ey * dy) / d > 0.2)) hurtFoe(e, p, st.atk, null, 1, true);
     }
   }
@@ -1328,7 +1329,7 @@ function playerUpdate(dt) {
     state.fx.push({ k: 'wave', x: p.x, y: p.y - 26, a: Math.atan2(dy, dx), t: 0, life: 0.35 });
     for (const e of foes()) {
       const ex = e.x - p.x, ey = e.y - p.y, d = Math.hypot(ex, ey);
-      if (d < tune.wave_range + (e.boss ? 60 : 0) && (d < 30 || (ex * dx + ey * dy) / d > 0.5)) {
+      if (d < tune.wave_range + (e.boss ? (e.kind === 'bul' ? 85 : 60) : 0) && (d < 30 || (ex * dx + ey * dy) / d > 0.5)) {
         hurtFoe(e, p, st.atk, '물', tune.wave_mult, true);
         if (!e.boss) { e.kbx = ex / (d || 1) * tune.knockback; e.kby = ey / (d || 1) * tune.knockback; e.kbt = 0.2; }
       }
@@ -1473,13 +1474,13 @@ function allyUpdate(a, i, dt) {
   if (!a.target || a.target.dead || a.target.hp <= 0 || a.target.st === 'seal' || dist(a.target, p) > 340) a.target = nearestFoe(p, 300);
   const tg = a.target;
   if (tg) {
-    const d = dist(a, tg), range = b.ranged ? 200 : b.range + (tg.boss ? 50 : 0);
+    const d = dist(a, tg), range = b.ranged ? 200 : b.range + (tg.boss ? (tg.kind === 'bul' ? 70 : 50) : 0);
     a.face = tg.x > a.x ? 1 : -1;
     if (d > range * 0.9) { const sp = (b.speed * 1.6 + 60) * dt; move(a, (tg.x - a.x) / d * sp, (tg.y - a.y) / d * sp, 12, 'p'); a.walk += dt * 8; }
     else if (a.cd <= 0) {
       a.cd = b.cd * 0.9; a.act = 0.25;
       if (b.ranged) { const dx = (tg.x - a.x) / d, dy = (tg.y - a.y) / d; state.shots.push({ k: a.kind === 'eoduk' ? 'shade' : 'ember', side: 'a', x: a.x, y: a.y - 24, vx: dx * 380, vy: dy * 380, life: 1, r: 14, atk: st.atk, type: a.type, owner: a }); }
-      else if (a.kind === 'jang') { for (const e of foes()) if (dist(a, e) < 90 + (e.boss ? 50 : 0)) hurtFoe(e, a, st.atk, a.type, 1, true); burst(a.x, a.y, '#a07040', 10, 160); }
+      else if (a.kind === 'jang') { for (const e of foes()) if (dist(a, e) < 90 + (e.boss ? (e.kind === 'bul' ? 70 : 50) : 0)) hurtFoe(e, a, st.atk, a.type, 1, true); burst(a.x, a.y, '#a07040', 10, 160); }
       else hurtFoe(tg, a, st.atk, a.type, 1, true);
     }
   } else {
@@ -1612,13 +1613,13 @@ function startBul() {
 }
 function bulHit(f, aType) { // 피해 배율: 녹았으면 크게, 껍질이 있으면 불만 들어가고 나머지는 막힌다
   if (f.melt > 0) return tune.bul_melt_mult;
-  if (f.armor <= 0) { if (aType === '불' && f.pile && f.eat > 0) { f.eat = Math.max(0, f.eat - 0.5); pop(f.x, f.y - 180, '앗 뜨거!', '#ffb070', 16); } return 1; }
+  if (f.armor <= 0) { if (aType === '불' && f.pile && f.eat > 0) { f.eat = Math.max(0, f.eat - 0.5); pop(f.x, f.y - 235, '앗 뜨거!', '#ffb070', 16); } return 1; }
   if (aType === '불') {
     f.armor = Math.max(0, f.armor - tune.bul_fire_strip); burst(f.x, f.y - 70, '#ff9a40', 10, 200);
-    if (f.armor <= 0) { f.melt = tune.bul_melt_time; f.pile = null; f.eat = 0; state.shake = 9; sfx.strong(); pop(f.x, f.y - 200, '녹아내린다!', '#ffb070', 30); toast('쇠 껍질이 녹았다! 지금 몰아치세요', UI.gold, 3); }
+    if (f.armor <= 0) { f.melt = tune.bul_melt_time; f.pile = null; f.eat = 0; state.shake = 9; sfx.strong(); pop(f.x, f.y - 255, '녹아내린다!', '#ffb070', 30); toast('쇠 껍질이 녹았다! 지금 몰아치세요', UI.gold, 3); }
     return 1;
   }
-  if (!f.ironPop || state.t - f.ironPop > 0.7) { f.ironPop = state.t; pop(f.x + (rng() - 0.5) * 40, f.y - 190, '쇠 껍질에 막힘', '#b8c0d0', 15); }
+  if (!f.ironPop || state.t - f.ironPop > 0.7) { f.ironPop = state.t; pop(f.x + (rng() - 0.5) * 40, f.y - 245, '쇠 껍질에 막힘', '#b8c0d0', 15); }
   return tune.bul_armor_mult;
 }
 function bulUpdate(R, dt) {
@@ -1629,7 +1630,7 @@ function bulUpdate(R, dt) {
   R.pools = R.pools.filter(pl => pl.t < tune.bul_pool_time);
   if (f.dash > 0) { // 돌진: 예고한 줄을 따라 내달리며 닿은 것을 들이받는다
     f.dash -= dt; move(f, f.ddx * 900 * dt, f.ddy * 900 * dt, 50, 'bul'); f.walk += dt * 12;
-    for (const fr of friends()) if (!f.hitSet.has(fr) && Math.hypot(fr.x - f.x, fr.y - f.y) < 100) { f.hitSet.add(fr); hurtFriend(fr, f.atk, '나무', 2.0); }
+    for (const fr of friends()) if (!f.hitSet.has(fr) && Math.hypot(fr.x - f.x, fr.y - f.y) < 130) { f.hitSet.add(fr); hurtFriend(fr, f.atk, '나무', 2.0); }
     if (f.dash <= 0) { state.shake = 8; burst(f.x + f.ddx * 90, f.y, '#c8c0b0', 16, 240); sfx.hit(); }
     return;
   }
@@ -1647,7 +1648,7 @@ function bulUpdate(R, dt) {
     const d = dist(f, f.pile);
     if (d > 80) { move(f, (f.pile.x - f.x) / d * 150 * dt, (f.pile.y - f.y) / d * 150 * dt, 50, 'bul'); f.walk += dt * 8; f.face = f.pile.x > f.x ? 1 : -1; }
     else { f.eat += dt; f.act = 0.2; if (Math.floor(f.t * 6) % 2) burst(f.pile.x, f.pile.y - 20, '#b8a890', 2, 120);
-      if (f.eat >= tune.bul_eat_time) { f.pile.left = 0; f.pile = null; f.eat = 0; f.armor = f.armorMax; sfx.warn(); pop(f.x, f.y - 200, '쇠 껍질이 다시 돋았다', '#b8c0d0', 20); } }
+      if (f.eat >= tune.bul_eat_time) { f.pile.left = 0; f.pile = null; f.eat = 0; f.armor = f.armorMax; sfx.warn(); pop(f.x, f.y - 255, '쇠 껍질이 다시 돋았다', '#b8c0d0', 20); } }
     return;
   }
   f.retarget -= dt;
@@ -1659,7 +1660,7 @@ function bulUpdate(R, dt) {
   const d = dist(f, tg), hpk = f.hp / f.hpMax, haste = hpk < 0.35 ? 0.75 : 1; f.face = tg.x > f.x ? 1 : -1;
   if (d > 170) { move(f, (tg.x - f.x) / d * 85 * dt, (tg.y - f.y) / d * 85 * dt, 50, 'bul'); f.walk += dt * 6; }
   f.swipe -= dt; f.charge -= dt; f.spray -= dt; f.pool -= dt;
-  if (d < 160 && f.swipe <= 0) { f.swipe = 1.6; f.act = 0.3; hurtFriend(tg, f.atk * 0.8, '나무', 1); burst(tg.x, tg.y - 30, '#c8c0b0', 6, 140); }
+  if (d < 195 && f.swipe <= 0) { f.swipe = 1.6; f.act = 0.3; hurtFriend(tg, f.atk * 0.8, '나무', 1); burst(tg.x, tg.y - 30, '#c8c0b0', 6, 140); }
   const tele = (name, kind, list, extra) => { const dur = tune.telegraph_time * (kind === 'charge' ? 1.2 : 1.3) * haste; f.tele = Object.assign({ fox: true, name, kind, t: 0, dur, list: list.map(o => Object.assign(o, { fox: true, t: 0, dur })) }, extra); for (const tl of f.tele.list) state.tele.push(tl); sfx.warn(); };
   if (f.charge <= 0) { f.charge = tune.bul_charge_cd * haste * (0.85 + rng() * 0.3); const dd = d || 1, dx = (tg.x - f.x) / dd, dy = (tg.y - f.y) / dd;
     tele('돌진', 'charge', [{ shape: 'line', x: f.x, y: f.y, dx, dy, len: 480, w: 130 }], { dx, dy }); return; }
@@ -1794,7 +1795,7 @@ function shotsUpdate(dt) {
     if (s.side === 'e') {
       for (const f of friends()) if (Math.hypot(f.x - s.x, f.y - 30 - s.y) < s.r + 16) { hurtFriend(f, s.atk * tune.enemy_atk_mult, s.type, 1); s.life = 0; break; }
     } else {
-      for (const e of foes()) if (Math.hypot(e.x - s.x, e.y - 30 - s.y) < s.r + (e.boss ? 60 : 20)) {
+      for (const e of foes()) if (Math.hypot(e.x - s.x, e.y - 30 - s.y) < s.r + (e.boss ? (e.kind === 'bul' ? 85 : 60) : 20)) {
         if (s.k === 'fire') { explode(s); s.life = 0; break; }
         hurtFoe(e, s.owner || state.p, s.atk, s.type, 1, true); s.life = 0; break;
       }
@@ -1806,7 +1807,7 @@ function shotsUpdate(dt) {
 function explode(s) {
   if (s.boom) return; s.boom = true;
   state.fx.push({ k: 'boom', x: s.x, y: s.y + 30, r: tune.fire_radius, t: 0, life: 0.35 }); state.shake = 4; burst(s.x, s.y, '#ffb040', 14, 220);
-  for (const e of foes()) if (Math.hypot(e.x - s.x, (e.y - 30 - s.y)) < tune.fire_radius + (e.boss ? 50 : 0)) hurtFoe(e, state.p, s.atk, '불', 1, true);
+  for (const e of foes()) if (Math.hypot(e.x - s.x, (e.y - 30 - s.y)) < tune.fire_radius + (e.boss ? (e.kind === 'bul' ? 70 : 50) : 0)) hurtFoe(e, state.p, s.atk, '불', 1, true);
 }
 function lootUpdate(dt) {
   const p = state.p;
@@ -2135,8 +2136,8 @@ function drawWorld() {
   for (const tl of state.tele) if (tl.src && !tl.src.dead) { const hh = (tl.src.leader ? 3 : CPX) * A.SPR[tl.src.kind].idle.h; seal(tl.src.x, tl.src.y - hh - 34, 42, '흉'); textO(tl.name, tl.src.x + 32, tl.src.y - hh - 34, 17, '#ff8a6a', 'left', true); }
   if (state.raid && state.raid.boss.tele) { const f = state.raid.boss, hy = state.raid.kind === 'bul' ? 200 : 230; seal(f.x, f.y - hy, 48, '흉'); textO(f.tele.name, f.x + 40, f.y - hy, 20, '#ff8a6a', 'left', true); }
   if (state.raid && state.raid.kind === 'bul') { const f = state.raid.boss;
-    if (f.melt > 0) textO(`녹아내림 ${f.melt.toFixed(1)}초`, f.x, f.y - 190, 18, '#ffb070', 'center', true);
-    else if (f.pile && f.eat > 0) { textO('쇠더미를 삼키는 중', f.x, f.y - 200, 16, '#d8e0f0', 'center', true); bar(f.x - 60, f.y - 186, 120, 6, f.eat / tune.bul_eat_time, null, '#b8c0d0'); } }
+    if (f.melt > 0) textO(`녹아내림 ${f.melt.toFixed(1)}초`, f.x, f.y - 240, 18, '#ffb070', 'center', true);
+    else if (f.pile && f.eat > 0) { textO('쇠더미를 삼키는 중', f.x, f.y - 252, 16, '#d8e0f0', 'center', true); bar(f.x - 60, f.y - 238, 120, 6, f.eat / tune.bul_eat_time, null, '#b8c0d0'); } }
   for (const q of state.pops) {
     const sc = q.t < 0.12 ? 1 + (0.12 - q.t) * 5 : 1;
     ctx.globalAlpha = Math.min(1, (1 - q.t) * 3); textO(q.txt, q.x, q.y, Math.round(q.size * sc), q.col, 'center', true); ctx.globalAlpha = 1;
@@ -2208,7 +2209,11 @@ function tinted(sp, col) { // 그림 모양 그대로 한 가지 색 (불가사�
 }
 function drawBul(f, t) {
   const set = A.SPR.bul, moving = f.walk !== f._lw; f._lw = f.walk;
-  let sp = (f.act > 0 || f.tele || f.dash > 0) && set.act ? set.act : moving && set.walk && Math.floor(f.walk / 2.2) % 2 ? set.walk : set.idle;
+  let sp;
+  if ((f.act > 0 || f.dash > 0) && set.act) sp = set.act;                                     // 들이받기·물기: 포효 자세
+  else if (f.tele && set.act) sp = set.roars ? set.roars[Math.min(3, 1 + Math.floor(t * 8) % 3)] : set.act; // 돌진 예고: 고개를 쳐들며 으르렁
+  else if (moving && set.walk) sp = set.walks ? set.walks[Math.floor(f.walk / 2.2) % 2] : (Math.floor(f.walk / 2.2) % 2 ? set.walk : set.idle);
+  else sp = set.idles ? set.idles[Math.floor(t * 5) % 4] : set.idle;                          // 숨쉬기
   const fade = f.dead ? Math.max(0, state.raidWin / 1.6) : null, dx = f.melt > 0 ? (Math.floor(t * 16) % 2 ? 3 : -3) : 0;
   if (!f.dead) shadowAt(f.x, f.y, sp.w * 3 * 0.7);
   const flash = f.hurt > 0 && Math.floor(f.hurt * 24) % 2 === 1;
