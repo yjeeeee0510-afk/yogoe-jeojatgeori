@@ -41,6 +41,7 @@
 <script src="config.js"></script>
 <script src="art.js"></script>
 <script src="bul5.js"></script>
+<script src="yo5.js"></script>
 <script src="sprites4.js"></script>
 <script>
 'use strict';
@@ -336,6 +337,13 @@ function tailRot(deg) { // 꼬리를 밑동 기준으로 돌린 그림 (4도 단
   return TAILS[deg] = { c: mk(A.TAIL.c), white: mk(A.TAIL.white), S, src: A.TAIL };
 }
 function drawFox(x, y, px, face, t, tails, charge, flash, o) { // 구미호: 꼬리(남은 체력만큼) → 몸 → 여우구슬. o를 주면 움직일 때 걷기 그림
+  if (A.SPR.fox.v5) { // 애니풍 은빛 구미호: 꼬리 아홉이 따로 그려져, 체력이 줄면 바깥 꼬리부터 사라진다. 여우구슬은 그림에 들어 있음
+    const F = A.SPR.fox, mv = o && o.walk !== o._lw; if (o) o._lw = o.walk;
+    const k = charge ? 'atk' : 'idle', i = Math.floor(t * (charge ? 8 : mv ? 8 : 5)) % 4, keep = new Set([4, 3, 5, 2, 6, 1, 7, 0, 8].slice(0, tails));
+    shadowAt(x, y, F.idle.w * px * 0.45);
+    for (let j = 0; j < 9; j++) if (keep.has(j)) spr(F.tails[k][i][j], x, y, px, face, flash);
+    spr((charge ? F.atks : F.idles)[i], x, y, px, face, flash); return;
+  }
   const mv = o && o.walk !== o._lw; if (o) o._lw = o.walk;
   const B = mv && A.SPR.fox.walk && Math.floor(o.walk / 2.2) % 2 ? A.SPR.fox.walk : A.SPR.fox.idle, hx = (A.FOX_HIP[0] + 1 - B.w / 2) * px, hy = -(B.h - A.FOX_HIP[1] - 1) * px;
   ctx.save(); ctx.translate(Math.round(x), Math.round(y)); if (face < 0) ctx.scale(-1, 1);
@@ -1835,7 +1843,7 @@ function lootUpdate(dt) {
 function camUpdate() {
   const p = state.p;
   let cx = p.x - W / 2, cy = p.y - H / 2 - 20;
-  if (state.raid && state.raid.kind === 'bul' && !state.raid.boss.dead) { const f = state.raid.boss; cx = (p.x + f.x) / 2 - W / 2; cy = (p.y + f.y - 120) / 2 - H / 2; } // 불가사리 싸움: 둘 다 보이게
+  if (state.raid && (state.raid.kind === 'bul' || A.SPR.fox.v5) && !state.raid.boss.dead) { const f = state.raid.boss; cx = (p.x + f.x) / 2 - W / 2; cy = (p.y + f.y - 120) / 2 - H / 2; } // 불가사리·구미호 싸움: 둘 다 보이게
   cx = Math.max(0, Math.min(MW * TS - W, cx)); cy = Math.max(-150, Math.min(MH * TS - H, cy)); // 위로는 숲 너머까지 조금 더 (법당이 지도 맨 위라서)
   state.cam.x = Math.round(cx / PX) * PX; state.cam.y = Math.round(cy / PX) * PX;
 }
@@ -1853,14 +1861,14 @@ function setFor(kind, col) { return kind === 'hunter' ? A.hunter(col) : A.SPR[ki
 function drawActor(o, kind, x, y, px, col, extra = {}) {
   const set = setFor(kind, col);
   const moving = o.walk !== o._lw; o._lw = o.walk;
-  let sp = set.idle;
-  if (o.act > 0 && set.act) sp = set.act;
+  let sp = set.idles ? set.idles[Math.floor(state.t * 5 + x * 0.013) % 4] : set.idle; // 애니풍 그림은 숨쉬기 4장
+  if (o.act > 0 && set.act) sp = set.acts ? set.acts[1 + Math.floor(state.t * 10) % 3] : set.act;
   else if (moving && set.walk && Math.floor(o.walk / 2.2) % 2) sp = set.walk;
   else if (set.idle2 && Math.floor(state.t * 6) % 2) sp = set.idle2;
   let dy = 0;
   if (set.float) dy -= px * (set.float + Math.round(Math.sin(state.t * 3 + x * 0.01) * 1.5));
   else if (moving && Math.floor(o.walk / 2.2) % 2) dy -= px;
-  else if (!moving && Math.floor(state.t * 1.6 + x * 0.003) % 2) dy -= px;
+  else if (!moving && !set.idles && Math.floor(state.t * 1.6 + x * 0.003) % 2) dy -= px;
   let dx = 0; if (o.hurt > 0) dx = (Math.floor(o.hurt * 30) % 2 ? 1 : -1) * px;
   if (extra.shakeX) dx += extra.shakeX;
   if (!extra.noShadow) shadowAt(x, y, sp.w * px * 0.85);

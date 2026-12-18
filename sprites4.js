@@ -406,6 +406,23 @@ const FACES = {
       if (colors.C) { pal.C1 = colors.C; pal.C2 = sh(colors.C, -0.45); }
       return cache[key] = ppl('hunter', pal);
     };
+    if (window.YO5) { // 애니풍 구미호(은빛)·도깨비·물귀신 (yo5.js, 칸마다 직접 찍은 그림): 숨쉬기 4장, 공격 4장
+      const rle = (B, str) => { const rows = str.split('|'), h = rows.length, c = document.createElement('canvas'); c.width = B.W; c.height = h;
+        const g = c.getContext('2d'), im = g.createImageData(B.W, h), rgb = B.pal.map(hex2rgb);
+        rows.forEach((r, y) => { let i = 0, x = 0; while (i < r.length) { const ch = r[i++]; let n = ''; while (i < r.length && r[i] >= '0' && r[i] <= '9') n += r[i++];
+          const k = n ? +n : 1; if (ch !== '.') { const v = rgb[B.keys.indexOf(ch)]; for (let j = 0; j < k; j++) im.data.set([...v, 255], (y * B.W + x + j) * 4); } x += k; } });
+        g.putImageData(im, 0, 0);
+        const wc = document.createElement('canvas'); wc.width = B.W; wc.height = h; const wg = wc.getContext('2d');
+        wg.drawImage(c, 0, 0); wg.globalCompositeOperation = 'source-in'; wg.fillStyle = '#ffffff'; wg.fillRect(0, 0, B.W, h);
+        return { c, white: wc, w: B.W, h }; };
+      const Y5 = window.YO5, fr = (B, k) => B.frames[k].map(t => rle(B, t));
+      const d = { idles: fr(Y5.dok, 'idle'), atks: fr(Y5.dok, 'atk') };
+      ART.SPR.club = { idle: d.idles[0], idles: d.idles, act: d.atks[2], acts: d.atks, walk: d.idles[2] };
+      const m = { idles: fr(Y5.mul, 'idle'), atks: fr(Y5.mul, 'atk') };
+      ART.SPR.water = { idle: m.idles[0], idles: m.idles, act: m.atks[1], acts: m.atks, walk: m.idles[2], float: 2 };
+      const F = Y5.fox, tl = k => F.tails[k].map(f => f.map(t => rle(F, t)));
+      ART.SPR.fox = { v5: true, idle: rle(F, F.frames.idle[0]), idles: fr(F, 'idle'), atks: fr(F, 'atk'), tails: { idle: tl('idle'), atk: tl('atk') } };
+    }
     ART.HEAD_BOX = [8, 6, 28, 28]; // 사냥꾼 그림에서 얼굴 부분 (창의 초상화용)
     ART.V4 = true; ART.READY = true; void old;
   })().catch(e => { ART.READY = true; console.warn('v4 그림을 굽지 못해 art.js 그림을 씁니다', e); });
