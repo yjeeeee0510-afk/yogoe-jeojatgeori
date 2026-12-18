@@ -406,7 +406,7 @@ const FACES = {
       if (colors.C) { pal.C1 = colors.C; pal.C2 = sh(colors.C, -0.45); }
       return cache[key] = ppl('hunter', pal);
     };
-    if (window.YO5) { // 애니풍 구미호(은빛)·도깨비·물귀신 (yo5.js, 칸마다 직접 찍은 그림): 숨쉬기 4장, 공격 4장
+    if (window.YO5) { // 애니풍 구미호(은빛)·도깨비·물귀신·도깨비불·어둑시니·장승·두꺼비·장산범 (yo5.js, 칸마다 직접 찍은 그림): 숨쉬기 4장, 공격 4장
       const rle = (B, str) => { const rows = str.split('|'), h = rows.length, c = document.createElement('canvas'); c.width = B.W; c.height = h;
         const g = c.getContext('2d'), im = g.createImageData(B.W, h), rgb = B.pal.map(hex2rgb);
         rows.forEach((r, y) => { let i = 0, x = 0; while (i < r.length) { const ch = r[i++]; let n = ''; while (i < r.length && r[i] >= '0' && r[i] <= '9') n += r[i++];
@@ -422,6 +422,12 @@ const FACES = {
       ART.SPR.water = { idle: m.idles[0], idles: m.idles, act: m.atks[1], acts: m.atks, walk: m.idles[2], float: 2 };
       const F = Y5.fox, tl = k => F.tails[k].map(f => f.map(t => rle(F, t)));
       ART.SPR.fox = { v5: true, idle: rle(F, F.frames.idle[0]), idles: fr(F, 'idle'), atks: fr(F, 'atk'), tails: { idle: tl('idle'), atk: tl('atk') } };
+      // 도깨비불·어둑시니·장승 귀신·두꺼비·장산범: 게임 크기 그대로 그린 애니풍 (숨쉬기 4장, 공격 4장)
+      for (const [k, fl] of [['wisp', 3], ['eoduk', 2], ['jang', 0], ['toad', 0], ['jangsan', 0]]) if (Y5[k]) {
+        const idles = fr(Y5[k], 'idle'), acts = fr(Y5[k], 'atk');
+        ART.SPR[k] = { idle: idles[0], idles, act: acts[2], acts, walk: idles[2] };
+        if (fl) ART.SPR[k].float = fl;
+      }
     }
     ART.HEAD_BOX = [8, 6, 28, 28]; // 사냥꾼 그림에서 얼굴 부분 (창의 초상화용)
     ART.V4 = true; ART.READY = true; void old;
