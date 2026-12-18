@@ -1,7 +1,8 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 // Question: 실시간으로 요괴를 약하게 만들어 봉인하고, 봉인한 요괴가 옆에서 같이 싸우는 손맛이 마을→들판→레이드 한 판 동안 계속 재미있는가?
 // Date: 2026-12-18
-// 그래픽 시안 v4 B (굵은 검은 선 만화풍): 사람 넷과 도깨비불·도깨비·물귀신·장승을 앞모습 42×56칸으로, 두꺼비는 42×34칸, 구미호는 옆모습 78×46칸으로 다시 그린다.
+// 그래픽 시안 v4 B (굵은 검은 선 만화풍): 사람 넷과 도깨비불·도깨비·물귀신·장승·어둑시니를 앞모습 42×56칸으로, 두꺼비는 42×34칸, 장산범은 42×44칸,
+// 구미호는 옆모습 78×46칸, 불가사리는 84×52칸으로 그린다. 마을 사람(주모·대장장이·훈장·보부상·아이)도 사람 밑그림으로.
 // 밑그림(SVG)을 칸마다 가장 많은 색으로 도트화하고, 정리 → 재질 경계 안쪽 선 → 손으로 찍은 얼굴 → 검은 외곽선 순서.
 // 밑그림을 읽는 일은 비동기라서, 다 구워질 때까지(ART.READY) 게임은 '준비 중' 화면을 보여 준다. 실패하면 art.js 그림을 쓴다.
 (() => {
@@ -9,7 +10,7 @@
 const RAMPS = {
   hat:['h4','h3','h2','h1'], gold:['g','G'], hair:['c','b','a'], skin:['s','t','u','U'], eye:['i','v','e'], red:['r','q','Q'],
   bead:['Y'], white:['w','x','y'], vest:['j','k','K2'], leather:['J','K'], pants:['L','M','N'], boot:['F','D','E'],
-  scab:['Z'], charm:['C1','C2'], wood:['n'], metal:['m1','m2'], jade:['o1','o2','o3'], demon:['R1','R2','R3'], horn:['H1','H2'], fire:['f1','f2','f3','f4'], blush:['p'], pale:['P1','P2','P3'], wet:['W1','W2','W3'], log:['T1','T2','T3'], toad:['D1','D2','D3'] };
+  scab:['Z'], charm:['C1','C2'], wood:['n'], metal:['m1','m2'], jade:['o1','o2','o3'], demon:['R1','R2','R3'], horn:['H1','H2'], fire:['f1','f2','f3','f4'], blush:['p'], pale:['P1','P2','P3'], wet:['W1','W2','W3'], log:['T1','T2','T3'], toad:['D1','D2','D3'], tiger:['O1','O2','O3'] };
 const GROUP = {}, DEEP = {};
 for (const gname in RAMPS) { const r = RAMPS[gname]; r.forEach(k => GROUP[k] = gname); DEEP[gname] = r[r.length - 1]; }
 DEEP.skin = 'U'; DEEP.eye = 'e'; DEEP.blush = 'U'; DEEP.bead = 'G';
@@ -22,7 +23,7 @@ const BASE = {
   m1:'#e4ecf4', m2:'#8e9ab0', o1:'#c4e2c4', o2:'#84b29a', o3:'#4e7468', C1:'#c2384a', C2:'#7e2242', R1:'#ff9e6e', R2:'#e0603e', R3:'#9e3640',
   H1:'#f6ead0', H2:'#c8a870', f1:'#effdff', f2:'#82d8ff', f3:'#3a8ae0', f4:'#1e46a0',
   P1:'#eef4f2', P2:'#b8d0d4', P3:'#7c98a8', W1:'#4a6272', W2:'#263644', W3:'#151d28',
-  T1:'#d8a468', T2:'#a8744a', T3:'#6e4632', D1:'#7ccaa4', D2:'#3e9078', D3:'#245c50' };
+  T1:'#d8a468', T2:'#a8744a', T3:'#6e4632', D1:'#7ccaa4', D2:'#3e9078', D3:'#245c50', O1:'#f6b45a', O2:'#d07a32', O3:'#8a4424' };
 const SV = s => `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="320" shape-rendering="crispEdges">${s}</svg>`;
 function head(P, o) {
   let s = '';
@@ -65,6 +66,7 @@ function hat(P, o) {
   const G = (t, str) => A && t ? `<g transform="${t}">${str}</g>` : str;
   const WT = { spear: 'rotate(-28 190 268)' };
   if (o.hold === 'spear') s += G(WT.spear, `<rect x="186" y="24" width="10" height="290" fill="${P.n}"/>`);
+  if (o.hold === 'pack') s += `<path d="M146,128 C204,116 232,156 226,224 C222,256 196,266 166,258Z" fill="${P.q}"/><path d="M196,128 C222,146 230,190 226,224 C222,256 196,266 184,262Z" fill="${P.Q}"/><rect x="150" y="150" width="60" height="10" fill="${P.Y}"/>`;
   const SW = A && o.hold === 'sword'; // 칼 공격: 왼팔을 치켜들고 머리 위로 크게 내려친다
   if (SW) s += `<path d="M40,8 Q176,-6 228,112 L210,118 Q166,18 44,28Z" fill="${P.f1}"/><path d="M120,10 Q184,20 214,80 L204,84 Q174,30 120,22Z" fill="${P.f2}"/>
     <rect x="20" y="14" width="11" height="108" fill="${P.m1}"/><rect x="31" y="14" width="11" height="108" fill="${P.m2}"/><path d="M20,14 L31,0 L42,14Z" fill="${P.m1}"/>`;
@@ -95,9 +97,12 @@ function hat(P, o) {
   else if (o.hold === 'sword') s += `<path d="M68,244 L84,222 L94,230 L78,252Z" fill="${P.n}"/><rect x="62" y="240" width="18" height="10" fill="${P.g}"/>`;
   if (o.hold === 'bells') s += G('translate(-6,-34)', `<rect x="52" y="262" width="6" height="22" fill="${P.G}"/><circle cx="46" cy="290" r="8" fill="${P.g}"/><circle cx="62" cy="292" r="8" fill="${P.g}"/><circle cx="54" cy="302" r="8" fill="${P.G}"/>`)
     + G('rotate(-35 186 270)', `<path d="M186,270 L232,236 L222,216 L194,214Z" fill="${P.r}"/><path d="M186,270 L222,216 L208,214Z" fill="${P.Y}"/>`);
+  if (o.hold === 'hammer') s += G('rotate(-60 186 272)', `<rect x="181" y="196" width="10" height="78" fill="${P.n}"/><rect x="164" y="182" width="44" height="24" fill="${P.m2}"/><rect x="164" y="182" width="44" height="8" fill="${P.m1}"/>`) + `<circle cx="185" cy="272" r="11" fill="${P.u}"/>`;
   if (o.hold === 'book') s += G('translate(0,-26)', `<rect x="30" y="250" width="30" height="40" fill="${P.k}"/><rect x="34" y="254" width="26" height="32" fill="${P.w}"/><rect x="30" y="250" width="8" height="40" fill="${P.K2}"/>`)
     + G('rotate(-55 184 278)', `<path d="M182,276 L214,230 L224,238 L192,282Z" fill="${P.H2}"/><path d="M182,276 L210,234 L214,238 L186,280Z" fill="${P.H1}"/>`);
-  s += `<rect x="108" y="180" width="24" height="16" fill="${P.u}"/>` + head(P, o) + hat(P, o) + '</g>';
+  s += `<rect x="108" y="180" width="24" height="16" fill="${P.u}"/>` + head(P, o) + hat(P, o);
+  if (o.beard) s += `<path d="M96,178 L144,178 L136,216 L120,230 L104,216Z" fill="${P.x}"/><path d="M120,178 L144,178 L136,216 L120,230Z" fill="${P.y}"/>`;
+  s += '</g>';
   return SV(s);
 }
 const wisp = (P, nf, f2) => SV(`<g transform="${f2 ? 'translate(120,300) scale(1.06,0.94) translate(-120,-300)' : ''}"><path d="M120,24 C142,70 198,100 190,190 C184,264 152,300 120,300 C88,300 56,264 50,190 C46,130 90,110 94,58 C104,80 114,60 120,24Z" fill="${P.f3}"/>
@@ -206,6 +211,57 @@ const toadBody = (P, act, hop) => SV2(42, 34, `${act || hop
   <circle cx="9" cy="23" r="1.2" fill="${P.D3}"/><circle cx="33" cy="22" r="1.2" fill="${P.D3}"/><circle cx="20" cy="13" r="1.1" fill="${P.D3}"/>
   <circle cx="6" cy="18" r="1" fill="${P.D3}"/><circle cx="36" cy="18" r="1" fill="${P.g}"/><circle cx="23" cy="15" r="0.9" fill="${P.g}"/></g>`);
 
+// 장산범: 앞모습으로 웅크린 흰 털짐승(42×44칸). 긴 흰 갈기, 고양이 같은 얼굴, 금빛 눈. 공격 땐 앞발을 치켜든다
+const jangsan = (P, act, walk) => SV2(42, 44, `<path d="M5,14 C0,22 1,34 3,42 L7,38 L9,43 L12,38 L14,42 L16,37 L26,37 L28,42 L30,38 L33,43 L35,38 L39,42 C41,34 42,22 37,14Z" fill="${P.x}"/>
+  <path d="M30,14 L37,14 C42,22 41,34 39,42 L35,38 L33,43 L32,30Z" fill="${P.y}"/>
+  ${act ? `<rect x="11" y="34" width="7" height="8" fill="${P.w}"/><rect x="24" y="34" width="7" height="8" fill="${P.x}"/><rect x="10" y="41" width="9" height="2" fill="${P.y}"/><rect x="23" y="41" width="9" height="2" fill="${P.y}"/>`
+    : `<g transform="translate(0,${walk ? -3 : 0})"><rect x="11" y="31" width="7" height="10" fill="${P.w}"/><ellipse cx="14.5" cy="41" rx="4.5" ry="2.2" fill="${P.w}"/><rect x="12" y="41" width="1" height="2" fill="${P.y}"/><rect x="16" y="41" width="1" height="2" fill="${P.y}"/></g>
+       <rect x="24" y="31" width="7" height="10" fill="${P.x}"/><ellipse cx="27.5" cy="41" rx="4.5" ry="2.2" fill="${P.x}"/><rect x="25" y="41" width="1" height="2" fill="${P.y}"/><rect x="29" y="41" width="1" height="2" fill="${P.y}"/>`}
+  <g transform="translate(0,${act ? -4 : walk ? -1 : 0})">
+  <ellipse cx="21" cy="27" rx="13" ry="10" fill="${P.w}"/><path d="M27,19 C34,22 35,32 29,36 L24,36 C30,32 31,24 27,19Z" fill="${P.x}"/>
+  <path d="M10,23 L15,25 L10,27Z" fill="${P.y}"/><path d="M32,23 L27,25 L32,27Z" fill="${P.y}"/><path d="M11,29 L16,30 L11,32Z" fill="${P.y}"/><path d="M31,29 L26,30 L31,32Z" fill="${P.y}"/>
+  ${act ? `<path d="M12,26 L4,16 L7,13 L16,23Z" fill="${P.w}"/><ellipse cx="5" cy="14" rx="3.5" ry="3.5" fill="${P.x}"/><path d="M2,12 L2,8 L4,11Z" fill="${P.m1}"/><path d="M5,11 L6,7 L7,11Z" fill="${P.m1}"/>
+          <path d="M30,26 L38,16 L35,13 L26,23Z" fill="${P.x}"/><ellipse cx="37" cy="14" rx="3.5" ry="3.5" fill="${P.y}"/><path d="M40,12 L40,8 L38,11Z" fill="${P.m1}"/><path d="M37,11 L36,7 L35,11Z" fill="${P.m1}"/>` : ''}
+  <path d="M8,10 C4,16 5,24 8,31 L12,27 L12,14Z" fill="${P.w}"/><path d="M34,10 C38,16 37,24 34,31 L30,27 L30,14Z" fill="${P.x}"/>
+  <path d="M9,9 L10,0 L17,5Z" fill="${P.w}"/><path d="M11,7 L11.5,3 L15,6Z" fill="${P.p}"/><path d="M33,9 L32,0 L25,5Z" fill="${P.x}"/><path d="M31,7 L30.5,3 L27,6Z" fill="${P.p}"/>
+  <ellipse cx="21" cy="13" rx="11" ry="9" fill="${P.w}"/><path d="M26,6 C32,9 33,16 29,21 L25,21 C29,17 29,11 26,6Z" fill="${P.x}"/>
+  <rect x="17" y="5" width="8" height="1" fill="${P.a}"/><rect x="18" y="7" width="6" height="1" fill="${P.a}"/><rect x="12" y="9" width="3" height="1" fill="${P.y}"/><rect x="27" y="9" width="3" height="1" fill="${P.y}"/>
+  <rect x="14" y="11" width="4" height="3" fill="${P.g}"/><rect x="24" y="11" width="4" height="3" fill="${P.g}"/>
+  <ellipse cx="21" cy="18" rx="5" ry="3" fill="${P.w}"/><path d="M19,15 L23,15 L21,17Z" fill="${P.U}"/>
+  ${act ? `<ellipse cx="21" cy="19.5" rx="4.5" ry="3" fill="${P.Q}"/><rect x="17" y="17" width="1" height="3" fill="${P.w}"/><rect x="24" y="17" width="1" height="3" fill="${P.w}"/>`
+        : `<path d="M17,18 L21,19 L25,18 L25,19 L21,20 L17,19Z" fill="${P.a}"/>`}</g>`);
+// 어둑시니: 앞모습 그림자 덩어리(42×56칸). 커다란 빛나는 눈, 하얀 이빨, 몸에 박힌 작은 눈들. 공격 땐 부풀어 오른다
+const eoduk = (P, act, walk) => { const w = walk ? 1 : 0;
+  return SV2(42, 56, `<g transform="${act ? 'translate(21,55) scale(1.1) translate(-21,-55)' : ''}">
+  ${act ? `<path d="M8,24 L1,9 L4,8 L11,21Z" fill="${P.b}"/><path d="M0,9 L0,3 L2,6 L3,2 L4,6 L6,4 L5,10Z" fill="${P.a}"/><path d="M34,24 L41,9 L38,8 L31,21Z" fill="${P.a}"/><path d="M42,9 L42,3 L40,6 L39,2 L38,6 L36,4 L37,10Z" fill="${P.a}"/>`
+        : `<path d="M8,26 L${3 - w},40 L${5 - w},41 L11,30Z" fill="${P.b}"/><path d="M${2 - w},40 L${1 - w},46 L${3 - w},44 L${4 - w},47 L${5 - w},43 L${7 - w},45 L${6 - w},40Z" fill="${P.a}"/>
+           <path d="M34,26 L${39 + w},40 L${37 + w},41 L31,30Z" fill="${P.a}"/><path d="M${40 + w},40 L${41 + w},46 L${39 + w},44 L${38 + w},47 L${37 + w},43 L${35 + w},45 L${36 + w},40Z" fill="${P.a}"/>`}
+  <path d="M21,4 C31,4 36,12 36,22 C37,32 39,42 ${40 + w},52 L${36 + w},49 L${33 - w},54 L${29 + w},50 L${25 - w},55 L${21 + w},51 L${17 - w},55 L${13 + w},50 L${9 - w},54 L${6 + w},49 L${2 - w},52 C3,42 5,32 6,22 C6,12 11,4 21,4Z" fill="${P.b}"/>
+  <path d="M21,4 C14,4 9,10 8,20 C7,30 6,40 ${4 - w},50 L9,46 C10,36 11,26 13,16 C15,10 18,6 21,4Z" fill="${P.c}"/>
+  <path d="M28,6 C34,10 36,18 36,24 C37,34 38,42 ${40 + w},52 L${36 + w},49 L${33 - w},54 C33,40 32,26 28,6Z" fill="${P.a}"/>
+  <ellipse cx="21" cy="21" rx="11" ry="10" fill="${P.a}"/>
+  <ellipse cx="16.5" cy="18.5" rx="3.5" ry="4" fill="${P.Y}"/><ellipse cx="25.5" cy="18.5" rx="3.5" ry="4" fill="${P.Y}"/>
+  <path d="M13,25 Q21,32 29,25 L28,28 Q21,34 14,28Z" fill="${P.w}"/>
+  <circle cx="12" cy="34" r="1.6" fill="${P.Y}"/><circle cx="30" cy="39" r="1.6" fill="${P.Y}"/><circle cx="18" cy="45" r="1.3" fill="${P.Y}"/><circle cx="26" cy="31" r="1.2" fill="${P.Y}"/></g>`); };
+// 불가사리(두 번째 보스): 옆모습(오른쪽을 본다) 84×52칸. 쇠바늘 털이 돋은 곰 몸, 코끼리 코, 엄니, 범 다리, 소 꼬리, 몸에 쇳물 금
+const bulBody = (P, act, walk) => { let spikes = '';
+  for (let i = 0; i < 11; i++) { const x = 13 + i * 4.8, y = 27 - 16 * Math.sqrt(Math.max(0, 1 - ((x - 38) / 29) ** 2)) + 2, h = 7 + (i % 3) * 2;
+    spikes += `<path d="M${x - 2.5},${y + 2} L${x + 2.5},${y + 2} L${x - 2},${y - h}Z" fill="${P.m2}"/><path d="M${x - 1.5},${y} L${x},${y} L${x - 2},${y - h + 1}Z" fill="${P.m1}"/>`; }
+  const L = (x0, x1, shift, col) => `<path d="M${x0 + shift},33 L${x1 + shift},33 L${x1 - shift},49 L${x0 - shift},49Z" fill="${col}"/><rect x="${x0 - shift - 1}" y="48" width="${x1 - x0 + 3}" height="3" fill="${P.O1}"/>`;
+  const st = (x0, s) => `<rect x="${x0 + s}" y="38" width="6" height="1" fill="${P.a}"/><rect x="${x0 - s / 2}" y="43" width="6" height="1" fill="${P.a}"/>`;
+  return SV2(84, 52, `<g transform="${act ? 'rotate(-9 30 48)' : ''}">
+  <path d="M12,24 C6,22 3,16 4,9 L7,9 C7,15 9,19 13,21Z" fill="${P.n}"/><path d="M1,3 L8,3 L9,11 L3,11Z" fill="${P.a}"/>
+  ${L(21, 28, walk ? 2 : 0, P.O3)}${L(58, 64, walk ? -2 : 0, P.O3)}
+  ${spikes}
+  <ellipse cx="38" cy="27" rx="29" ry="16" fill="${P.h3}"/><ellipse cx="35" cy="21" rx="22" ry="8" fill="${P.h4}"/><ellipse cx="41" cy="37" rx="22" ry="5" fill="${P.h2}"/>
+  <path d="M18,24 L25,28 L23,29 L30,33 L28,34 L21,30 L23,29 L17,25Z" fill="${P.R2}"/><path d="M42,25 L48,30 L46,31 L52,35 L50,36 L45,32 L47,31 L41,26Z" fill="${P.R2}"/><path d="M32,30 L36,34 L34,35Z" fill="${P.R1}"/>
+  ${L(28, 36, walk ? -2 : 0, P.O2)}${st(29, walk ? -2 : 0)}${L(53, 61, walk ? 2 : 0, P.O2)}${st(54, walk ? 2 : 0)}
+  <ellipse cx="68" cy="22" rx="11" ry="10" fill="${P.h3}"/><ellipse cx="66" cy="18" rx="7" ry="5" fill="${P.h4}"/>
+  <path d="M59,14 L60,6 L66,11Z" fill="${P.h2}"/><path d="M66,15 L76,14 L76,17 L66,18Z" fill="${P.a}"/><rect x="70" y="18" width="4" height="3" fill="${P.r}"/>
+  ${act ? `<path d="M76,22 C82,18 84,10 80,3 L76,5 C79,11 77,17 73,20Z" fill="${P.h3}"/><rect x="77" y="9" width="4" height="1" fill="${P.h2}"/><rect x="78" y="14" width="4" height="1" fill="${P.h2}"/><path d="M63,26 L74,25 L73,32 L64,31Z" fill="${P.Q}"/>`
+        : `<path d="M75,21 C81,25 82,34 80,42 C79,46 75,46 74,43 L77,41 C78,35 76,29 72,26Z" fill="${P.h3}"/><rect x="77" y="31" width="4" height="1" fill="${P.h2}"/><rect x="77" y="36" width="4" height="1" fill="${P.h2}"/><path d="M64,27 L72,26 L72,28 L64,29Z" fill="${P.a}"/>`}
+  <path d="M70,28 C73,34 78,35 82,32 L82,34 C77,38 71,36 69,30Z" fill="${P.w}"/></g>`); };
+
 const EYE5 = [[0,0,'e'],[1,0,'e'],[2,0,'e'],[0,1,'i'],[1,1,'i'],[2,1,'e'],[0,2,'i'],[1,2,'e'],[2,2,'e'],[0,3,'e'],[1,3,'v'],[2,3,'v'],[0,4,'v'],[1,4,'v'],[2,4,'v']];
 const at = (list, ox, oy) => list.map(([x, y, k]) => [x + ox, y + oy, k]);
 const FACES = {
@@ -220,6 +276,9 @@ const FACES = {
   ghost:  { eye: [[0,0,'e'],[1,0,'e'],[2,0,'e'],[0,1,'r'],[1,1,'Y'],[2,1,'r'],[0,2,'e'],[1,2,'r'],[2,2,'e']].map(([x, y, k]) => [x + 15, y + 26, k]), dx: 9, mirror: [], center: [[19,31,'e'],[20,31,'e'],[21,31,'e'],[22,31,'e'],[20,32,'e'],[21,32,'e']] },
   jang:   { eye: [], dx: 0, mirror: [], center: [[16,25,'i'],[25,25,'i']] },
   toad:   { eye: [], dx: 0, mirror: [], center: [[12,8,'i'],[28,8,'i']] },
+  beast:  { eye: [], dx: 0, mirror: [], center: [[16,11,'i'],[16,12,'e'],[16,13,'e'],[25,11,'i'],[25,12,'e'],[25,13,'e']] },
+  shade:  { eye: [], dx: 0, mirror: [], center: [[16,18,'e'],[16,19,'e'],[17,18,'e'],[17,19,'e'],[25,18,'e'],[25,19,'e'],[24,18,'e'],[24,19,'e']] },
+  bul:    { eye: [], dx: 0, mirror: [], center: [[72,18,'Y']] },
   fox:    { eye: [], dx: 0, mirror: [], center: [[62,11,'e'],[63,11,'e'],[64,11,'e'],[65,11,'r'],[66,10,'r'],[61,12,'r'],[62,12,'i'],[63,12,'g'],[64,12,'e'],[65,12,'r'],[62,13,'e'],[63,13,'g'],[64,13,'e'],
       [75,13,'e'],[76,13,'e'],[75,14,'e'],[68,17,'e'],[69,17,'e'],[70,17,'e'],[71,16,'e'],[56,15,'r'],[57,15,'r'],[56,17,'r'],[57,17,'r']] } };
 
@@ -229,6 +288,8 @@ const FACES = {
   ART.BEAD = ART.build(['..FFF..', '.FIIIF.', 'FIIeIIF', 'FIIIIIF', 'FIIIIIF', '.FIIIF.', '..FFF..'], true, Object.assign({}, ART.PAL, { F: '#bff4ff', I: '#fffbe8', e: '#ffffff' }));
   ART.FOX_HIP = [5, 9]; ART.FOX_NOSE = [31, 5];
   if (!ART.SPR.jang.act) ART.SPR.jang.act = ART.SPR.jang.idle;
+  // 새 요괴·마을 사람의 자리 그림 (새 그림을 굽지 못했을 때만 보인다)
+  Object.assign(ART.SPR, { jangsan: ART.SPR.club, eoduk: ART.SPR.water, bul: ART.SPR.club, jumo: ART.SPR.mudang, smith: ART.SPR.pojol, hunjang: ART.SPR.seonbi, peddler: ART.SPR.seonbi, child: ART.SPR.mudang });
   const hex2rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
   const mix = (h1, h2, t) => { const a = hex2rgb(h1), b = hex2rgb(h2); return '#' + a.map((v, i) => Math.round(v + (b[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
   async function toGrid(svgText, P, W = 42, H = 56) {
@@ -308,6 +369,21 @@ const FACES = {
     const fb = await toGrid(foxBody(P), P, 78, 46), fw = await toGrid(foxBody(P, true), P, 78, 46), ft = await toGrid(foxTail(P), P, 24, 40);
     ART.SPR.fox = { idle: paint(fb, BASE, 'fox'), walk: paint(fw, BASE, 'fox') }; ART.TAIL = paint(ft, BASE, null);
     ART.FOX_HIP = [11, 22]; ART.FOX_NOSE = [79, 9]; // 바깥선 1칸을 더한 그림 기준
+    const js = { idle: await toGrid(jangsan(P), P, 42, 44), act: await toGrid(jangsan(P, true), P, 42, 44), walk: await toGrid(jangsan(P, false, true), P, 42, 44) };
+    ART.SPR.jangsan = { idle: paint(js.idle, BASE, 'beast'), act: paint(js.act, BASE, 'beast', -4), walk: paint(js.walk, BASE, 'beast', -1) };
+    const ed = { idle: await toGrid(eoduk(P), P, 42, 56), act: await toGrid(eoduk(P, true), P, 42, 56), walk: await toGrid(eoduk(P, false, true), P, 42, 56) };
+    ART.SPR.eoduk = { idle: paint(ed.idle, BASE, 'shade'), act: paint(ed.act, BASE, null), walk: paint(ed.walk, BASE, 'shade'), float: 2 };
+    const bb = { idle: await toGrid(bulBody(P), P, 84, 52), act: await toGrid(bulBody(P, true), P, 84, 52), walk: await toGrid(bulBody(P, false, true), P, 84, 52) };
+    ART.SPR.bul = { idle: paint(bb.idle, BASE, 'bul'), act: paint(bb.act, BASE, null), walk: paint(bb.walk, BASE, 'bul') };
+    // 마을 사람: 주모, 대장장이, 훈장, 보부상, 길 잃은 아이
+    const NPC = { jumo: [{ hat:'none', topknot:true, body:['w','x'], long:true, skirt:true, vest:['o1','o2','o3'], belt:['r','q'], sleeve:['o1','o2'], cuff:'w' }, 'smile'],
+      smith: [{ hat:'band', body:['M','N'], vest:['J','K','K'], belt:['K','E'], sleeve:['M','N'], cuff:'K', hold:'hammer' }, 'stern'],
+      hunjang: [{ hat:'gat', body:['w','x','w'], long:true, belt:['y','x'], sleeve:['w','x'], cuff:'w', hold:'book', beard:true }, 'calm'],
+      peddler: [{ hat:'gat', body:['M','N','M'], long:true, belt:['J','K'], sleeve:['M','N'], cuff:'w', hold:'pack' }, 'bright'],
+      child: [{ hat:'none', topknot:true, body:['Y','G'], belt:['r','q'], sleeve:['r','q'], cuff:'w' }, 'bright'] };
+    for (const k in NPC) { const [o, face] = NPC[k]; ready[k] = { face };
+      for (const f of ['idle', 'walk', 'act']) ready[k][f] = await toGrid(person(P, Object.assign({ noface: true }, o, FR[f])), P);
+      ART.SPR[k] = ppl(k, BASE); }
     // 사냥꾼: 장비 색(A 옷, X 칼날, C 부적)으로 조끼·칼·주머니를 다시 칠한다
     const old = ART.hunter, cache = {}, sh = ART.shade;
     ART.hunter = colors => {

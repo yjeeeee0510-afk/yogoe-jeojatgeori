@@ -82,6 +82,32 @@ window.CONFIG = {
   tank_taunt: { value: 0.45, min: 0, max: 1, step: 0.05 },      // 포졸 봇이 구미호를 끌어가는 비율
   healer_cd: { value: 3.5, min: 1, max: 10, step: 0.25 },       // 무녀 봇 치유 간격, 초
   healer_amount: { value: 0.16, min: 0, max: 0.5, step: 0.01 }, // 무녀 봇 한 번 치유, 최대 체력의 몇 할
+
+  // ---- 길 위의 사건 (마을·법당·쇠부리터 밖에서만) ----
+  event_gap: { value: 26, min: 8, max: 120, step: 1 },         // 사건이 끝나고 다음 사건까지, 초
+  event_life: { value: 55, min: 15, max: 180, step: 5 },        // 손대지 않은 사건이 사라지기까지, 초
+  chest_trap: { value: 0.2, min: 0, max: 1, step: 0.05 },       // 궤짝이 요괴로 변할 확률
+  peddler_price: { value: 40, min: 0, max: 200, step: 5 },      // 보부상 꾸러미(봉인부 3 · 약재 1) 값, 엽전
+  child_gold: { value: 60, min: 0, max: 300, step: 5 },         // 길 잃은 아이를 마을에 데려다주면 받는 엽전
+  ambush_n: { value: 3, min: 1, max: 6, step: 1 },              // 매복 요괴 수
+
+  // ---- 장산범·어둑시니 ----
+  mimic_alpha: { value: 0.3, min: 0, max: 1, step: 0.05 },      // 장산범이 숨어 있을 때 보이는 정도
+  blink_dist: { value: 70, min: 30, max: 200, step: 5 },        // 어둑시니가 순간이동해 나타나는, 대상 뒤 거리
+
+  // ---- 불가사리 (두 번째 보스) ----
+  bul_hp: { value: 5200, min: 500, max: 15000, step: 100 },
+  bul_atk: { value: 30, min: 5, max: 90, step: 1 },
+  bul_armor: { value: 100, min: 10, max: 400, step: 10 },       // 쇠 껍질. 불 공격이 깎고, 다 깎이면 녹아내린다
+  bul_fire_strip: { value: 14, min: 1, max: 60, step: 1 },      // 불 공격 한 번이 깎는 쇠 껍질
+  bul_armor_mult: { value: 0.25, min: 0.05, max: 1, step: 0.05 },// 쇠 껍질이 남아 있을 때 불 아닌 공격의 피해 배율
+  bul_melt_time: { value: 7, min: 2, max: 20, step: 0.5 },      // 녹아내린 채로 있는 시간, 초
+  bul_melt_mult: { value: 1.5, min: 1, max: 3, step: 0.1 },     // 녹아내렸을 때 받는 피해 배율
+  bul_eat_time: { value: 2.5, min: 0.5, max: 6, step: 0.25 },   // 쇠더미를 삼켜 껍질을 되찾는 데 걸리는 시간, 초
+  bul_charge_cd: { value: 6.5, min: 2, max: 15, step: 0.25 },   // 돌진 간격, 초
+  bul_spray_cd: { value: 4.2, min: 1.5, max: 12, step: 0.1 },   // 쇳조각 뿌리기 간격, 초
+  bul_pool_cd: { value: 7.5, min: 3, max: 20, step: 0.25 },     // 쇳물 웅덩이 간격, 초 (체력 60% 아래부터)
+  bul_pool_time: { value: 5, min: 1, max: 12, step: 0.5 },      // 쇳물 웅덩이가 남는 시간, 초
 };
 
 // 요괴 도감. type: 불·물·나무 (불>나무>물>불). heavy: 흉 인장으로 예고하는 큰 공격.
@@ -96,8 +122,14 @@ window.YOKAI = {
            basic: '몽둥이질', heavy: { name: '내려치기', shape: 'front', r: 110, mult: 2.2 } },
   toad:  { name: '두꺼비 요괴', type: '물', hp: 80, atk: 12, speed: 70, range: 58, cd: 1.4, xp: 16, gold: 6, px: 3,
            basic: '혀치기', heavy: { name: '덮치기', shape: 'leap', r: 78, mult: 1.9 } },
+  // 대숲: 장산범은 사람 목소리를 흉내 내며 숨어 있다가 덮치고, 어둑시니는 그림자 구슬을 쏘다 대상 뒤로 순간이동한다
+  jangsan: { name: '장산범', type: '나무', hp: 150, atk: 17, speed: 125, range: 62, cd: 1.2, xp: 34, gold: 11, px: 3, mimic: true,
+           basic: '할퀴기', heavy: { name: '덮치기', shape: 'leap', r: 92, mult: 2.0 } },
+  eoduk: { name: '어둑시니', type: '물', hp: 130, atk: 15, speed: 70, range: 230, cd: 1.7, xp: 30, gold: 10, px: 3, ranged: true,
+           basic: '그림자 구슬', heavy: { name: '그림자 덮치기', shape: 'ring', r: 130, mult: 1.8, blink: true } },
 };
 window.FOX = { name: '구미호', type: '불', xp: 300, gold: 200 };
+window.BUL = { name: '불가사리', type: '나무', xp: 600, gold: 400 }; // 쇠를 먹는 괴물. 불(火)로만 잡을 수 있다
 window.STARTERS = ['wisp', 'water', 'jang'];
 
 // 들판의 무리: [영역, 우두머리 or null, 졸개 목록, 레벨, 타일 x, 타일 y]
@@ -114,6 +146,11 @@ window.PACKS = [
   ['고갯길', null, ['jang'], 4, 10, 36],
   ['고갯길', null, ['jang', 'wisp'], 4, 6, 26],
   ['고갯길', 'jang', ['club', 'jang'], 5, 9, 15],
+  ['대숲', null, ['jangsan'], 6, 12, 50],
+  ['대숲', null, ['eoduk', 'eoduk'], 6, 19, 58],
+  ['대숲', null, ['jangsan', 'eoduk'], 7, 46, 58],
+  ['대숲', 'jangsan', ['eoduk', 'jangsan'], 8, 54, 50],
+  ['대숲', null, ['eoduk', 'wisp'], 7, 7, 60],
 ];
 
 // 퀘스트 게시판: 하나 끝내면 다음이 붙는다.
@@ -124,6 +161,34 @@ window.QUESTS = [
   { title: '몽둥이 도깨비 우두머리', text: '들판 안쪽 몽둥이 도깨비 우두머리를 물리치세요', kind: 'boss', target: 'club', n: 1, at: [31, 18], xp: 110, gold: 50, gear: 2 },
   { title: '고갯길의 장승', text: '고갯길 장승 귀신 우두머리를 물리치면 법당 봉인이 풀립니다', kind: 'boss', target: 'jang', n: 1, at: [9, 15], xp: 160, gold: 80, unlock: true },
   { title: '구미호 레이드', text: '봇 파티와 법당의 구미호를 물리치세요 (레벨 6 권장)', kind: 'raid', n: 1, at: [32, 7], xp: 0, gold: 0 },
+  { title: '대숲의 장산범', text: '마을 남쪽 대숲에서 장산범 한 마리를 봉인하세요', kind: 'seal', target: 'jangsan', n: 1, at: [12, 50], xp: 220, gold: 80, seals: 3 },
+  { title: '어둑시니 쫓기', text: '대숲의 요괴를 8마리 물리치세요', kind: 'kill', zone: '대숲', n: 8, at: [19, 56], xp: 260, gold: 90, gear: 2 },
+  { title: '불가사리 토벌', text: '쇠부리터의 불가사리를 물리치세요 (훈장 어른의 이야기를 따라가면 금줄이 풀려요 · 레벨 9 권장)', kind: 'raid2', n: 1, at: [32, 58], xp: 0, gold: 0 },
+];
+
+// 이야기: 마을 사람에게 말을 걸면 이어진다. 한 마디가 끝나면 goal을 채워야 다음 사람이 말을 건다.
+// goal: null(바로 다음) · iron(대숲 쇳조각 n개) · fox(구미호 물리치기) · bul(불가사리 물리치기)
+window.STORY = [
+  { npc: 'jumo', title: '쇠 긁는 소리', hint: '대장간의 대장장이에게 물어보세요', goal: null, lines: [
+    '어서 와요, 사냥꾼 양반. 요즘 밤마다 마을 남쪽 대숲에서 끼익, 끼익… 쇠 긁는 소리가 나요.',
+    '부엌칼이며 솥이며 쇠붙이가 하나둘 없어지고요. 대장간 영감님이 뭘 아실지도 몰라요.'] },
+  { npc: 'smith', title: '사라지는 쇠붙이', hint: '대숲에서 반짝이는 쇳조각 3개를 주워 오세요', goal: { kind: 'iron', n: 3 }, lines: [
+    '자네도 그 소리 들었나? 내 모루 옆에 둔 쇠까지 감쪽같이 사라졌어.',
+    '대숲 길목에 쇳조각이 흩어져 있다더군. 세 개만 주워다 주게. 뭔 짓인지 봐야겠어.'] },
+  { npc: 'smith', title: '이빨 자국', hint: '우물가의 훈장 어른께 쇳조각을 보여 드리세요', goal: null, reward: { potions: 2, gold: 40 }, lines: [
+    '…이건 망치 자국이 아니야. 이빨 자국이다. 무언가가 쇠를 씹어 먹고 뱉은 게야.',
+    '이런 건 책을 읽은 사람이 알지. 우물가의 훈장 어른께 가 보게. 약재 몇 개 챙겨 주지.'] },
+  { npc: 'hunjang', title: '불가사리', hint: '법당의 구미호를 물리치세요 (게시판 퀘스트를 따라가면 돼요)', goal: { kind: 'fox' }, lines: [
+    '이 이빨 자국… 옛 책에 나오는 불가사리로구나. 쇠를 먹을수록 커지는 괴물이지.',
+    '이름 그대로 불(火)로만 죽일 수 있다(可殺)고 했다. 쇠 껍질을 불로 녹여야 칼이 들어간다.',
+    '법당에 구미호가 들어앉은 것도 그놈을 피해 도망쳐 온 게야. 구미호를 물리치고 여우구슬을 가져오너라. 대숲 쇠부리터의 금줄을 풀 수 있을 게다.'] },
+  { npc: 'hunjang', title: '쇠부리터로', hint: '대숲 깊은 곳 쇠부리터의 불가사리를 물리치세요 (불꽃부 X로 쇠 껍질을 녹이세요)', goal: { kind: 'bul' }, open: true, lines: [
+    '여우구슬이 빛나는구나! 이 빛이면 쇠부리터의 금줄이 풀린다.',
+    '명심하거라. 껍질이 남아 있으면 칼은 거의 먹히지 않는다. 불꽃부와 불 요괴로 껍질을 녹이고, 녹아내린 틈에 몰아쳐라.',
+    '녹은 놈은 쇠더미를 삼켜 껍질을 되찾으려 할 게다. 쇠더미가 다 없어지면 껍질도 반밖에 못 돋지.'] },
+  { npc: 'jumo', title: '조용한 밤', hint: '', goal: null, end: true, reward: { gold: 300, gear: 3, xp: 300 }, lines: [
+    '세상에, 소리가 뚝 그쳤어요! 사냥꾼 양반이 해냈군요.',
+    '오늘 국밥은 공짜예요. 마을 사람들이 모은 거니 이것도 받아 가요. 보랏빛이 도는 게 귀한 물건 같아요.'] },
 ];
 
 // 장비: 등급 0 흰 · 1 초록 · 2 파랑 · 3 보라
@@ -148,6 +213,7 @@ window.BOTS = {
     '들판 우두머리 같이 잡을 분?', '봉인부 하나만 빌려주실 분 ㅠ', '도깨비불 불속성이라 물결부 잘 들어요', '연못가 두꺼비 덮치기 아프다',
     '대장간 앞 자리 좋네', '오늘 보라색 노리개 떴다!!', '구미호 꼬리 줄면 빨라지는 거 실화?', '장승은 불부적으로 지져야 함', '흉 뜨면 구르세요 여러분',
     '치유소 무녀님 친절하시네', '고갯길 무서워서 못 가겠음', '레벨 6 되면 법당 가요', '엽전 다 썼다..', '물귀신 끌어당기기 옆으로 피하면 됨',
+    '대숲에서 누가 부르면 대답하지 마요 장산범임', '어둑시니 순간이동 너무 얄미움', '불가사리는 불로만 녹는대', '길에서 보부상 만나면 봉인부 사 두세요', '궤짝 열었는데 요괴 튀어나옴 ㅋㅋ',
   ],
   cheer_lv: ['렙업 ㅊㅊ', '오 레벨업 축하!', '빠르시네요 ㄷㄷ', '가즈아'],
   cheer_seal: ['봉인 성공 ㅊㅊ', '오 그거 잡으셨네', '도감 하나 더!'],
