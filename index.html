@@ -174,6 +174,11 @@ const touchMove = { x: 0, y: 0 };
   requestAnimationFrame(function vis() { // 첫 그림 뒤에 돈다 (scene이 정해진 다음)
     const t = scene === 'title';
     for (const code in els) els[code].style.display = code === 'FS' ? (fsOK ? 'flex' : 'none') : code === 'KeyN' ? (t ? 'flex' : 'none') : (t && code !== 'Enter' && code !== 'KeyM' ? 'none' : 'flex');
+    const H = window.HUD_CD || {};
+    for (const code in H) { const el = els[code]; if (!el) continue; const [left, max, name] = H[code];  // 기다리는 시간: 시계 방향으로 걷히는 그늘
+      const f = left > 0 && max ? Math.min(1, left / max) : 0, bg = f ? `conic-gradient(rgba(8,8,18,.72) ${Math.round(f * 360)}deg, transparent 0deg)` : '';
+      if (el._bg !== bg) { el.style.backgroundImage = bg; el._bg = bg; }
+      if (el._nm !== name) { el.firstChild.textContent = name; el._nm = name; } }
     requestAnimationFrame(vis);
   });
   addEventListener('contextmenu', e => e.preventDefault());
@@ -1045,7 +1050,8 @@ function pStats() {
 }
 function allyStats(m) {
   const b = Y[m.kind], s = scaleLv(m.lv) * (m.evo ? tune.evolve_mult : 1);
-  return { hpMax: Math.round(b.hp * s * tune.ally_hp), atk: b.atk * s * tune.ally_power, def: m.lv * 0.6 };
+  const g = m.eq || {}; // 동료 장신구
+  return { hpMax: Math.round(b.hp * s * tune.ally_hp * (1 + (g.ahp || 0))), atk: b.atk * s * tune.ally_power * (1 + (g.aatk || 0)), def: m.lv * 0.6 };
 }
 const EVO = window.EVOLVE || {};
 const mName = m => m.evo && EVO[m.kind] ? EVO[m.kind].name : Y[m.kind].name; // 진화했으면 새 이름
@@ -1092,11 +1098,13 @@ function makeGear(lvl, minR = 0) {
   return it;
 }
 function gearLine(it) {
+  if (it.slot === 'ally') return [it.ahp ? `동료 체력 +${Math.round(it.ahp * 100)}%` : '', it.aatk ? `동료 공격 +${Math.round(it.aatk * 100)}%` : ''].filter(Boolean).join(' · ');
   const parts = []; if (it.atk) parts.push(`공격 ${it.atk}`); if (it.def) parts.push(`방어 ${it.def}`); if (it.hp) parts.push(`체력 ${it.hp}`); if (it.crit) parts.push(`치명 ${Math.round(it.crit * 100)}%`);
   return parts.join(' · ');
 }
 function gearScore(it) { return it ? (it.atk || 0) * 2 + (it.def || 0) * 2 + (it.hp || 0) * 0.3 + (it.crit || 0) * 200 : 0; }
-function compare(it) { const cur = state.p.gear[it.slot], d = gearScore(it) - gearScore(cur); return d > 0.5 ? '▲' : d < -0.5 ? '▼' : '='; }
+function allyScore(it) { return it ? (it.ahp || 0) + (it.aatk || 0) * 1.2 : 0; }
+function compare(it) { if (it.slot === 'ally') return '·'; const cur = state.p.gear[it.slot], d = gearScore(it) - gearScore(cur); return d > 0.5 ? '▲' : d < -0.5 ? '▼' : '='; }
 function hunterColors(p) {
   const g = p.gear;
   return { A: GEAR.armor_col[g.armor ? g.armor.r : 0], a: g.armor && g.armor.r ? '#2a2a40' : '#b8b0a0', X: GEAR.weapon_col[g.weapon ? g.weapon.r : 0], C: g.charm ? GEAR.rarity_col[g.charm.r] : '#c8402f' };
@@ -1251,6 +1259,7 @@ function dropLoot(e, byPlayer) {
   for (let i = 0; i < n; i++) addLoot(e.x, e.y, 'gold', null);
   if (!byPlayer) return;
   if (e.leader || rng() < tune.gear_drop) addLoot(e.x, e.y, 'gear', makeGear(e.lv, e.leader ? 1 : 0));
+  if (rng() < tune.ally_gear_drop * (e.leader ? 3 : 1)) addLoot(e.x + 18, e.y, 'gear', makeAllyGear(e.lv, e.leader ? 1 : 0));
   if (rng() < tune.seal_drop) addLoot(e.x, e.y, 'seal', null);
   if (rng() < tune.potion_drop) addLoot(e.x, e.y, 'potion', null);
 }
@@ -1298,7 +1307,20 @@ function syncAllies() { // party 목록대로 들판의 동료를 맞춘다
 }
 // ---- 도감 보상: 봉인한 요괴 종류가 늘 때마다 ----
 const DEX_REWARDS = [[3, '봉인부 5개', p => { p.seals += 5; }], [5, '푸른 기운의 노리개', p => { const it = makeGear(p.lv + 1, 2); it.slot === 'charm' || Object.assign(it, makeCharm(p.lv + 1, 2)); p.bag.push(it); }],
-  [7, '보랏빛 전설의 노리개 · 칭호 「요괴 박사」', p => { p.bag.push(makeCharm(p.lv + 2, 3)); state.title = '요괴 박사'; }]];
+  [7, '보랏빛 전설의 노리개 · 칭호 「요괴 박사」', p => { p.bag.push(makeCharm(p.lv + 2, 3)); state.title = '요괴 박사'; }],
+  [9, '푸른 기운의 동료 장신구 · 엽전 300', p => { p.bag.push(makeAllyGear(p.lv, 2)); p.gold += 300; }],
+  [11, '도감 완성! 보랏빛 동료 장신구 둘 · 봉인부 10 · 칭호 「설령의 사냥꾼」', p => { p.bag.push(makeAllyGear(p.lv, 3), makeAllyGear(p.lv, 3)); p.seals += 10; state.title = '설령의 사냥꾼'; }]];
+// 동료 장신구: 동료의 체력·공격을 몇 할 올린다. '오색 매듭'은 둘 다, 대신 덜 올린다
+function makeAllyGear(lv, minR = 0) {
+  let r = 0; const w = GEAR.rarity_weight.map((x, i) => x * (i ? tune.rare_luck : 1)); let roll = rng() * w.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < w.length; i++) { roll -= w[i]; if (roll <= 0) { r = i; break; } }
+  r = Math.max(r, minR);
+  const [base, what] = GEAR.ally_bases[Math.floor(rng() * GEAR.ally_bases.length)], v = tune.ally_gear_base + tune.ally_gear_step * r;
+  const it = { slot: 'ally', base, r, lvl: lv, name: `${GEAR.rarity[r]} ${base}` };
+  if (what !== 'atk') it.ahp = Math.round((what === 'both' ? v * 0.6 : v) * 100) / 100;
+  if (what !== 'hp') it.aatk = Math.round((what === 'both' ? v * 0.6 : v) * 100) / 100;
+  return it;
+}
 function makeCharm(lv, r) { for (let i = 0; i < 40; i++) { const it = makeGear(lv, r); if (it.slot === 'charm') return it; } return makeGear(lv, r); }
 function dexReward() {
   const n = Object.keys(state.dex).length; state.dexR = state.dexR || [];
@@ -2310,6 +2332,7 @@ function dunUpdate(dt) {
   D.done = true; D.leave = 4; const pl = state.p, g = tune.dun_gold, first = weekState().dun === 0;
   pl.gold += g; pl.potions += 2; pl.seals += 2; gainXp(Math.round(xpNeed(pl.lv) * 0.6));
   const it = makeGear(pl.lv + 1, first ? 3 : 2); pl.bag.push(it); weekState().dun++;
+  const ag = makeAllyGear(pl.lv, first ? 2 : 1); pl.bag.push(ag); toast(`굴에서 동료 장신구 ${ag.name}도 얻었다`, GEAR.rarity_col[ag.r], 4);
   state.stats.dunBest = Math.min(state.stats.dunBest || 1e9, D.t); sfx.rare();
   toast(`도깨비 굴을 비웠다! ${Math.floor(D.t / 60)}분 ${Math.floor(D.t % 60)}초 · 엽전 +${g}`, UI.gold, 4); toast(`보상: ${it.name} (Tab에서 끼기)`, GEAR.rarity_col[it.r], 4);
   addChat(D.bots[0].name, '수고하셨어요! 다음 주에 또 굴 돌아요', UI.text); events.push({ t: 'dun_won', time: D.t }); save();
@@ -2360,6 +2383,7 @@ function healAll() {
   const p = state.p; p.hp = pStats().hpMax; state.allies.forEach(a => { a.down = 0; a.hp = allyStats(a.m).hpMax; }); if (p.potions < 2) p.potions = 2;
   sfx.heal(); burst(p.x, p.y - 30, UI.green, 14, 120); toast('무녀가 치유해 주었다 (동료도 회복, 약재 2개까지 채움)', UI.green); save();
 }
+const KEYN = () => document.body.classList.contains('touch') ? '확인' : 'Enter'; // 휴대폰에서는 '확인' 버튼
 function interactTarget() { // 사냥꾼 곁에서 Enter로 할 수 있는 일 하나
   const p = state.p; if (p.dead) return null;
   if (nearBoard()) return { label: '게시판', fn: boardUse };
@@ -2464,7 +2488,8 @@ function lootUpdate(dt) {
       if (l.k === 'gear') {
         p.bag.push(l.item); sfx.loot();
         const cur = p.gear[l.item.slot];
-        toast(`${l.item.name} ${compare(l.item)}  ${gearLine(l.item)}${cur ? '' : ' (빈 칸)'} · Tab에서 끼기`, GEAR.rarity_col[l.item.r], 3.5);
+        if (l.item.slot === 'ally') toast(`동료 장신구 ${l.item.name} · ${gearLine(l.item)} · 도감 → 동료 탭에서 달아 주기`, GEAR.rarity_col[l.item.r], 4);
+        else toast(`${l.item.name} ${compare(l.item)}  ${gearLine(l.item)}${cur ? '' : ' (빈 칸)'} · Tab에서 끼기`, GEAR.rarity_col[l.item.r], 3.5);
       }
     }
   }
@@ -3098,7 +3123,7 @@ function drawHud() {
   else {
     const q = quest();
     textO(state.qState === 'none' ? '새 퀘스트' : q.title, 890, 34, 17, UI.gold, 'left', true);
-    const line = state.qState === 'none' ? '게시판에서 받으세요 (Enter)' : state.qState === 'done' ? '완료! 게시판에 보고하세요' : q.text;
+    const line = state.qState === 'none' ? `게시판에서 받으세요 (${KEYN()})` : state.qState === 'done' ? '완료! 게시판에 보고하세요' : q.text;
     ctx.font = `14px ${FONT}`; let s = line; while (ctx.measureText(s).width > 360 && s.length > 4) s = s.slice(0, -2); if (s !== line) s += '…';
     text(s, 890, 60, 14, state.qState === 'done' ? UI.green : UI.text, 'left');
     if (state.qState === 'active') { bar(890, 78, 250, 8, state.qProg / q.n, null, UI.gold); text(`${state.qProg}/${q.n}`, 1252, 82, 14, UI.text, 'right'); }
@@ -3116,8 +3141,11 @@ function drawHud() {
   });
   // 단축 칸
   const slots = [['Z', '칼날', 'slash', tune.slash_cd], ['X', '불꽃부', 'fire', fireCd()], ['C', '물결부', 'wave', waveCd()], ['Spc', '구르기', 'roll', tune.roll_cd], ['E', `봉인 ${p.seals}`, 'seal', 0.5], ['R', '동료기', 'skill', tune.skill_cd], ['Q', `약재 ${p.potions}`, null, 0]];
-  const sw = 92, x0 = 496;
+  const sw = 92, x0 = 496, touchUI = document.body.classList.contains('touch');
+  // 휴대폰: 화면 아래 단축 칸은 버튼과 겹치므로 그리지 않고, 기다리는 시간은 버튼 위에 그늘로 보인다
+  window.HUD_CD = {}; slots.forEach(([k, name, cd, max]) => { window.HUD_CD[{ Z: 'KeyZ', X: 'KeyX', C: 'KeyC', Spc: 'Space', E: 'KeyE', R: 'KeyR', Q: 'KeyQ' }[k]] = [cd ? p.cd[cd] : 0, max, name]; });
   slots.forEach(([k, name, cd, max], i) => {
+    if (touchUI) return;
     const x = x0 + i * (sw + 4), y = 640;
     ctx.fillStyle = UI.edge; ctx.fillRect(x, y, sw, 70); ctx.fillStyle = UI.frame; ctx.fillRect(x + 3, y + 3, sw - 6, 64); ctx.fillStyle = UI.bg; ctx.fillRect(x + 6, y + 6, sw - 12, 58);
     if (cd === 'slash') { ctx.fillStyle = '#e8e8f0'; ctx.fillRect(x + 42, y + 14, 6, 24); ctx.fillRect(x + 38, y + 36, 14, 4); }
@@ -3148,6 +3176,7 @@ function drawHud() {
   }
   state.toasts.forEach((o, i) => { ctx.globalAlpha = Math.min(1, o.t * 2); ctx.font = `bold 17px ${FONT}`; const w = Math.min(760, ctx.measureText(o.txt).width + 40); box(W / 2 - w / 2, 190 + i * 46, w, 42); text(o.txt, W / 2, 211 + i * 46, 17, o.col, 'center', true); ctx.globalAlpha = 1; });
   if (state.raid) {
+    ctx.save(); if (touchUI) { ctx.translate(496, 636); ctx.scale(0.8, 0.8); ctx.translate(-496, -636); } // 휴대폰: 오른쪽 버튼에 걸리지 않게 줄인다
     const f = state.raid.boss; box(496, 572, 572, 64);
     if (state.raid.kind === 'sangun') {
       const nm = state.enemies.filter(e => e.minion && !e.dead).length;
@@ -3163,9 +3192,10 @@ function drawHud() {
     } else
     textO(`구미호 · 꼬리 ${f.dead ? 0 : foxTails()}`, 516, 594, 17, '#ffb0a0', 'left', true);
     bar(516, 610, 532, 12, f.hp / f.hpMax, f.ghost / f.hpMax, UI.ehp);
+    ctx.restore();
   }
   if (state.p.dead) { ctx.fillStyle = `rgba(10,8,20,${Math.min(0.7, (1.6 - state.p.dead) * 0.6)})`; ctx.fillRect(0, 0, W, H); textO('쓰러졌다…', W / 2, H / 2, 48, UI.red, 'center', true); }
-  text('Tab 도감·장비 · P 멈춤', W - 14, 144 + Math.round(172 * MH / MW) + 30, 13, UI.dim, 'right');
+  if (!document.body.classList.contains('touch')) text('Tab 도감·장비 · P 멈춤', W - 14, 144 + Math.round(172 * MH / MW) + 30, 13, UI.dim, 'right');
 }
 
 // ---- 처음 고르는 요괴 ----------------------------------------------------------------------
@@ -3218,6 +3248,11 @@ function menuUpdate() {
   const rows = menuRows();
   if (pressed('ArrowUp') || pressed('KeyW')) M.i = Math.max(0, M.i - 1);
   if (pressed('ArrowDown') || pressed('KeyS')) M.i = Math.min(Math.max(0, rows.length - 1), M.i + 1);
+  if (M.tab === 1 && pressed('KeyE') && rows[M.i]) { // 동료 장신구: 가방에 있는 것 가운데 다음 것으로 바꾸고, 끝까지 가면 뗀다
+    const m = rows[M.i].m, p = state.p, opts = p.bag.filter(x => x.slot === 'ally').sort((a, b) => allyScore(b) - allyScore(a));
+    if (!opts.length && !m.eq) toast('가방에 동료 장신구가 없어요. 요괴·도깨비 굴·도감 보상에서 얻어요', UI.dim, 2.5);
+    else { const old = m.eq; const next = opts[0]; if (old) p.bag.push(old); if (next && (!old || allyScore(next) > allyScore(old) || opts.length > 1)) { p.bag = p.bag.filter(x => x !== next); m.eq = next; toast(`${mName(m)}에게 ${next.name}`, GEAR.rarity_col[next.r], 2); } else { m.eq = null; toast(`${mName(m)}의 장신구를 뗐다`, UI.dim, 1.8); } syncAllies(); sfx.loot(); }
+  }
   if ((pressed('Enter') || pressed('KeyZ')) && rows[M.i]) {
     const r = rows[M.i];
     if (M.tab === 1) {
@@ -3225,7 +3260,8 @@ function menuUpdate() {
       else { state.box = state.box.filter(m => m !== r.m); if (state.party.length >= tune.ally_max) state.box.push(state.party.pop()); state.party.push(r.m); }
       syncAllies(); sfx.ok();
     }
-    if (M.tab === 2) {
+    if (M.tab === 2 && r.it.slot === 'ally') { toast('동료 장신구는 동료 탭에서 동료를 고르고 E(봉인 버튼)로 달아 줘요', UI.dim, 2.5); }
+    else if (M.tab === 2) {
       const p = state.p, it = r.it, old = p.gear[it.slot]; p.gear[it.slot] = it; p.bag = p.bag.filter(x => x !== it); if (old) p.bag.push(old);
       p.hp = Math.min(p.hp, pStats().hpMax); sfx.loot(); toast(`${it.name}${josa(it.name, '을/를').slice(it.name.length)} 꼈다`, GEAR.rarity_col[it.r], 2);
       M.i = Math.min(M.i, Math.max(0, p.bag.length - 1));
@@ -3237,24 +3273,40 @@ function drawMenu() {
   ctx.fillStyle = 'rgba(11,12,22,0.55)'; ctx.fillRect(0, 0, W, H);
   box(160, 70, 960, 580);
   TABS.forEach((n, i) => { const x = 190 + i * 150; box(x, 86, 140, 48, i === M.tab); textO(n, x + 70, 110, 20, i === M.tab ? UI.gold : UI.dim, 'center', true); });
-  text('← → 탭 · ↑ ↓ 고르기 · Enter 바꾸기/끼기 · Tab 닫기', 1096, 110, 14, UI.dim, 'right');
+  const tch = document.body.classList.contains('touch');
+  text(tch ? '끌어서 탭·고르기 · 확인 바꾸기/끼기 · 도감 버튼 닫기' : '← → 탭 · ↑ ↓ 고르기 · Enter 바꾸기/끼기 · Tab 닫기', 1096, 110, 14, UI.dim, 'right');
   if (M.tab === 0) {
-    const kinds = Object.keys(Y);
+    // 한 줄에 여섯 칸, 두 줄 (요괴가 늘어 네 칸 세 줄이 창 밖으로 넘치던 것을 고침). 아래엔 도감 보상 사다리
+    const kinds = Object.keys(Y), cols = 6, cw = 146, ch = 196;
     kinds.forEach((k, i) => {
-      const x = 184 + (i % 4) * 230, y = 156 + Math.floor(i / 4) * 228, caught = state.dex[k] || 0, seen = state.seen[k], mx = x + 110;
-      box(x, y, 220, 214);
-      const sp = A.SPR[k].idle, tc = TYPE_COL[Y[k].type] || '#8a8aa0';
-      ctx.fillStyle = INK; ctx.beginPath(); ctx.ellipse(mx, y + 84, 74, 64, 0, 0, TAU); ctx.fill();
-      ctx.fillStyle = caught ? A.shade(tc, -0.55) : '#1a1a2e'; ctx.beginPath(); ctx.ellipse(mx, y + 84, 70, 60, 0, 0, TAU); ctx.fill();
-      if (caught) { ctx.fillStyle = A.shade(tc, -0.35); ctx.beginPath(); ctx.ellipse(mx, y + 122, 62, 18, 0, 0, TAU); ctx.fill(); }
-      if (caught) spr(sp, mx, y + 132, 2, 1); else if (seen) spr(sp, mx, y + 132, 2, 1, true, 0.25); else spr(sp, mx, y + 132, 2, 1, true, 0.08);
-      textO(caught || seen ? Y[k].name : '???', mx, y + 158, 19, caught ? UI.text : UI.dim, 'center', true);
-      if (caught || seen) textO(Y[k].type, mx, y + 181, 15, TYPE_COL[Y[k].type], 'center', true);
-      text(caught ? `봉인 ${caught}` : seen ? '본 적 있음' : '아직 못 봄', mx, y + 200, 13, caught ? UI.gold : UI.dim);
+      const x = 184 + (i % cols) * (cw + 6), y = 148 + Math.floor(i / cols) * (ch + 6), caught = state.dex[k] || 0, seen = state.seen[k], mx = x + cw / 2;
+      box(x, y, cw, ch);
+      const sp = A.SPR[k].idle, tc = TYPE_COL[Y[k].type] || '#8a8aa0', sc = [2, 1.5, 1].find(v => sp.w * v <= cw - 14 && sp.h * v <= 112) || 1; // 큰 요괴는 줄여서 칸에 맞춘다
+      ctx.fillStyle = INK; ctx.beginPath(); ctx.ellipse(mx, y + 70, 60, 54, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = caught ? A.shade(tc, -0.55) : '#1a1a2e'; ctx.beginPath(); ctx.ellipse(mx, y + 70, 57, 51, 0, 0, TAU); ctx.fill();
+      if (caught) { ctx.fillStyle = A.shade(tc, -0.35); ctx.beginPath(); ctx.ellipse(mx, y + 104, 50, 14, 0, 0, TAU); ctx.fill(); }
+      if (caught) spr(sp, mx, y + 114, sc, 1); else if (seen) spr(sp, mx, y + 114, sc, 1, true, 0.25); else spr(sp, mx, y + 114, sc, 1, true, 0.08);
+      textO(caught || seen ? Y[k].name : '???', mx, y + 140, 17, caught ? UI.text : UI.dim, 'center', true);
+      if (caught || seen) textO(Y[k].type, mx, y + 162, 14, TYPE_COL[Y[k].type], 'center', true);
+      text(caught ? `봉인 ${caught}` : seen ? '본 적 있음' : '아직 못 봄', mx, y + 182, 13, caught ? UI.gold : UI.dim);
     });
-    const n = kinds.filter(k => state.dex[k]).length;
-    textO(`도감 ${n}/${kinds.length}`, 1100, 620, 20, UI.gold, 'right', true);
-    textO('상성: 불 > 나무 > 물 > 불', 200, 620, 16, UI.text, 'left', true);
+    const n = kinds.filter(k => state.dex[k]).length, got = state.dexR || [];
+    // 도감 보상 사다리: 받은 것은 금빛, 다음 것은 밝게, 나머지는 흐리게
+    const ry = 560, rx0 = 196, rw = 870, step = rw / DEX_REWARDS.length;
+    ctx.fillStyle = UI.frame; ctx.fillRect(rx0, ry + 14, rw, 3);
+    ctx.fillStyle = UI.gold; ctx.fillRect(rx0, ry + 14, Math.min(rw, step * (DEX_REWARDS.filter(([need]) => n >= need).length - 0.5)), 3);
+    const nextI = DEX_REWARDS.findIndex(([need]) => !got.includes(need));
+    DEX_REWARDS.forEach(([need, what], i) => {
+      const cx = rx0 + step * (i + 0.5), ok = got.includes(need), nx = i === nextI;
+      ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(cx, ry + 15, 14, 0, TAU); ctx.fill();
+      ctx.fillStyle = ok ? UI.gold : nx ? '#5a5070' : '#2a2638'; ctx.beginPath(); ctx.arc(cx, ry + 15, 11, 0, TAU); ctx.fill();
+      textO(String(need), cx, ry + 16, 13, ok ? INK : UI.text, 'center', !ok);
+      let w = what.replace(/^도감 완성! /, ''); ctx.font = `12px ${FONT}`; while (ctx.measureText(w).width > step - 10 && w.length > 4) w = w.slice(0, -2);
+      if (w !== what.replace(/^도감 완성! /, '')) w += '…';
+      text(w, cx, ry + 44, 12, ok ? UI.gold : nx ? UI.text : UI.dim, 'center');
+    });
+    textO(`도감 ${n}/${kinds.length}`, 1100, 630, 18, UI.gold, 'right', true);
+    textO('상성: 불 > 나무 > 물 > 불', 200, 630, 15, UI.text, 'left', true);
   }
   if (M.tab === 1) {
     const rows = menuRows();
@@ -3266,7 +3318,8 @@ function drawMenu() {
       text(`${r.inParty ? '[동행] ' : ''}${b.name} Lv${m.lv}`, 260, y, 17, UI.text, 'left', true);
       text(b.type, 470, y, 16, TYPE_COL[b.type], 'left', true);
       const st = allyStats(m); text(`체력 ${st.hpMax} · 공격 ${st.atk.toFixed(0)} · ${b.ranged ? '멀리서' : '가까이서'}`, 540, y, 15, UI.dim, 'left');
-      text(r.inParty ? 'Enter: 보관함으로' : 'Enter: 데리고 가기', 1060, y, 14, UI.dim, 'right');
+      text(r.inParty ? `${KEYN()}: 보관함으로` : `${KEYN()}: 데리고 가기`, 1060, y, 14, UI.dim, 'right');
+      if (m.eq) text(`◆ ${m.eq.base}`, 840, y, 14, GEAR.rarity_col[m.eq.r], 'left', true); else if (i === M.i) text(`${document.body.classList.contains('touch') ? '봉인 버튼' : 'E'}: 장신구`, 840, y, 13, UI.dim, 'left');
     });
   }
   if (M.tab === 2) {
@@ -3284,7 +3337,7 @@ function drawMenu() {
     rows.forEach((r, i) => {
       const y = 336 + i * 34; if (y > 620) return; const it = r.it, cmp = compare(it);
       if (i === M.i) { ctx.fillStyle = UI.bg2; ctx.fillRect(196, y - 15, 880, 30); ctx.fillStyle = UI.gold; ctx.fillRect(184, y - 6, 8, 12); }
-      text(GEAR.slots[it.slot], 210, y, 14, UI.dim, 'left');
+      text(it.slot === 'ally' ? '동료' : GEAR.slots[it.slot], 210, y, 14, it.slot === 'ally' ? '#b8d0ff' : UI.dim, 'left');
       text(it.name, 290, y, 16, GEAR.rarity_col[it.r], 'left', true);
       text(gearLine(it), 640, y, 14, UI.text, 'left');
       textO(cmp, 1000, y, 18, cmp === '▲' ? UI.green : cmp === '▼' ? UI.red : UI.dim, 'center', true);
@@ -3330,7 +3383,9 @@ const scenes = {
       [['wisp', 180, 520], ['water', 280, 540], ['toad', 380, 560]].forEach(([k, x, y]) => { shadowAt(x, y, 40); spr(A.SPR[k].idle, x, y - (Math.floor(t * 2 + x) % 2) * 3, 2, 1); });
       shadowAt(1000, 560, 50); spr(A.hunter(hunterColors(state.p)).idle, 1000, 560, 2, -1); spr(A.SPR.wisp.idle, 1100, 540 - (Math.floor(t * 3) % 2) * 3, 2, -1);
       box(390, 236, 500, 290);
-      ['방향키/WASD 이동 · Space 구르기', 'Z 칼날 · X 불꽃부 · C 물결부', 'E 봉인 부적 (약할수록 잘 잡혀요)', 'R 동료 필살기 · Q 약재 · Enter 말걸기/가게', 'Tab 도감·동료·장비 · P 멈춤 · M 소리'].forEach((c, i) => text(c, W / 2, 272 + i * 36, 18, UI.text));
+      (document.body.classList.contains('touch') // 휴대폰은 버튼 이름으로 안내한다
+        ? ['왼쪽 화면을 끌어 이동 · 구르기 버튼으로 피하기', '칼날 · 불꽃부 · 물결부 버튼으로 싸우기', '봉인 버튼으로 부적 (약할수록 잘 잡혀요)', '동료기 · 약재 · 확인(말걸기/가게)', '왼쪽 위 도감·동료·장비 · 멈춤 · 소리']
+        : ['방향키/WASD 이동 · Space 구르기', 'Z 칼날 · X 불꽃부 · C 물결부', 'E 봉인 부적 (약할수록 잘 잡혀요)', 'R 동료 필살기 · Q 약재 · Enter 말걸기/가게', 'Tab 도감·동료·장비 · P 멈춤 · M 소리']).forEach((c, i) => text(c, W / 2, 272 + i * 36, 18, UI.text));
       text('봇 플레이어는 [봇]으로 표시 · 진행은 이 브라우저에 저장', W / 2, 470, 14, UI.dim);
       text('불 > 나무 > 물 > 불', W / 2, 498, 15, UI.gold, 'center', true);
       const sv = hasSave();
@@ -3376,7 +3431,7 @@ const scenes = {
       text(`봉인한 요괴 ${state.stats.seals}마리 · 도감 ${Object.keys(Y).filter(k => state.dex[k]).length}/${Object.keys(Y).length} · 쓰러뜨린 요괴 ${state.stats.kills}`, W / 2, 458, 18, UI.text);
       text(`쓰러진 횟수 ${state.stats.deaths} · 동료: ${state.party.map(m => `${mName(m)} Lv${m.lv}`).join(', ')}`, W / 2, 492, 17, UI.dim);
       text(san ? '[봇] 포졸 막걸리왕: 덮칠 때 심장 떨어지는 줄… 설령 길이 다시 열렸어요!' : imu ? '[봇] 포졸 막걸리왕: 물기둥 피하느라 혼났네요! 계곡물이 맑아졌어요' : bul ? '[봇] 포졸 막걸리왕: 불로 녹이는 거 최고였어요! 주모님께 알려 드려요' : '[봇] 포졸 막걸리왕: 수고하셨습니다! 다음에 또 파티해요', W / 2, 532, 16, '#b8d0ff');
-      if (t > 1 && Math.floor(t * 2) % 2) textO('Enter: 저잣거리로 돌아가기', W / 2, 580, 22, UI.gold, 'center', true);
+      if (t > 1 && Math.floor(t * 2) % 2) textO(`${KEYN()}: 저잣거리로 돌아가기`, W / 2, 580, 22, UI.gold, 'center', true);
     },
   },
 };

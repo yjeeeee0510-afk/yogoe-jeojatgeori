@@ -16,10 +16,10 @@ window.CONFIG = {
 
   // ---- 사냥꾼 전투 ----
   hp_base: { value: 120, min: 50, max: 300, step: 5 },          // 레벨 1 체력
-  hp_per_lv: { value: 22, min: 5, max: 60, step: 1 },           // 레벨마다 체력
+  hp_per_lv: { value: 28, min: 5, max: 60, step: 1 },           // 레벨마다 체력 (22→28, 공격 3→4, 방어 1→1.5: 뒤 지역에서 요괴가 너무 빨리 세지지 않게)
   atk_base: { value: 14, min: 5, max: 40, step: 1 },            // 레벨 1 공격력
-  atk_per_lv: { value: 3, min: 1, max: 10, step: 0.5 },         // 레벨마다 공격력
-  def_per_lv: { value: 1, min: 0, max: 5, step: 0.5 },          // 레벨마다 방어
+  atk_per_lv: { value: 4, min: 1, max: 10, step: 0.5 },         // 레벨마다 공격력
+  def_per_lv: { value: 1.5, min: 0, max: 5, step: 0.5 },          // 레벨마다 방어
   slash_range: { value: 78, min: 40, max: 140, step: 2 },       // Z 칼날이 닿는 거리, 픽셀
   slash_cd: { value: 0.3, min: 0.15, max: 0.8, step: 0.01 },    // Z 사이 간격, 초
   auto_aim: { value: 150, min: 60, max: 300, step: 10 },        // 이 안의 가장 가까운 적 쪽으로 돌아서 친다, 픽셀
@@ -73,6 +73,9 @@ window.CONFIG = {
   // ---- 성장과 보상 ----
   xp_base: { value: 34, min: 10, max: 100, step: 1 },           // 레벨 n→n+1 필요 경험치 = xp_base × n^1.25
   gear_drop: { value: 0.22, min: 0, max: 1, step: 0.01 },       // 졸개가 장비를 떨굴 확률 (우두머리는 항상)
+  ally_gear_drop: { value: 0.05, min: 0, max: 0.5, step: 0.01 }, // 요괴가 동료 장신구를 떨굴 확률 (우두머리는 세 배)
+  ally_gear_base: { value: 0.1, min: 0, max: 0.5, step: 0.01 },  // 동료 장신구가 올려 주는 비율 (낡은 것)
+  ally_gear_step: { value: 0.06, min: 0, max: 0.3, step: 0.01 }, // 등급 하나마다 더 올려 주는 비율
   rare_luck: { value: 1, min: 0.2, max: 4, step: 0.1 },         // 높은 등급이 나올 운 배율
   potion_drop: { value: 0.1, min: 0, max: 1, step: 0.01 },
 
@@ -202,9 +205,9 @@ window.YOKAI = {
   dueok: { name: '두억시니', type: '나무', hp: 260, atk: 24, speed: 60, range: 70, cd: 2.0, xp: 52, gold: 16, px: 3,
            basic: '주먹질', heavy: { name: '짓누르기', shape: 'leap', r: 100, mult: 2.3 } },
   // 설령: 창귀는 범에게 잡아먹혀 범의 종이 된 넋(사람을 홀려 범에게 데려간다), 삼목구는 눈이 셋 달린 불 개
-  changgwi: { name: '창귀', type: '물', hp: 230, atk: 24, speed: 92, range: 60, cd: 1.4, xp: 62, gold: 18, px: 3,
+  changgwi: { name: '창귀', type: '물', hp: 230, atk: 21, speed: 92, range: 60, cd: 1.4, xp: 62, gold: 18, px: 3,
            basic: '할퀴기', heavy: { name: '홀리는 울음', shape: 'line', len: 260, width: 70, mult: 1.7, pull: 180 } },
-  sammokgu: { name: '삼목구', type: '불', hp: 250, atk: 27, speed: 135, range: 62, cd: 1.1, xp: 66, gold: 20, px: 3,
+  sammokgu: { name: '삼목구', type: '불', hp: 250, atk: 22, speed: 135, range: 62, cd: 1.3, xp: 66, gold: 20, px: 3,
            basic: '물어뜯기', heavy: { name: '불 짖기', shape: 'line', len: 280, width: 80, mult: 2.0 } },
 };
 // 진화한 이름과 필살기: 동료가 evolve_lv에 닿으면 이름이 바뀌고 몸에 기운이 돈다. 필살기는 R로 파티 모두가 함께 쓴다
@@ -353,7 +356,9 @@ window.STORY = [
 
 // 장비: 등급 0 흰 · 1 초록 · 2 파랑 · 3 보라
 window.GEAR = {
-  slots: { weapon: '무기', armor: '옷', charm: '노리개' },
+  slots: { weapon: '무기', armor: '옷', charm: '노리개', ally: '동료 장신구' },
+  // 동료 장신구: 동료 하나에 하나씩 단다. [이름, 무엇을 올리나] — hp 체력, atk 공격, both 둘 다 조금씩
+  ally_bases: [['방울', 'hp'], ['구슬 목걸이', 'atk'], ['오색 매듭', 'both']],
   bases: {
     weapon: ['부적 칼', '환도', '삼지창 부적검'],
     armor: ['무명 도포', '철릭', '쾌자'],
