@@ -430,6 +430,35 @@ const FACES = {
       }
     }
     ART.HEAD_BOX = [8, 6, 28, 28]; // 사냥꾼 그림에서 얼굴 부분 (창의 초상화용)
+    if (window.PPL6) { // 사람 다섯 네 방향 애니풍 (people6.js, siaan15·16 시안에서 뽑음): 방향마다 서기·걷기·동작 4장
+      const P6 = window.PPL6, rgbH = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+      const hsl = h => { const [r, g, b] = rgbH(h).map(v => v / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+        if (!d) return [0, 0, l]; const s = d / (1 - Math.abs(2 * l - 1)); let hh = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return [hh * 60 < 0 ? hh * 60 + 360 : hh * 60, s, l]; };
+      const fromHsl = (hh, s, l) => { const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs((hh / 60) % 2 - 1)), m = l - c / 2;
+        const [r, g, b] = hh < 60 ? [c, x, 0] : hh < 120 ? [x, c, 0] : hh < 180 ? [0, c, x] : hh < 240 ? [0, x, c] : hh < 300 ? [x, 0, c] : [c, 0, x];
+        return '#' + [r, g, b].map(v => Math.round(Math.max(0, Math.min(1, v + m)) * 255).toString(16).padStart(2, '0')).join(''); };
+      // 같은 재료의 색을 새 색으로: 색조는 새 색, 밝기는 원래 그늘 차이를 그대로, 채도는 원래 비율대로
+      const tint = (c, from, to) => { const [, s0, l0] = hsl(from), [h1, s1, l1] = hsl(to), [, s, l] = hsl(c);
+        return fromHsl(h1, Math.min(1, s0 ? s * s1 / s0 : s1), Math.max(0.04, Math.min(0.97, l + (l1 - l0)))); };
+      const mk = (B, pal, str) => { const rows = str.split('|'), h = rows.length, c = document.createElement('canvas'); c.width = B.W; c.height = h;
+        const g = c.getContext('2d'), im = g.createImageData(B.W, h), rgb = pal.map(rgbH);
+        rows.forEach((r, y) => { let i = 0, x = 0; while (i < r.length) { const ch = r[i++]; let n = ''; while (i < r.length && r[i] >= '0' && r[i] <= '9') n += r[i++];
+          const k = n ? +n : 1; if (ch !== '.') { const v = rgb[ch.charCodeAt(0) - 0x100]; for (let j = 0; j < k; j++) im.data.set([...v, 255], (y * B.W + x + j) * 4); } x += k; } });
+        g.putImageData(im, 0, 0);
+        const wc = document.createElement('canvas'); wc.width = B.W; wc.height = h; const wg = wc.getContext('2d');
+        wg.drawImage(c, 0, 0); wg.globalCompositeOperation = 'source-in'; wg.fillStyle = '#ffffff'; wg.fillRect(0, 0, B.W, h);
+        return { c, white: wc, w: B.W, h, by: B.by }; };
+      const build = (B, pal) => { const dirs = {};
+        for (const d of ['down', 'up', 'left', 'right']) { dirs[d] = {}; for (const k of ['idle', 'walk', 'atk']) dirs[d][k] = B.frames[d][k].map(t => mk(B, pal, t)); }
+        return { v6: true, dirs, idle: dirs.down.idle[0], idles: dirs.down.idle, walk: dirs.down.walk[1], act: dirs.down.atk[1], bw: B.bw, th: B.H - B.by }; };
+      for (const k of ['pojol', 'seonbi', 'mudang', 'jumo']) if (P6[k]) ART.SPR[k] = build(P6[k], P6[k].pal);
+      if (P6.hunter) { const HB = P6.hunter, cache6 = {}, J0 = '#5c94de', S0 = '#b4c2dc';
+        ART.hunter = colors => { const key = JSON.stringify(colors); if (cache6[key]) return cache6[key];
+          const recA = colors.A && colors.A.toLowerCase() !== '#e8e2d0', recX = !!colors.X;
+          const pal = HB.pal.map((c, i) => HB.grp[i] === 'j' && recA ? tint(c, J0, colors.A) : HB.grp[i] === 'S' && recX ? tint(c, S0, colors.X) : c);
+          return cache6[key] = build(HB, pal); };
+        ART.HEAD_BOX = [17, 4, 30, 30]; }
+    }
     ART.V4 = true; ART.READY = true; void old;
   })().catch(e => { ART.READY = true; console.warn('v4 그림을 굽지 못해 art.js 그림을 씁니다', e); });
   setTimeout(() => { ART.READY = true; }, 6000); // 아주 느린 기기에서도 6초 넘게 막지 않는다

@@ -6,6 +6,7 @@
 window.CONFIG = {
   seed: 1, // every gameplay random call reads rng(), seeded from this (or ?seed= in the address)
   volume: { value: 0.5, min: 0, max: 1, step: 0.05 },
+  bgm_volume: { value: 0.32, min: 0, max: 1, step: 0.02 },     // 배경 음악 크기 (전체 소리 크기에 곱해짐)
 
   // ---- 움직임 ----
   walk_speed: { value: 230, min: 100, max: 400, step: 10 },     // 사냥꾼 걷는 속도, 픽셀/초
@@ -36,6 +37,14 @@ window.CONFIG = {
   strong_mult: { value: 1.5, min: 1, max: 3, step: 0.05 },      // 속성이 이길 때 (불>나무>물>불)
   weak_mult: { value: 0.7, min: 0.3, max: 1, step: 0.05 },      // 속성이 질 때
   def_factor: { value: 0.5, min: 0, max: 1, step: 0.05 },       // 방어가 피해를 깎는 비율
+
+  // ---- 손맛 ----
+  hitstop: { value: 0.045, min: 0, max: 0.2, step: 0.005 },      // 맞힌 순간 세계가 멈칫하는 시간, 초
+  hitstop_crit: { value: 0.09, min: 0, max: 0.3, step: 0.005 },  // 치명타일 때
+  hitstop_kill: { value: 0.12, min: 0, max: 0.4, step: 0.01 },   // 마무리 일격일 때
+  slash_knock: { value: 150, min: 0, max: 500, step: 10 },       // Z 칼질이 밀쳐내는 힘 (3연격은 2.2배), 픽셀/초
+  combo_window: { value: 0.75, min: 0.3, max: 1.5, step: 0.05 }, // 이 안에 다시 치면 연격이 이어진다, 초
+  combo_mult: { value: 1.7, min: 1, max: 3, step: 0.1 },         // 3연격 큰 일격의 피해 배율
 
   // ---- 봉인 ----
   seal_range: { value: 300, min: 100, max: 500, step: 10 },     // E 봉인 부적이 날아가는 거리
@@ -95,6 +104,11 @@ window.CONFIG = {
   mimic_alpha: { value: 0.3, min: 0, max: 1, step: 0.05 },      // 장산범이 숨어 있을 때 보이는 정도
   blink_dist: { value: 70, min: 30, max: 200, step: 5 },        // 어둑시니가 순간이동해 나타나는, 대상 뒤 거리
 
+  // ---- 현상수배 ----
+  bounty_unlock_q: { value: 2, min: 0, max: 9, step: 1 },        // 게시판 퀘스트를 이만큼 끝내면 수배 방이 붙는다
+  bounty_hp: { value: 2.2, min: 1, max: 6, step: 0.1 },          // 수배 요괴 체력 배율 (우두머리 위에 곱함)
+  bounty_gold: { value: 120, min: 0, max: 800, step: 10 },       // 수배 보상 엽전 (한 바퀴 돌 때마다 1.5배씩)
+
   // ---- 불가사리 (두 번째 보스) ----
   bul_hp: { value: 5200, min: 500, max: 15000, step: 100 },
   bul_atk: { value: 30, min: 5, max: 90, step: 1 },
@@ -151,6 +165,17 @@ window.PACKS = [
   ['대숲', null, ['jangsan', 'eoduk'], 7, 46, 58],
   ['대숲', 'jangsan', ['eoduk', 'jangsan'], 8, 54, 50],
   ['대숲', null, ['eoduk', 'wisp'], 7, 7, 60],
+];
+
+// 현상수배: 게시판에 차례로 붙는다. 한 바퀴 돌면 더 센 놈으로 다시. [이름 붙은 강한 요괴, 영역, 타일 위치, 최소 레벨]
+window.BOUNTIES = [
+  { kind: 'wisp', name: '푸른 도깨비불 대장', zone: '들판', at: [24, 23], lv: 3 },
+  { kind: 'toad', name: '천 년 묵은 두꺼비', zone: '연못가', at: [56, 26], lv: 4 },
+  { kind: 'jang', name: '외눈박이 장승', zone: '고갯길', at: [8, 31], lv: 5 },
+  { kind: 'club', name: '쇠방망이 도깨비', zone: '들판', at: [40, 19], lv: 5 },
+  { kind: 'water', name: '연못 바닥 물귀신', zone: '연못가', at: [58, 37], lv: 6 },
+  { kind: 'eoduk', name: '그믐밤 어둑시니', zone: '대숲', at: [9, 54], lv: 7 },
+  { kind: 'jangsan', name: '흰 그림자 장산범', zone: '대숲', at: [30, 51], lv: 8 },
 ];
 
 // 퀘스트 게시판: 하나 끝내면 다음이 붙는다.
