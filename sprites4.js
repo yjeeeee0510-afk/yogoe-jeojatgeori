@@ -428,7 +428,17 @@ const FACES = {
         ART.SPR[k] = { idle: idles[0], idles, act: acts[2], acts, walk: idles[2] };
         if (fl) ART.SPR[k].float = fl;
       }
+      const Y6 = window.YO6 || {}; // 용소 계곡 영노·두억시니, 세 번째 보스 이무기 (yo6.js)
+      for (const [k, fl] of [['yeongno', 3], ['dueok', 0]]) if (Y6[k]) {
+        const idles = fr(Y6[k], 'idle'), acts = fr(Y6[k], 'atk');
+        ART.SPR[k] = { idle: idles[0], idles, act: acts[2], acts, walk: idles[2] };
+        if (fl) ART.SPR[k].float = fl;
+      }
+      if (Y6.imugi) { const idles = fr(Y6.imugi, 'idle'), acts = fr(Y6.imugi, 'atk'), dives = Y6.imugi.frames.dive ? fr(Y6.imugi, 'dive') : acts;
+        ART.SPR.imugi = { idle: idles[0], idles, act: acts[2], acts, dives, walk: idles[2] }; }
     }
+    // 그림이 아직 없으면 비슷한 요괴 그림으로 버틴다
+    for (const [k, base] of [['yeongno', 'wisp'], ['dueok', 'jang'], ['imugi', 'water']]) if (!ART.SPR[k] && ART.SPR[base]) ART.SPR[k] = ART.SPR[base];
     ART.HEAD_BOX = [8, 6, 28, 28]; // 사냥꾼 그림에서 얼굴 부분 (창의 초상화용)
     if (window.PPL6) { // 사람 다섯 네 방향 애니풍 (people6.js, siaan15·16 시안에서 뽑음): 방향마다 서기·걷기·동작 4장
       const P6 = window.PPL6, rgbH = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));

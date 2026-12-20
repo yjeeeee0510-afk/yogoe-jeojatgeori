@@ -109,6 +109,41 @@ window.CONFIG = {
   bounty_hp: { value: 2.2, min: 1, max: 6, step: 0.1 },          // 수배 요괴 체력 배율 (우두머리 위에 곱함)
   bounty_gold: { value: 120, min: 0, max: 800, step: 10 },       // 수배 보상 엽전 (한 바퀴 돌 때마다 1.5배씩)
 
+  // ---- 이무기 (세 번째 보스, 동쪽 용소 계곡) ----
+  imu_hp: { value: 7200, min: 800, max: 20000, step: 100 },
+  imu_atk: { value: 34, min: 5, max: 100, step: 1 },
+  imu_pillar_cd: { value: 5.5, min: 2, max: 15, step: 0.25 },    // 물기둥 간격, 초 (사람마다 발밑에)
+  imu_tail_cd: { value: 4.5, min: 2, max: 12, step: 0.25 },      // 꼬리 휘두르기 간격, 초 (가까이 있을 때)
+  imu_dive_cd: { value: 9, min: 3, max: 25, step: 0.5 },         // 잠수 간격, 초 (물에 숨었다 발밑에서 솟구친다)
+  imu_dive_time: { value: 1.6, min: 0.5, max: 4, step: 0.1 },    // 물속에 숨어 있는 시간, 초 (그동안은 칠 수 없다)
+  imu_cannon_cd: { value: 6, min: 2, max: 15, step: 0.25 },      // 물대포 간격, 초 (체력 50% 아래부터)
+  imu_heal_cut: { value: 0.5, min: 0.1, max: 0.9, step: 0.05 },  // 물대포가 시작되는 체력 비율
+
+  // ---- 동료 진화 · 동료 필살기 (R) ----
+  evolve_lv: { value: 8, min: 2, max: 30, step: 1 },             // 동료가 이 레벨이 되면 진화한다
+  evolve_mult: { value: 1.25, min: 1, max: 2, step: 0.05 },      // 진화한 동료의 체력·공격 배율
+  skill_cd: { value: 14, min: 3, max: 60, step: 1 },             // R 동료 필살기 재사용, 초
+  skill_mult: { value: 2.4, min: 1, max: 6, step: 0.1 },         // 필살기 피해 배율 (진화하면 1.3배 더)
+  skill_stun: { value: 1.2, min: 0, max: 4, step: 0.1 },         // 필살기로 묶이는 시간, 초
+
+  // ---- 마을 생활: 주막 음식 · 대장간 강화 · 훈장 부적 ----
+  food_time: { value: 180, min: 30, max: 600, step: 10 },        // 음식 기운이 가는 시간, 초
+  gukbap_price: { value: 30, min: 0, max: 200, step: 5 },        // 국밥 값: 체력을 채우고 최대 체력이 오른다
+  gukbap_hp: { value: 0.2, min: 0, max: 1, step: 0.05 },         // 국밥: 최대 체력 + 몇 할
+  makgeolli_price: { value: 40, min: 0, max: 200, step: 5 },     // 막걸리 값: 공격·치명이 오른다
+  makgeolli_atk: { value: 0.15, min: 0, max: 1, step: 0.05 },    // 막걸리: 공격 + 몇 할
+  makgeolli_crit: { value: 0.06, min: 0, max: 0.5, step: 0.01 }, // 막걸리: 치명 확률 +
+  forge_cost: { value: 50, min: 0, max: 300, step: 5 },          // 강화 값 = 이 값 × (지금 단계 + 1)
+  forge_max: { value: 5, min: 1, max: 10, step: 1 },             // 강화 최대 단계
+  forge_atk: { value: 2.5, min: 0, max: 10, step: 0.5 },         // 무기 한 단계: 공격 +
+  forge_def: { value: 1.5, min: 0, max: 10, step: 0.5 },         // 옷 한 단계: 방어 +
+  forge_hp: { value: 10, min: 0, max: 50, step: 1 },             // 옷 한 단계: 체력 +
+  forge_crit: { value: 0.015, min: 0, max: 0.1, step: 0.005 },   // 노리개 한 단계: 치명 +
+  scroll_price: { value: 150, min: 0, max: 800, step: 10 },      // 훈장에게 부적 비법 하나 배우는 값
+  scroll_cd: { value: 0.8, min: 0.3, max: 1, step: 0.05 },       // 비법을 배운 부적의 재사용 시간 배율
+  scroll_area: { value: 1.3, min: 1, max: 2, step: 0.05 },       // 비법을 배운 부적의 범위 배율
+  scroll_seal: { value: 0.12, min: 0, max: 0.5, step: 0.01 },    // 봉인 비법: 봉인 확률 +
+
   // ---- 불가사리 (두 번째 보스) ----
   bul_hp: { value: 5200, min: 500, max: 15000, step: 100 },
   bul_atk: { value: 30, min: 5, max: 90, step: 1 },
@@ -141,9 +176,27 @@ window.YOKAI = {
            basic: '할퀴기', heavy: { name: '덮치기', shape: 'leap', r: 92, mult: 2.0 } },
   eoduk: { name: '어둑시니', type: '물', hp: 130, atk: 15, speed: 70, range: 230, cd: 1.7, xp: 30, gold: 10, px: 3, ranged: true,
            basic: '그림자 구슬', heavy: { name: '그림자 덮치기', shape: 'ring', r: 130, mult: 1.8, blink: true } },
+  // 용소 계곡: 영노는 불을 뿜는 날짐승 요괴(봉산탈춤의 그 영노), 두억시니는 사람을 짓누르는 커다란 나무 귀신
+  yeongno: { name: '영노', type: '불', hp: 160, atk: 19, speed: 105, range: 240, cd: 1.5, xp: 44, gold: 14, px: 3, ranged: true,
+           basic: '불침', heavy: { name: '불길 내뿜기', shape: 'line', len: 300, width: 80, mult: 1.9 } },
+  dueok: { name: '두억시니', type: '나무', hp: 260, atk: 24, speed: 60, range: 70, cd: 2.0, xp: 52, gold: 16, px: 3,
+           basic: '주먹질', heavy: { name: '짓누르기', shape: 'leap', r: 100, mult: 2.3 } },
+};
+// 진화한 이름과 필살기: 동료가 evolve_lv에 닿으면 이름이 바뀌고 몸에 기운이 돈다. 필살기는 R로 파티 모두가 함께 쓴다
+window.EVOLVE = {
+  wisp: { name: '푸른 귀화', skill: '불기둥', shape: 'ring', r: 95, at: 'target' },
+  water: { name: '수살귀', skill: '물살 끌어당기기', shape: 'pull', r: 170, at: 'self' },
+  jang: { name: '천하대장군', skill: '땅울림', shape: 'ring', r: 150, at: 'self', stun: true },
+  club: { name: '도깨비 대장', skill: '방망이 내려치기', shape: 'ring', r: 80, at: 'target', mult: 1.4 },
+  toad: { name: '금두꺼비', skill: '독 혀', shape: 'ring', r: 70, at: 'target', stun: true },
+  jangsan: { name: '백호 장산범', skill: '그림자 덮치기', shape: 'leap', r: 90, at: 'target', mult: 1.3 },
+  eoduk: { name: '그믐 어둑시니', skill: '어둠 장막', shape: 'ring', r: 140, at: 'target', stun: true },
+  yeongno: { name: '불 영노', skill: '불비', shape: 'ring', r: 120, at: 'target' },
+  dueok: { name: '큰 두억시니', skill: '짓누르기', shape: 'ring', r: 75, at: 'target', stun: true, mult: 1.3 },
 };
 window.FOX = { name: '구미호', type: '불', xp: 300, gold: 200 };
-window.BUL = { name: '불가사리', type: '나무', xp: 600, gold: 400 }; // 쇠를 먹는 괴물. 불(火)로만 잡을 수 있다
+window.BUL = { name: '불가사리', type: '나무', xp: 600, gold: 400 };
+window.IMUGI = { name: '이무기', type: '물', xp: 900, gold: 600 }; // 용이 되지 못한 큰 뱀. 물 속성이라 나무 공격이 잘 든다 // 쇠를 먹는 괴물. 불(火)로만 잡을 수 있다
 window.STARTERS = ['wisp', 'water', 'jang'];
 
 // 들판의 무리: [영역, 우두머리 or null, 졸개 목록, 레벨, 타일 x, 타일 y]
@@ -165,6 +218,12 @@ window.PACKS = [
   ['대숲', null, ['jangsan', 'eoduk'], 7, 46, 58],
   ['대숲', 'jangsan', ['eoduk', 'jangsan'], 8, 54, 50],
   ['대숲', null, ['eoduk', 'wisp'], 7, 7, 60],
+  ['용소 계곡', null, ['yeongno'], 9, 68, 35],
+  ['용소 계곡', null, ['dueok'], 9, 74, 43],
+  ['용소 계곡', null, ['yeongno', 'yeongno'], 10, 82, 36],
+  ['용소 계곡', null, ['dueok', 'yeongno'], 10, 68, 50],
+  ['용소 계곡', 'dueok', ['yeongno', 'dueok'], 11, 82, 56],
+  ['용소 계곡', null, ['dueok', 'water'], 10, 70, 61],
 ];
 
 // 현상수배: 게시판에 차례로 붙는다. 한 바퀴 돌면 더 센 놈으로 다시. [이름 붙은 강한 요괴, 영역, 타일 위치, 최소 레벨]
@@ -176,6 +235,8 @@ window.BOUNTIES = [
   { kind: 'water', name: '연못 바닥 물귀신', zone: '연못가', at: [58, 37], lv: 6 },
   { kind: 'eoduk', name: '그믐밤 어둑시니', zone: '대숲', at: [9, 54], lv: 7 },
   { kind: 'jangsan', name: '흰 그림자 장산범', zone: '대숲', at: [30, 51], lv: 8 },
+  { kind: 'yeongno', name: '붉은 부리 영노', zone: '용소 계곡', at: [80, 40], lv: 10 },
+  { kind: 'dueok', name: '바위 같은 두억시니', zone: '용소 계곡', at: [74, 58], lv: 11 },
 ];
 
 // 퀘스트 게시판: 하나 끝내면 다음이 붙는다.
@@ -189,6 +250,9 @@ window.QUESTS = [
   { title: '대숲의 장산범', text: '마을 남쪽 대숲에서 장산범 한 마리를 봉인하세요', kind: 'seal', target: 'jangsan', n: 1, at: [12, 50], xp: 220, gold: 80, seals: 3 },
   { title: '어둑시니 쫓기', text: '대숲의 요괴를 8마리 물리치세요', kind: 'kill', zone: '대숲', n: 8, at: [19, 56], xp: 260, gold: 90, gear: 2 },
   { title: '불가사리 토벌', text: '쇠부리터의 불가사리를 물리치세요 (훈장 어른의 이야기를 따라가면 금줄이 풀려요 · 레벨 9 권장)', kind: 'raid2', n: 1, at: [32, 58], xp: 0, gold: 0 },
+  { title: '용소 계곡의 영노', text: '연못가 동쪽 길 너머 용소 계곡에서 영노 한 마리를 봉인하세요', kind: 'seal', target: 'yeongno', n: 1, at: [68, 35], xp: 320, gold: 110, seals: 3 },
+  { title: '두억시니 몰아내기', text: '용소 계곡의 요괴를 8마리 물리치세요', kind: 'kill', zone: '용소 계곡', n: 8, at: [74, 45], xp: 380, gold: 130, gear: 2 },
+  { title: '이무기 토벌', text: '용소의 이무기를 물리치세요 (훈장 어른의 이야기를 따라가면 금줄이 풀려요 · 나무 공격이 잘 들어요 · 레벨 12 권장)', kind: 'raid3', n: 1, at: [71.5, 24], xp: 0, gold: 0 },
 ];
 
 // 이야기: 마을 사람에게 말을 걸면 이어진다. 한 마디가 끝나면 goal을 채워야 다음 사람이 말을 건다.
@@ -211,9 +275,21 @@ window.STORY = [
     '여우구슬이 빛나는구나! 이 빛이면 쇠부리터의 금줄이 풀린다.',
     '명심하거라. 껍질이 남아 있으면 칼은 거의 먹히지 않는다. 불꽃부와 불 요괴로 껍질을 녹이고, 녹아내린 틈에 몰아쳐라.',
     '녹은 놈은 쇠더미를 삼켜 껍질을 되찾으려 할 게다. 쇠더미가 다 없어지면 껍질도 반밖에 못 돋지.'] },
-  { npc: 'jumo', title: '조용한 밤', hint: '', goal: null, end: true, reward: { gold: 300, gear: 3, xp: 300 }, lines: [
+  { npc: 'jumo', title: '조용한 밤', hint: '훈장 어른이 찾으신대요', goal: null, reward: { gold: 300, gear: 3, xp: 300 }, lines: [
     '세상에, 소리가 뚝 그쳤어요! 사냥꾼 양반이 해냈군요.',
-    '오늘 국밥은 공짜예요. 마을 사람들이 모은 거니 이것도 받아 가요. 보랏빛이 도는 게 귀한 물건 같아요.'] },
+    '오늘 국밥은 공짜예요. 마을 사람들이 모은 거니 이것도 받아 가요. 보랏빛이 도는 게 귀한 물건 같아요.',
+    '참, 훈장 어른이 사냥꾼 양반을 찾으시던데요. 얼굴빛이 어두우셨어요.'] },
+  { npc: 'hunjang', title: '용소의 울음', hint: '연못가 동쪽 용소 계곡에서 요괴를 6마리 물리치고 돌아오세요', goal: { kind: 'kill', zone: '용소 계곡', n: 6 }, lines: [
+    '불가사리가 사라지자 이번엔 동쪽 계곡에서 밤마다 우는 소리가 들리는구나.',
+    '연못가 동쪽 길을 따라가면 용소 계곡이다. 깊은 소(沼)에 천 년을 묵은 이무기가 산다고 했지.',
+    '용이 되지 못한 놈은 한을 품는 법. 계곡의 영노와 두억시니가 들끓는 것도 그 때문일 게다. 먼저 계곡을 살펴보고 오너라.'] },
+  { npc: 'hunjang', title: '용소로', hint: '용소 계곡 북쪽 용소의 이무기를 물리치세요 (나무 공격이 잘 들어요)', goal: { kind: 'imugi' }, open2: true, lines: [
+    '역시 그랬구나. 이 부적을 가져가거라. 용소 앞의 금줄이 풀릴 게다.',
+    '이무기는 물 기운이라 나무에 약하다. 장승 귀신이나 두억시니 같은 나무 요괴를 데려가거라.',
+    '발밑에 물이 고이면 물기둥이 솟는다. 놈이 물에 숨으면 발밑을 조심하고, 꼬리 앞에는 서지 마라.'] },
+  { npc: 'jumo', title: '맑은 계곡', hint: '', goal: null, end: true, reward: { gold: 500, gear: 3, xp: 500 }, lines: [
+    '계곡물이 맑아졌대요! 빨래하러 간 아낙들이 다 그 얘기예요.',
+    '이건 마을에서 드리는 거예요. 사냥꾼 양반 덕분에 저잣거리가 다시 북적이네요.'] },
 ];
 
 // 장비: 등급 0 흰 · 1 초록 · 2 파랑 · 3 보라
