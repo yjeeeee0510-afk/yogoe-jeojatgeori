@@ -7,6 +7,8 @@ window.CONFIG = {
   seed: 1, // every gameplay random call reads rng(), seeded from this (or ?seed= in the address)
   volume: { value: 0.5, min: 0, max: 1, step: 0.05 },
   bgm_volume: { value: 0.32, min: 0, max: 1, step: 0.02 },     // 배경 음악 크기 (전체 소리 크기에 곱해짐)
+  amb_volume: { value: 0.5, min: 0, max: 1, step: 0.05 },       // 지역 바탕 소리(바람·물·굴 물방울) 크기 (전체 소리 크기에 곱해짐)
+  heart_cut: { value: 0.25, min: 0, max: 0.6, step: 0.05 },       // 체력이 이 비율 아래면 심장 소리
 
   // ---- 움직임 ----
   walk_speed: { value: 230, min: 100, max: 400, step: 10 },     // 사냥꾼 걷는 속도, 픽셀/초
@@ -162,6 +164,16 @@ window.CONFIG = {
   forge_def: { value: 1.5, min: 0, max: 10, step: 0.5 },         // 옷 한 단계: 방어 +
   forge_hp: { value: 10, min: 0, max: 50, step: 1 },             // 옷 한 단계: 체력 +
   forge_crit: { value: 0.015, min: 0, max: 0.1, step: 0.005 },   // 노리개 한 단계: 치명 +
+  forge_shard_from: { value: 3, min: 0, max: 10, step: 1 },      // 이 단계부터는 강화에 쇳조각도 든다 (+4부터)
+  forge_shard: { value: 4, min: 0, max: 40, step: 1 },           // 그때 드는 쇳조각 = 이 값 × (지금 단계 − 앞 값 + 1)
+  salvage_shard: { value: 1, min: 0, max: 10, step: 1 },         // 장비 하나 녹이면 얻는 쇳조각 = 이 값 × 2^등급 (낡은 1 · 단단한 2 · 푸른 4 · 보라 8)
+  craft_shard: { value: 12, min: 0, max: 100, step: 1 },         // 대장간에서 푸른 장비 하나 만드는 쇳조각
+  craft_gold: { value: 120, min: 0, max: 1000, step: 10 },       // 그때 드는 엽전
+  craft_purple_shard: { value: 40, min: 0, max: 200, step: 1 },  // 보랏빛 장비 하나 만드는 쇳조각
+  craft_purple_gold: { value: 400, min: 0, max: 3000, step: 10 },// 그때 드는 엽전
+  ally_forge_cost: { value: 80, min: 0, max: 500, step: 5 },     // 동료 장신구 강화 값 = 이 값 × (지금 단계 + 1), 쇳조각은 단계 + 1
+  ally_forge_step: { value: 0.03, min: 0, max: 0.2, step: 0.01 },// 동료 장신구 한 단계가 더 올려 주는 비율
+  ally_forge_max: { value: 5, min: 1, max: 10, step: 1 },        // 동료 장신구 강화 최대 단계
   scroll_price: { value: 150, min: 0, max: 800, step: 10 },      // 훈장에게 부적 비법 하나 배우는 값
   scroll_cd: { value: 0.8, min: 0.3, max: 1, step: 0.05 },       // 비법을 배운 부적의 재사용 시간 배율
   scroll_area: { value: 1.3, min: 1, max: 2, step: 0.05 },       // 비법을 배운 부적의 범위 배율

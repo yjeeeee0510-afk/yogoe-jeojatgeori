@@ -944,6 +944,14 @@ const sfx = {
   heal() { sweep(659, 700, 0.25, 'sine', 0.2); sweep(880, 940, 0.3, 'sine', 0.15, 0.08); },
   ok() { sweep(660, 700, 0.06, 'square', 0.08); },
   kill() { hiss(0.3, 'lowpass', 1800, 200, 0.25, 0, 0.8, 0.01); sweep(240, 70, 0.25, 'triangle', 0.15); },
+  throwSeal() { hiss(0.16, 'bandpass', 2500, 5200, 0.18, 0, 3, 0.01); sweep(1200, 1700, 0.12, 'triangle', 0.05); },   // 종이 부적이 날아가는 소리
+  skill() { [392, 523, 784].forEach((f, i) => sweep(f, f * 1.01, 0.3, 'sawtooth', 0.05, i * 0.04)); hiss(0.5, 'bandpass', 800, 4000, 0.22, 0, 1.5, 0.05); sweep(98, 60, 0.4, 'sine', 0.4); }, // 동료 필살기
+  heart() { sweep(62, 48, 0.12, 'sine', 0.38); sweep(58, 44, 0.12, 'sine', 0.3, 0.18); },                                 // 체력이 낮을 때 심장 소리
+  bossIntro() { sweep(55, 42, 1.2, 'sine', 0.55); hiss(0.9, 'lowpass', 900, 120, 0.3, 0, 0.7, 0.01);                       // 큰 북 둘에 징
+    sweep(60, 45, 0.9, 'sine', 0.45, 0.42); [110, 164.5, 221].forEach((f, i) => sweep(f, f * 0.985, 2.6, 'sine', [0.26, 0.1, 0.06][i], 0.84)); },
+  victory() { const seq = [[587, 0], [659, 0.16], [784, 0.32], [880, 0.48], [1175, 0.72]];                                     // 이겼다: 대금 가락 + 꽹과리
+    seq.forEach(([f, d], i) => { sweep(f, f, i === 4 ? 1.1 : 0.22, 'triangle', 0.16, d + 0.25); sweep(f * 2, f * 2, 0.14, 'sine', 0.04, d + 0.25); });
+    [0, 0.12, 0.24, 0.48].forEach(d => hiss(0.09, 'bandpass', 3600, 3200, 0.22, d, 4)); sweep(110, 108, 2.4, 'sine', 0.24, 0.1); },
 };
 
 // ---- 배경 음악: 국악 5음계와 장구 장단을 그 자리에서 만든다 (게임의 rng와 따로 돈다) ----------------
@@ -951,20 +959,31 @@ const MUSIC = { mode: null, want: null, bus: null, next: 0, i: 0, fade: 0, r: 12
 const mrand = () => (MUSIC.r = (MUSIC.r * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
 const PYEONG = [0, 2, 5, 7, 9], GYEMYEON = [0, 3, 5, 7, 10]; // 평조(밝음) · 계면조(슬픔)
 // 장단: 한 칸 = 한 박을 셋으로 나눈 것(굿거리·세마치) 또는 넷으로 나눈 것(휘모리). 덩=두 손, 쿵=북편, 덕=채편, 기=작은 채편
+// voice: 윗가락 악기 (flute 대금 · haegeum 해금). amb: 그 지역 바탕 소리
 const STYLES = {
-  title: { bpm: 70, div: 3, len: 12, scale: PYEONG, root: 62, jang: 'D..K..d.gK..', lead: 0.45, pluck: 0.6, drone: 0 },
-  town:  { bpm: 76, div: 3, len: 12, scale: PYEONG, root: 62, jang: 'D..K.gd.gK.g', lead: 0.5, pluck: 0.7, drone: 0 },
-  field: { bpm: 96, div: 3, len: 9, scale: PYEONG, root: 64, jang: 'D..d.gK..', lead: 0.6, pluck: 0.8, drone: 0 },
-  dark:  { bpm: 62, div: 3, len: 12, scale: GYEMYEON, root: 57, jang: 'K.....d.....', lead: 0.3, pluck: 0.35, drone: 0.12 },
-  temple:{ bpm: 58, div: 3, len: 12, scale: GYEMYEON, root: 60, jang: 'D...........', lead: 0.35, pluck: 0.3, drone: 0.14 },
-  raid:  { bpm: 168, div: 2, len: 8, scale: GYEMYEON, root: 57, jang: 'DgdgKgdg', lead: 0.8, pluck: 0.9, drone: 0.08, jing: true },
+  title: { bpm: 70, div: 3, len: 12, scale: PYEONG, root: 62, jang: 'D..K..d.gK..', lead: 0.45, pluck: 0.6, drone: 0, voice: 'flute' },
+  town:  { bpm: 76, div: 3, len: 12, scale: PYEONG, root: 62, jang: 'D..K.gd.gK.g', lead: 0.5, pluck: 0.7, drone: 0, voice: 'flute', amb: 'town' },
+  field: { bpm: 96, div: 3, len: 9, scale: PYEONG, root: 64, jang: 'D..d.gK..', lead: 0.6, pluck: 0.8, drone: 0, voice: 'flute', amb: 'field' },
+  pond:  { bpm: 84, div: 3, len: 12, scale: PYEONG, root: 65, jang: 'D.....K..d..', lead: 0.45, pluck: 0.75, drone: 0, voice: 'flute', amb: 'water' },
+  pass:  { bpm: 88, div: 3, len: 9, scale: GYEMYEON, root: 62, jang: 'D..K..d.g', lead: 0.5, pluck: 0.6, drone: 0.06, voice: 'haegeum', amb: 'wind' },
+  dark:  { bpm: 62, div: 3, len: 12, scale: GYEMYEON, root: 57, jang: 'K.....d.....', lead: 0.3, pluck: 0.35, drone: 0.12, voice: 'haegeum', amb: 'night' },
+  valley:{ bpm: 72, div: 3, len: 12, scale: GYEMYEON, root: 60, jang: 'D..g..K..d..', lead: 0.55, pluck: 0.55, drone: 0.08, voice: 'haegeum', amb: 'river' },
+  snow:  { bpm: 54, div: 3, len: 12, scale: GYEMYEON, root: 64, jang: 'K...........', lead: 0.6, pluck: 0.25, drone: 0.1, voice: 'flute', amb: 'wind', bell: true },
+  temple:{ bpm: 58, div: 3, len: 12, scale: GYEMYEON, root: 60, jang: 'D...........', lead: 0.35, pluck: 0.3, drone: 0.14, voice: 'flute', bell: true },
+  cave:  { bpm: 80, div: 3, len: 12, scale: GYEMYEON, root: 55, jang: 'D..d..K.gd..', lead: 0.4, pluck: 0.5, drone: 0.12, voice: 'haegeum', amb: 'cave' },
+  raid:  { bpm: 168, div: 2, len: 8, scale: GYEMYEON, root: 57, jang: 'DgdgKgdg', lead: 0.8, pluck: 0.9, drone: 0.08, jing: true, voice: 'flute' },
+  raidIron: { bpm: 150, div: 2, len: 8, scale: GYEMYEON, root: 52, jang: 'D.dgK.dg', lead: 0.6, pluck: 0.9, drone: 0.12, jing: true, voice: 'haegeum', amb: 'forge' },
+  raidWater:{ bpm: 156, div: 3, len: 12, scale: GYEMYEON, root: 55, jang: 'D.gd.gK.gd.g', lead: 0.8, pluck: 0.8, drone: 0.1, jing: true, voice: 'haegeum', amb: 'river' },
+  raidTiger:{ bpm: 184, div: 2, len: 8, scale: GYEMYEON, root: 50, jang: 'DdgdKdgd', lead: 0.9, pluck: 0.9, drone: 0.12, jing: true, voice: 'haegeum', amb: 'wind' },
+  hush:  { bpm: 60, div: 3, len: 12, scale: PYEONG, root: 62, jang: '............', lead: 0, pluck: 0, drone: 0, voice: 'flute' }, // 보스를 잡은 뒤: 승리 가락만 들리게
 };
 function musicWant() {
   if (scene !== 'play' || !state) return 'title';
-  if (state.raid && state.raid.boss && !state.raid.boss.dead) return 'raid';
+  if (state.raidWin > 0) return 'hush';
+  if (state.raid && state.raid.boss && !state.raid.boss.dead) return { bul: 'raidIron', imugi: 'raidWater', sangun: 'raidTiger' }[state.raid.kind] || 'raid';
+  if (state.dun) return 'cave';
   const z = state.zone;
-  if (state.dun) return 'raid';
-  return z === '저잣거리' ? 'town' : z === '대숲' || z === '쇠부리터' || z === '도깨비 굴' ? 'dark' : z === '법당' ? 'temple' : 'field';
+  return { '저잣거리': 'town', '대숲': 'dark', '쇠부리터': 'dark', '도깨비 굴': 'cave', '법당': 'temple', '연못가': 'pond', '고갯길': 'pass', '용소 계곡': 'valley', '용소': 'valley', '설령': 'snow', '범바위': 'snow' }[z] || 'field';
 }
 const mfreq = (st, deg) => { const sc = st.scale, o = Math.floor(deg / 5), k = ((deg % 5) + 5) % 5; return 440 * Math.pow(2, (st.root + o * 12 + sc[k] - 69) / 12); };
 function mNote(type, f, t, dur, vol, bend) { // 하나의 음: 가야금(뜯기) 또는 대금(불기)
@@ -973,6 +992,15 @@ function mNote(type, f, t, dur, vol, bend) { // 하나의 음: 가야금(뜯기)
     if (bend) { o.frequency.setValueAtTime(f, t + dur * 0.45); o.frequency.linearRampToValueAtTime(f * 1.06, t + dur * 0.7); o.frequency.linearRampToValueAtTime(f, t + dur); } // 농현
     env(g, t, vol, 0.004, dur * 1.6);
     const o2 = ac.createOscillator(), g2 = ac.createGain(); o2.type = 'sine'; o2.frequency.value = f * 2; env(g2, t, vol * 0.35, 0.002, 0.25); o2.connect(g2).connect(MUSIC.bus); o2.start(t); o2.stop(t + 0.3);
+  } else if (type === 'haegeum') { // 해금: 활로 긋는 쇳소리 섞인 줄, 아래에서 밀어 올려 잡고 떤다
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(f * 0.94, t); o.frequency.linearRampToValueAtTime(f, t + 0.08);
+    const l = ac.createOscillator(), lg = ac.createGain(); l.frequency.value = 5.8; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(f * 0.018, t + dur * 0.5); l.connect(lg).connect(o.frequency); l.start(t); l.stop(t + dur + 0.1);
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = Math.min(4200, f * 3.2); lp.Q.value = 2;
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol * 0.75, t + 0.12); g.gain.setValueAtTime(vol * 0.75, t + dur * 0.75); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(lp).connect(g).connect(MUSIC.bus); o.start(t); o.stop(t + dur + 0.05); return;
+  } else if (type === 'bell') { // 풍경(처마 끝 작은 종)
+    o.type = 'sine'; o.frequency.value = f; env(g, t, vol, 0.002, dur);
+    const o2 = ac.createOscillator(), g2 = ac.createGain(); o2.type = 'sine'; o2.frequency.value = f * 2.76; env(g2, t, vol * 0.4, 0.002, dur * 0.4); o2.connect(g2).connect(MUSIC.bus); o2.start(t); o2.stop(t + dur * 0.5);
   } else { o.type = 'sine'; o.frequency.value = f; const l = ac.createOscillator(), lg = ac.createGain(); l.frequency.value = 5.2; lg.gain.value = f * 0.012; l.connect(lg).connect(o.frequency); l.start(t); l.stop(t + dur + 0.1);
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.09); g.gain.setValueAtTime(vol, t + dur * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     const n = ac.createBufferSource(), nf = ac.createBiquadFilter(), ng = ac.createGain(); n.buffer = noiseBuf(); nf.type = 'bandpass'; nf.frequency.value = f * 2; nf.Q.value = 3; env(ng, t, vol * 0.25, 0.05, dur * 0.6); n.connect(nf).connect(ng).connect(MUSIC.bus); n.start(t, mrand()); n.stop(t + dur); }
@@ -995,11 +1023,32 @@ function newMotif(st) { // 한 마디 가락: 계단처럼 움직이고 가끔 �
   }
   return m;
 }
+// ---- 지역 바탕 소리: 끊이지 않는 바람·물소리 위에 가끔 물방울·새·벌레·쇠망치 ----
+const AMB = { kind: null, src: null, g: null, next: 0 };
+const AMB_BED = { wind: ['bandpass', 500, 0.6, 0.16], water: ['lowpass', 900, 0.7, 0.1], river: ['lowpass', 1400, 0.5, 0.2], cave: ['lowpass', 300, 1, 0.1], night: ['highpass', 5200, 0.8, 0.025], forge: ['lowpass', 500, 0.8, 0.12], town: ['bandpass', 700, 0.4, 0.04], field: ['highpass', 3500, 0.5, 0.03] };
+function ambUpdate(kind, now) {
+  const ac = audio.ac;
+  if (kind !== AMB.kind) {
+    if (AMB.g) { const g = AMB.g, s0 = AMB.src; g.gain.cancelScheduledValues(now); g.gain.setValueAtTime(g.gain.value, now); g.gain.linearRampToValueAtTime(0.0001, now + 1.2); s0.stop(now + 1.3); }
+    AMB.kind = kind; AMB.src = AMB.g = null;
+    const b = AMB_BED[kind];
+    if (b) { const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); src.buffer = noiseBuf(); src.loop = true; f.type = b[0]; f.frequency.value = b[1]; f.Q.value = b[2];
+      g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(b[3] * tune.amb_volume, now + 1.5); src.connect(f).connect(g).connect(audio.out); src.start(now); AMB.src = src; AMB.g = g; AMB.f = f; }
+  }
+  if (AMB.g && Math.abs(AMB.g.gain.value - AMB_BED[AMB.kind][3] * tune.amb_volume) > 0.01 && now > AMB.next - 0.1) AMB.g.gain.setTargetAtTime(AMB_BED[AMB.kind][3] * tune.amb_volume, now, 0.3);
+  if (AMB.f && AMB.kind === 'wind') AMB.f.frequency.setTargetAtTime(380 + 320 * (0.5 + 0.5 * Math.sin(now * 0.31) * Math.sin(now * 0.17)), now, 0.5); // 바람이 일었다 잦았다
+  if (now < AMB.next || muted) return; AMB.next = now + 0.4 + mrand() * 1.6; const v = tune.amb_volume, r = mrand();
+  if (AMB.kind === 'cave' && r < 0.6) { const f = 1400 + mrand() * 1400; sweep(f, f * 1.9, 0.05, 'sine', 0.09 * v, 0); }                  // 물방울
+  if ((AMB.kind === 'field' || AMB.kind === 'town') && r < 0.25) { const f = 2600 + mrand() * 900; [0, 0.09, 0.2].forEach(d => sweep(f, f * 1.15, 0.06, 'sine', 0.035 * v, d)); } // 새
+  if (AMB.kind === 'night' && r < 0.5) { const f = 4200 + mrand() * 600; for (let k = 0; k < 4; k++) sweep(f, f, 0.03, 'square', 0.012 * v, k * 0.06); } // 풀벌레
+  if (AMB.kind === 'forge' && r < 0.35) { sweep(1900, 1850, 0.25, 'triangle', 0.05 * v); sweep(2850, 2800, 0.16, 'triangle', 0.025 * v); } // 먼 쇠망치
+  if ((AMB.kind === 'water' || AMB.kind === 'river') && r < 0.3) { const f = 500 + mrand() * 500; sweep(f, f * 2.2, 0.08, 'sine', 0.06 * v); } // 물방울 튀는 소리
+}
 function musicUpdate() {
   if (!audio) return;
   const ac = audio.ac, now = ac.currentTime;
   if (!MUSIC.bus) { MUSIC.bus = ac.createGain(); MUSIC.bus.gain.value = 0; MUSIC.bus.connect(audio.out); }
-  const want = musicWant();
+  const want = musicWant(); ambUpdate(STYLES[want] && STYLES[want].amb, now);
   if (want !== MUSIC.mode) {
     if (MUSIC.mode && MUSIC.fade === 0) { MUSIC.fade = now + 0.7; MUSIC.bus.gain.cancelScheduledValues(now); MUSIC.bus.gain.setValueAtTime(MUSIC.bus.gain.value, now); MUSIC.bus.gain.linearRampToValueAtTime(0.0001, now + 0.6); }
     if (!MUSIC.mode || now >= MUSIC.fade) { MUSIC.mode = want; MUSIC.fade = 0; MUSIC.i = 0; MUSIC.bar = 0; MUSIC.motif = null; MUSIC.next = Math.max(now + 0.05, MUSIC.next);
@@ -1011,7 +1060,12 @@ function musicUpdate() {
   if (MUSIC.next < now - 0.5) MUSIC.next = now + 0.05; // 탭이 쉬었다 오면 밀린 음을 몰아 치지 않는다
   while (MUSIC.next < now + 0.25) {
     const t = MUSIC.next, i = MUSIC.i % st.len;
-    if (i === 0) { if (!MUSIC.motif || MUSIC.bar % 4 === 0) MUSIC.motif = newMotif(st); MUSIC.bar++;
+    if (i === 0) { // 네 마디 한 구절: 가 · 가(조금 바꿈) · 나 · 가(으뜸음으로 끝맺음) — 들을수록 귀에 남게
+      const q = MUSIC.bar % 4; if (q === 0 || !MUSIC.A) { MUSIC.A = newMotif(st); MUSIC.B = newMotif(st); }
+      MUSIC.motif = q === 2 ? MUSIC.B : MUSIC.A.slice();
+      if (q === 3) { let k = st.len - 1; while (k > 0 && MUSIC.motif[k] == null) k--; MUSIC.motif[k] = 5; }
+      MUSIC.bar++;
+      if (st.bell && MUSIC.bar % 2 === 0) mNote('bell', mfreq(st, 10 + Math.floor(mrand() * 3)), t + dt * Math.floor(mrand() * st.len), 1.6, 0.05);
       if (st.drone) mNote('flute', mfreq(st, 0) / 2, t, dt * st.len * 0.98, st.drone);
       if (st.jing && MUSIC.bar % 4 === 1) mJing(t); }
     const ch = st.jang[i]; if (ch !== '.') mDrum(ch, t, MUSIC.mode === 'raid' ? 1 : 0.8);
@@ -1019,7 +1073,7 @@ function musicUpdate() {
     if (deg != null) {
       const vary = MUSIC.bar % 4 === 3 && mrand() < 0.5 ? (mrand() < 0.5 ? 1 : -1) : 0, f = mfreq(st, deg + vary);
       if (mrand() < st.pluck) mNote('pluck', f, t, dt * st.div * 0.9, 0.16, mrand() < 0.25);
-      if (MUSIC.bar % 2 === 0 && mrand() < st.lead && i % st.div === 0) mNote('flute', f * 2, t, dt * st.div * 1.6, 0.07);
+      if (MUSIC.bar % 2 === 0 && mrand() < st.lead && i % st.div === 0) mNote(st.voice || 'flute', st.voice === 'haegeum' ? f : f * 2, t, dt * st.div * 1.6, st.voice === 'haegeum' ? 0.08 : 0.07);
     }
     if (i % st.div === 0 && i % (st.div * 2) === 0 && mrand() < 0.6) mNote('pluck', mfreq(st, 0) / (i === 0 ? 2 : 1), t, dt * st.div, 0.1); // 낮은 줄
     MUSIC.next += dt; MUSIC.i++;
@@ -1066,6 +1120,7 @@ function allySkills() {
   const p = state.p; if (p.cd.skill > 0) return;
   const ready = state.allies.filter(a => !a.down && EVO[a.kind]);
   if (!ready.length) { toast('필살기를 쓸 동료가 없다', UI.dim, 1.5); return; }
+  sfx.skill();
   let used = 0;
   for (const a of ready) {
     const E = EVO[a.kind], st = allyStats(a.m), tg = nearestFoe(a, 360); if (!tg && E.at === 'target') continue;
@@ -1457,28 +1512,81 @@ const SHOPS = {
   jumo: { hello: '어서 와요! 뭐 좀 드시고 가요. 든든해야 요괴도 잡지요.', rows: () => [
     { name: `국밥 (${tune.gukbap_price}엽전)`, desc: `체력을 가득 채우고, ${Math.round(tune.food_time / 60)}분 동안 최대 체력 +${Math.round(tune.gukbap_hp * 100)}%`, cost: tune.gukbap_price, buy: () => eat('gukbap') },
     { name: `막걸리 (${tune.makgeolli_price}엽전)`, desc: `${Math.round(tune.food_time / 60)}분 동안 공격 +${Math.round(tune.makgeolli_atk * 100)}%, 치명 +${Math.round(tune.makgeolli_crit * 100)}%`, cost: tune.makgeolli_price, buy: () => eat('makgeolli') }] },
-  smith: { hello: '쇠는 두드릴수록 단단해지지. 뭘 손봐 줄까?', rows: () => ['weapon', 'armor', 'charm'].map(sl => {
-    const it = state.p.gear[sl], up = it ? it.up || 0 : 0, max = up >= tune.forge_max, cost = tune.forge_cost * (up + 1);
-    const gain = sl === 'weapon' ? `공격 +${tune.forge_atk}` : sl === 'armor' ? `방어 +${tune.forge_def} · 체력 +${tune.forge_hp}` : `치명 +${(tune.forge_crit * 100).toFixed(1)}%`;
-    return { name: it ? `${GEAR.slots[sl]} 강화: ${it.name}${max ? ' (끝까지 강화함)' : ` → +${up + 1} (${cost}엽전)`}` : `${GEAR.slots[sl]} 강화 (낀 것이 없음)`,
-      desc: it ? `한 단계마다 ${gain} · 최대 +${tune.forge_max}` : 'Tab에서 장비를 먼저 끼세요', cost: it && !max ? cost : null, none: it ? '끝까지 두드렸네. 이보다 더 단단해지진 않아.' : '끼고 있는 게 없구먼. Tab에서 장비부터 끼고 오게.', buy: () => forge(sl) }; }) },
+  smith: { hello: '쇠는 두드릴수록 단단해지지. 뭘 손봐 줄까?', rows: () => smithRows() },
   hunjang: { hello: '부적도 글씨와 같아서, 뜻을 알고 쓰면 힘이 달라지는 법이다.', rows: () => Object.entries(SCROLLS).map(([k, [nm, ds]]) => ({
     name: scroll(k) ? `${nm} (배움)` : `${nm} (${tune.scroll_price}엽전)`, desc: ds, cost: scroll(k) ? null : tune.scroll_price, none: '그건 이미 익히지 않았느냐.', buy: () => learn(k) })) },
 };
-function openShop(n) { state.shop = { n, i: 0, msg: SHOPS[n.id].hello }; state.mode = 'shop'; sfx.ok(); }
-function shopRows() { const S = state.shop; return [...SHOPS[S.n.id].rows(), { name: '이야기 듣기', desc: '', talk: true }, { name: '나가기', desc: '', bye: true }]; }
+// 대장간: 첫 화면에서 강화·동료 장신구·만들기·녹이기 가운데 하나를 고르면 그 화면으로 들어간다
+const SLOT_GAIN = sl => sl === 'weapon' ? `공격 +${tune.forge_atk}` : sl === 'armor' ? `방어 +${tune.forge_def} · 체력 +${tune.forge_hp}` : `치명 +${(tune.forge_crit * 100).toFixed(1)}%`;
+const forgeShard = up => up >= tune.forge_shard_from ? tune.forge_shard * (up - tune.forge_shard_from + 1) : 0;
+const salvageGain = it => tune.salvage_shard * Math.pow(2, it.r) + (it.up || 0) * 2;
+const weakGear = () => state.p.bag.filter(it => it.slot !== 'ally' && compare(it) === '▼');
+function smithRows() {
+  const S = state.shop, p = state.p;
+  if (!S.page) return [
+    { name: '장비 강화 ▶', desc: '끼고 있는 무기·옷·노리개를 두드려 단계를 올린다', page: 'forge' },
+    { name: '동료 장신구 강화 ▶', desc: '데리고 다니는 동료가 단 장신구를 손본다', page: 'ally' },
+    { name: '장비 만들기 ▶', desc: '쇳조각과 엽전으로 원하는 칸의 장비를 만든다', page: 'craft' },
+    { name: '안 쓰는 장비 녹이기 ▶', desc: '가방의 장비를 녹여 쇳조각으로 바꾼다', page: 'melt' }];
+  if (S.page === 'forge') return ['weapon', 'armor', 'charm'].map(sl => {
+    const it = p.gear[sl], up = it ? it.up || 0 : 0, max = up >= tune.forge_max, cost = tune.forge_cost * (up + 1), sh = forgeShard(up);
+    return { name: it ? `${GEAR.slots[sl]}: ${it.name}${max ? ' (끝까지 강화함)' : ` → +${up + 1}`}` : `${GEAR.slots[sl]} (낀 것이 없음)`, cost: it && !max ? cost : null, shard: it && !max ? sh : 0,
+      desc: it ? `한 단계마다 ${SLOT_GAIN(sl)} · 최대 +${tune.forge_max} · +${tune.forge_shard_from + 1}부터 쇳조각도 든다` : '도감 창(Tab)에서 장비를 먼저 끼세요',
+      none: it ? '끝까지 두드렸네. 이보다 더 단단해지진 않아.' : '끼고 있는 게 없구먼. 장비부터 끼고 오게.', buy: () => forge(sl) };
+  });
+  if (S.page === 'ally') { const rows = state.party.filter(m => m.eq).map(m => {
+      const g = m.eq, up = g.up || 0, max = up >= tune.ally_forge_max;
+      return { name: `${mName(m)}: ${g.name}${max ? ' (끝까지 강화함)' : ` → +${up + 1}`}`, cost: max ? null : tune.ally_forge_cost * (up + 1), shard: max ? 0 : up + 1,
+        desc: `${gearLine(g)} · 한 단계마다 ${Math.round(tune.ally_forge_step * 100)}%씩 더 · 최대 +${tune.ally_forge_max}`, none: '그 장신구는 더 손볼 데가 없네.', buy: () => allyForge(m) };
+    });
+    return rows.length ? rows : [{ name: '(장신구를 단 동료가 없음)', desc: '도감 창 동료 탭에서 동료를 고르고 E로 장신구를 달아 주세요', cost: null, none: '장신구를 단 동료부터 데려오게.' }]; }
+  if (S.page === 'craft') return [...['weapon', 'armor', 'charm', 'ally'].map(sl => ({
+      name: `푸른 기운의 ${sl === 'ally' ? '동료 장신구' : GEAR.slots[sl]} 만들기`, cost: tune.craft_gold, shard: tune.craft_shard,
+      desc: `Lv${p.lv + 1} 푸른 등급 ${sl === 'ally' ? '동료 장신구' : GEAR.slots[sl]} 하나 · 쇳조각 ${tune.craft_shard} · 엽전 ${tune.craft_gold}`, buy: () => craft(sl, 2) })),
+    { name: '보랏빛 장비 만들기 (칸은 운)', cost: tune.craft_purple_gold, shard: tune.craft_purple_shard,
+      desc: `Lv${p.lv + 2} 보랏빛 전설 등급, 무기·옷·노리개 가운데 하나 · 쇳조각 ${tune.craft_purple_shard} · 엽전 ${tune.craft_purple_gold}`, buy: () => craft(null, 3) }];
+  if (S.page === 'melt') { const old = p.bag.filter(it => it.r <= 1 && it.slot !== 'ally'), weak = weakGear(), sum = a => a.reduce((t, it) => t + salvageGain(it), 0);
+    return [
+      { name: `낡은·단단한 장비 모두 녹이기 (${old.length}개 → 쇳조각 ${sum(old)})`, desc: '흰색·초록 장비를 모두 녹인다 (동료 장신구는 빼고)', cost: old.length ? 0 : null, none: '녹일 낡은 장비가 없구먼.', buy: () => melt(old) },
+      { name: `지금 것보다 약한 장비 모두 녹이기 (${weak.length}개 → 쇳조각 ${sum(weak)})`, desc: '가방에서 ▼ 표시가 붙은 장비를 모두 녹인다', cost: weak.length ? 0 : null, none: '지금 낀 것보다 약한 건 없네.', buy: () => melt(weak) }]; }
+  return [];
+}
+function openShop(n) { state.shop = { n, i: 0, top: 0, page: null, msg: SHOPS[n.id].hello }; state.mode = 'shop'; sfx.ok(); }
+function shopRows() { const S = state.shop, rows = SHOPS[S.n.id].rows();
+  return S.page ? [...rows, { name: '◀ 뒤로', desc: '', back: true }] : [...rows, { name: '이야기 듣기', desc: '', talk: true }, { name: '나가기', desc: '', bye: true }]; }
+function allyForge(m) {
+  const g = m.eq; g.up = (g.up || 0) + 1; g.name0 = g.name0 || g.name; g.name = `${g.name0} +${g.up}`;
+  const k = g.ahp && g.aatk ? 0.6 : 1; if (g.ahp) g.ahp = Math.round((g.ahp + tune.ally_forge_step * k) * 100) / 100; if (g.aatk) g.aatk = Math.round((g.aatk + tune.ally_forge_step * k) * 100) / 100;
+  syncAllies(); state.shop.msg = `톡, 톡… 작은 것일수록 손이 많이 가지. ${mName(m)}의 ${g.name}, 다 됐네.`; sfx.rare();
+}
+function craft(sl, r) {
+  const p = state.p; let it;
+  if (sl === 'ally') it = makeAllyGear(p.lv, r);
+  else if (sl) { for (let i = 0; i < 60; i++) { it = makeGear(p.lv + 1, r); if (it.slot === sl) break; } if (it.slot !== sl) it = Object.assign(makeGear(p.lv + 1, r), { slot: sl }); }
+  else it = makeGear(p.lv + 2, r);
+  it.r = Math.max(it.r, r); p.bag.push(it); sfx.rare(); state.shake = 3; burst(p.x, p.y - 30, GEAR.rarity_col[it.r], 16, 140);
+  state.shop.msg = `깡! 깡! 깡! …자, ${it.name}. ${gearLine(it)}. 도감 창 장비 탭에서 끼게.`; toast(`${it.name} 만듦`, GEAR.rarity_col[it.r], 3);
+}
+function melt(list) {
+  const p = state.p, n = list.reduce((t, it) => t + salvageGain(it), 0); p.bag = p.bag.filter(it => !list.includes(it)); p.shards = (p.shards || 0) + n;
+  state.shop.msg = `화로에 넣었네. 쇳조각 ${n}개가 나왔구먼. (모두 ${p.shards}개)`; sfx.loot();
+}
 function shopUpdate() {
   const S = state.shop, rows = shopRows();
+  if ((pressed('Escape') || pressed('Backspace')) && S.page) { S.page = null; S.i = 0; S.top = 0; sfx.ok(); return; }
   if (pressed('Escape') || pressed('Tab')) { state.shop = null; state.mode = 'world'; save(); return; }
   if (pressed('ArrowUp') || pressed('KeyW')) { S.i = (S.i + rows.length - 1) % rows.length; sfx.ok(); }
   if (pressed('ArrowDown') || pressed('KeyS')) { S.i = (S.i + 1) % rows.length; sfx.ok(); }
   if (pressed('Enter') || pressed('KeyZ') || pressed('Space')) {
     const r = rows[S.i];
     if (r.bye) { state.shop = null; state.mode = 'world'; save(); return; }
+    if (r.back) { S.page = null; S.i = 0; S.top = 0; sfx.ok(); return; }
+    if (r.page) { S.page = r.page; S.i = 0; S.top = 0; S.msg = { forge: '어느 걸 두드려 줄까?', ally: '작은 장신구도 쇠는 쇠지.', craft: '쇳조각만 넉넉하면 뭐든 만들어 주지.', melt: '안 쓰는 건 녹여서 다시 쓰는 게 대장간 법이야.' }[r.page]; sfx.ok(); return; }
     if (r.talk) { const pool = SMALLTALK[S.n.id] || ['…']; S.msg = pool[Math.floor(state.t * 7) % pool.length]; sfx.ok(); return; }
     if (r.cost == null) { S.msg = r.none || '그건 지금은 안 돼요.'; return; }
-    if (state.p.gold < r.cost) { S.msg = `엽전이 모자라요. (${r.cost - state.p.gold}엽전 더 필요)`; return; }
-    state.p.gold -= r.cost; r.buy(); save();
+    if (state.p.gold < r.cost) { S.msg = `엽전이 모자라요. (${r.cost - state.p.gold}엽전 더 필요)`; sfx.no ? sfx.no() : 0; return; }
+    if (r.shard && (state.p.shards || 0) < r.shard) { S.msg = `쇳조각이 모자라네. (${r.shard - (state.p.shards || 0)}개 더 필요) 안 쓰는 장비를 녹여 오게.`; return; }
+    state.p.gold -= r.cost; if (r.shard) state.p.shards -= r.shard; r.buy(); save();
   }
 }
 function eat(k) {
@@ -1498,13 +1606,20 @@ function drawShop() {
   const S = state.shop; if (!S) return; const rows = shopRows();
   box(190, 300, 900, 330);
   portrait(S.n.kind, 270, 385, 112);
-  textO(S.n.name, 350, 334, 20, UI.gold, 'left', true); text(`엽전 ${state.p.gold}`, 1066, 334, 16, UI.gold, 'right');
+  textO(S.n.name, 350, 334, 20, UI.gold, 'left', true); text(`엽전 ${state.p.gold}${S.n.id === 'smith' ? ` · 쇳조각 ${state.p.shards || 0}` : ''}`, 1066, 334, 16, UI.gold, 'right');
   wrapText(S.msg || '', 700, 17).slice(0, 2).forEach((l, k) => text(l, 350, 366 + k * 24, 17, UI.text, 'left'));
-  rows.forEach((r, k) => { const y = 432 + k * 32, on = k === S.i;
+  const VIS = 5; S.top = listTop(S.i, S.top || 0, rows.length, VIS);
+  rows.slice(S.top, S.top + VIS).forEach((r, kk) => { const k = kk + S.top, y = 432 + kk * 32, on = k === S.i;
     if (on) { ctx.fillStyle = 'rgba(255,214,120,0.16)'; ctx.fillRect(338, y - 20, 728, 28); }
-    textO((on ? '▶ ' : '   ') + r.name, 350, y, 17, r.cost == null && !r.talk && !r.bye ? UI.dim : on ? UI.gold : UI.text, 'left', on); });
+    const off = r.cost == null && !r.talk && !r.bye && !r.back && !r.page;
+    textO((on ? '▶ ' : '   ') + r.name, 350, y, 17, off ? UI.dim : on ? UI.gold : UI.text, 'left', on);
+    if (r.cost != null && (r.cost || r.shard)) text([r.cost ? `${r.cost}엽전` : '', r.shard ? `쇳조각 ${r.shard}` : ''].filter(Boolean).join(' · '), 1056, y, 14, state.p.gold >= r.cost && (state.p.shards || 0) >= (r.shard || 0) ? UI.gold : UI.red, 'right'); });
+  scrollBar(1076, 412, 160, S.top, VIS, rows.length);
   const r = rows[S.i]; if (r && r.desc) text(r.desc, 700, 612, 15, '#c8d8ff', 'center');
 }
+// 목록이 창보다 길 때: 고른 줄이 늘 보이도록 위쪽 시작 줄을 옮긴다
+function listTop(i, top, n, vis) { if (i < top) top = i; if (i >= top + vis) top = i - vis + 1; return Math.max(0, Math.min(top, Math.max(0, n - vis))); }
+function scrollBar(x, y, h, top, vis, n) { if (n <= vis) return; ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(x, y, 5, h); ctx.fillStyle = UI.gold; ctx.fillRect(x, y + h * top / n, 5, Math.max(14, h * vis / n)); }
 function startTalk(n, lines, done) { state.talk = { n, lines, i: 0, t: 0, done }; state.mode = 'talk'; sfx.ok(); }
 function talkUpdate(dt) {
   const T = state.talk; T.t += dt;
@@ -1706,6 +1821,7 @@ function aimFace(p, aim) {
 function throwSeal() {
   const p = state.p;
   if (p.seals <= 0) { toast('봉인부가 없다 (요괴가 떨구거나 퀘스트 보상으로 얻어요)', UI.dim, 2); return; }
+  sfx.throwSeal();
   let best = null, bs = -1;
   for (const e of state.enemies) { if (e.dead || e.st === 'seal') continue; const d = dist(p, e); if (d > tune.seal_range) continue; const sc = (1 - e.hp / e.hpMax) * 2 - d / tune.seal_range; if (sc > bs) { bs = sc; best = e; } }
   if (!best) { toast('봉인할 요괴가 가까이 없다', UI.dim, 1.5); return; }
@@ -1885,14 +2001,14 @@ function startRaid() {
     face: -1, hurt: 0, act: 0, t: 0, volley: 2, heavy: 3.5, tele: null, target: null, retarget: 0, dead: false };
   const [tank, heal] = raidBots(p);
   state.raid = { boss: fox, kind: 'fox', bots: [tank, heal], t: 0 };
-  sfx.warn(); toast('구미호 레이드 시작!', UI.red, 3);
+  sfx.bossIntro(); toast('구미호 레이드 시작!', UI.red, 3);
   addChat(tank.name, '탱 잡을게요! 흉 뜨면 피하세요', UI.text); addChat(heal.name, '힐 갑니다~', UI.text);
   events.push({ t: 'raid_start' });
 }
 function endRaid(won) { state.raid = null; state.tele = state.tele.filter(tl => !tl.fox); state.enemies = state.enemies.filter(e => !e.minion); }
 function foxTails() { const f = state.raid.boss; return Math.max(1, Math.ceil(f.hp / f.hpMax * 9)); }
 function foxDown() {
-  const f = state.raid.boss; f.dead = true; f.hp = 0; sfx.sealed(); state.shake = 10;
+  const f = state.raid.boss; f.dead = true; f.hp = 0; sfx.sealed(); sfx.victory(); state.shake = 10;
   gainXp(window.FOX.xp); state.p.gold += window.FOX.gold;
   state.won = true; state.stats.time = state.t; state.lastBoss = 'fox'; questAuto(); save();
   events.push({ t: 'raid_won' });
@@ -1971,7 +2087,7 @@ function startBul() {
     face: -1, hurt: 0, act: 0, t: 0, walk: 0, armor: tune.bul_armor, armorMax: tune.bul_armor, melt: 0, eat: 0, pile: null, charge: 3.5, spray: 2, pool: 4, swipe: 1, dash: 0,
     tele: null, target: null, retarget: 0, dead: false };
   state.raid = { boss: b, kind: 'bul', bots: [tank, heal], t: 0, piles: BUL_PILES.map(([x, y]) => ({ x: x * TS, y: y * TS, left: 1 })), pools: [] };
-  sfx.warn(); toast('불가사리가 깨어났다! 불꽃부(X)로 쇠 껍질을 녹이세요', UI.red, 4);
+  sfx.bossIntro(); toast('불가사리가 깨어났다! 불꽃부(X)로 쇠 껍질을 녹이세요', UI.red, 4);
   addChat(tank.name, '이번엔 불가사리네요. 제가 붙잡을게요!', UI.text); addChat(heal.name, '쇳물 웅덩이 밟지 마세요~', UI.text);
   events.push({ t: 'boss2_start' });
 }
@@ -2043,7 +2159,7 @@ function bulResolve(R) {
   for (const tl of T.list) { burst(tl.cx, tl.cy, '#ff8a30', 14, 220); R.pools.push({ x: tl.cx, y: tl.cy, r: tl.r, t: 0, tick: 0.4 }); for (const fr of friends()) if (inTele(tl, fr)) hurtFriend(fr, f.atk, '불', 1.3); }
 }
 function bulDown() {
-  const f = state.raid.boss; f.dead = true; f.hp = 0; f.melt = 0; sfx.sealed(); state.shake = 12;
+  const f = state.raid.boss; f.dead = true; f.hp = 0; f.melt = 0; sfx.sealed(); sfx.victory(); state.shake = 12;
   gainXp(window.BUL.xp); state.p.gold += window.BUL.gold;
   state.won2 = true; state.stats.time2 = state.t; state.lastBoss = 'bul'; questAuto(); save();
   events.push({ t: 'boss2_won' });
@@ -2056,7 +2172,7 @@ function startImugi() {
   const b = { side: 'enemy', boss: true, kind: 'imugi', x: 76.5 * TS, y: 17 * TS, hp: tune.imu_hp, hpMax: tune.imu_hp, ghost: tune.imu_hp, atk: tune.imu_atk, def: 7, type: window.IMUGI.type,
     face: -1, hurt: 0, act: 0, t: 0, walk: 0, pillar: 3, tail: 2.5, dive: tune.imu_dive_cd * 0.7, cannon: 3, under: 0, rise: 0, tele: null, target: null, retarget: 0, dead: false };
   state.raid = { boss: b, kind: 'imugi', bots: [tank, heal], t: 0 };
-  sfx.warn(); toast('용소에서 이무기가 솟구쳤다! 나무 공격이 잘 들어요', UI.red, 4); state.shake = 8;
+  sfx.bossIntro(); toast('용소에서 이무기가 솟구쳤다! 나무 공격이 잘 들어요', UI.red, 4); state.shake = 8;
   burst(b.x, b.y - 60, '#9cd0ff', 26, 300);
   addChat(tank.name, '이무기다! 꼬리 앞에는 서지 마세요!', UI.text); addChat(heal.name, '물에 숨으면 발밑 조심이요~', UI.text);
   events.push({ t: 'boss3_start' });
@@ -2122,7 +2238,7 @@ function imuResolve(R) {
   }
 }
 function imuDown() {
-  const f = state.raid.boss; f.dead = true; f.hp = 0; f.under = 0; sfx.sealed(); state.shake = 12;
+  const f = state.raid.boss; f.dead = true; f.hp = 0; f.under = 0; sfx.sealed(); sfx.victory(); state.shake = 12;
   gainXp(window.IMUGI.xp); state.p.gold += window.IMUGI.gold;
   const it = makeGear(state.p.lv + 2, 3); state.p.bag.push(it); toast(`이무기의 비늘로 만든 ${it.name}! (Tab에서 끼기)`, GEAR.rarity_col[it.r], 5); sfx.rare();
   if (!state.won3) state.p.potions += 3;
@@ -2153,7 +2269,7 @@ function startSangun() {
   const b = { side: 'enemy', boss: true, kind: 'sangun', x: 98 * TS, y: 9 * TS, hp: tune.san_hp, hpMax: tune.san_hp, ghost: tune.san_hp, atk: tune.san_atk, def: 8, type: window.SANGUN.type,
     face: -1, hurt: 0, act: 0, t: 0, walk: 0, pounce: 4, claw: 2.5, roar: tune.san_roar_cd * 0.6, call: 2, roaring: 0, leap: null, tele: null, target: null, retarget: 0, dead: false };
   state.raid = { boss: b, kind: 'sangun', bots: [tank, heal], t: 0 };
-  sfx.warn(); toast('범바위에서 산군이 내려섰다! 불 공격이 잘 들어요', UI.red, 4); state.shake = 9;
+  sfx.bossIntro(); toast('범바위에서 산군이 내려섰다! 불 공격이 잘 들어요', UI.red, 4); state.shake = 9;
   burst(b.x, b.y - 60, '#e8f4ff', 30, 320);
   addChat(tank.name, '흰 범이다… 웅크리면 덮쳐요!', UI.text); addChat(heal.name, '숨 들이켜면 멀리 떨어지세요~', UI.text);
   events.push({ t: 'boss4_start' });
@@ -2226,7 +2342,7 @@ function sanLand(R, L) {
   for (const fr of friends()) if (inTele(L.tl, fr)) hurtFriend(fr, f.atk, '나무', 2.1);
 }
 function sanDown() {
-  const f = state.raid.boss; f.dead = true; f.hp = 0; f.leap = null; f.lift = 0; sfx.sealed(); state.shake = 13;
+  const f = state.raid.boss; f.dead = true; f.hp = 0; f.leap = null; f.lift = 0; sfx.sealed(); sfx.victory(); state.shake = 13;
   for (const e of state.enemies) if (e.minion && !e.dead) { e.hp = 0; killEnemy(e, false); }
   gainXp(window.SANGUN.xp); state.p.gold += window.SANGUN.gold;
   const it = makeGear(state.p.lv + 2, 3); state.p.bag.push(it); toast(`산군의 흰 털로 지은 ${it.name}! (Tab에서 끼기)`, GEAR.rarity_col[it.r], 5); sfx.rare();
@@ -2353,7 +2469,7 @@ const SAVE_KEY = 'yogoe-jeojatgeori-save';
 function save() {
   if (scene !== 'play' || state.mode === 'starter') return;
   const p = state.p;
-  const data = { lv: p.lv, xp: p.xp, gold: p.gold, seals: p.seals, potions: p.potions, gear: p.gear, bag: p.bag, party: state.party, box: state.box, dex: state.dex, seen: state.seen,
+  const data = { lv: p.lv, xp: p.xp, gold: p.gold, shards: p.shards || 0, seals: p.seals, potions: p.potions, gear: p.gear, bag: p.bag, party: state.party, box: state.box, dex: state.dex, seen: state.seen,
     q: state.q, qState: state.qState, qProg: state.qProg, unlocked: state.unlocked, won: state.won, stats: state.stats,
     won2: state.won2, bulOpen: state.bulOpen, won3: state.won3, imuOpen: state.imuOpen, won4: state.won4, sanOpen: state.sanOpen, st: state.st, stProg: state.stProg, irons: state.irons.map(i => i.got), bountyN: state.bountyN || 0, week: state.week || null, dexR: state.dexR || [], title: state.title || null, scrolls: p.scrolls || {}, food: p.food || null };
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch (e) { /* 저장을 못 하는 브라우저면 그냥 넘어간다 */ }
@@ -2362,7 +2478,7 @@ function hasSave() { try { return !!localStorage.getItem(SAVE_KEY); } catch (e) 
 function load() {
   let d; try { d = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) { d = null; }
   if (!d) return false;
-  const p = state.p; Object.assign(p, { lv: d.lv, xp: d.xp, gold: d.gold, seals: d.seals, potions: d.potions, gear: d.gear, bag: d.bag || [], scrolls: d.scrolls || {}, food: d.food || null });
+  const p = state.p; Object.assign(p, { lv: d.lv, xp: d.xp, gold: d.gold, seals: d.seals, potions: d.potions, gear: d.gear, bag: d.bag || [], scrolls: d.scrolls || {}, food: d.food || null, shards: d.shards || 0 });
   state.party = d.party || []; state.box = d.box || []; state.dex = d.dex || {}; state.seen = d.seen || {};
   state.q = d.q || 0; state.qState = d.qState || 'none'; state.qProg = d.qProg || 0; state.unlocked = !!d.unlocked; state.won = !!d.won; state.stats = d.stats || state.stats;
   state.won2 = !!d.won2; state.bulOpen = !!d.bulOpen; state.won3 = !!d.won3; state.imuOpen = !!d.imuOpen; state.won4 = !!d.won4; state.sanOpen = !!d.sanOpen; state.week = d.week || null; state.st = d.st || 0; state.stProg = d.stProg || 0; (d.irons || []).forEach((g, i) => { if (state.irons[i]) state.irons[i].got = g; });
@@ -2402,6 +2518,7 @@ function worldUpdate(dt) {
   if (pressed('Tab')) { state.mode = 'menu'; state.menu.i = 0; sfx.ok(); return; }
   if (pressed('Enter') && !p.dead) { const it = interactTarget(); if (it) { it.fn(); if (state.mode !== 'world') return; } }
   playerUpdate(dt);
+  if (!p.dead && p.hp < pStats().hpMax * tune.heart_cut) { state.heartT = (state.heartT || 0) - dt; if (state.heartT <= 0) { state.heartT = 0.95; sfx.heart(); } } else state.heartT = 0; // 체력이 낮으면 심장 소리
   state.allies.forEach((a, i) => allyUpdate(a, i, dt));
   for (const e of state.enemies) enemyUpdate(e, dt);
   for (const b of state.bots) botUpdate(b, dt);
@@ -3237,7 +3354,8 @@ function drawStarter() {
 const TABS = ['도감', '동료', '장비'];
 function menuRows() {
   if (state.menu.tab === 1) return [...state.party.map(m => ({ m, inParty: true })), ...state.box.map(m => ({ m, inParty: false }))];
-  if (state.menu.tab === 2) return state.p.bag.map(it => ({ it }));
+  if (state.menu.tab === 2) { const ord = { weapon: 0, armor: 1, charm: 2, ally: 3 }; // 칸 순서, 같은 칸은 센 것부터
+    return state.p.bag.slice().sort((a, b) => ord[a.slot] - ord[b.slot] || (a.slot === 'ally' ? allyScore(b) - allyScore(a) : gearScore(b) - gearScore(a))).map(it => ({ it })); }
   return [];
 }
 function menuUpdate() {
@@ -3252,6 +3370,10 @@ function menuUpdate() {
     const m = rows[M.i].m, p = state.p, opts = p.bag.filter(x => x.slot === 'ally').sort((a, b) => allyScore(b) - allyScore(a));
     if (!opts.length && !m.eq) toast('가방에 동료 장신구가 없어요. 요괴·도깨비 굴·도감 보상에서 얻어요', UI.dim, 2.5);
     else { const old = m.eq; const next = opts[0]; if (old) p.bag.push(old); if (next && (!old || allyScore(next) > allyScore(old) || opts.length > 1)) { p.bag = p.bag.filter(x => x !== next); m.eq = next; toast(`${mName(m)}에게 ${next.name}`, GEAR.rarity_col[next.r], 2); } else { m.eq = null; toast(`${mName(m)}의 장신구를 뗐다`, UI.dim, 1.8); } syncAllies(); sfx.loot(); }
+  }
+  if (M.tab === 2 && pressed('KeyX') && rows[M.i]) { // 녹이기: 가방의 장비를 쇳조각으로
+    const it = rows[M.i].it, n = salvageGain(it), p = state.p; p.bag = p.bag.filter(x => x !== it); p.shards = (p.shards || 0) + n;
+    toast(`${it.name} 녹임 · 쇳조각 +${n} (모두 ${p.shards})`, '#c8b89a', 2); sfx.loot(); M.i = Math.min(M.i, Math.max(0, p.bag.length - 1));
   }
   if ((pressed('Enter') || pressed('KeyZ')) && rows[M.i]) {
     const r = rows[M.i];
@@ -3311,8 +3433,10 @@ function drawMenu() {
   if (M.tab === 1) {
     const rows = menuRows();
     text(`데리고 다니는 동료 ${state.party.length}/${tune.ally_max} · 나머지는 보관함`, 200, 160, 16, UI.gold, 'left', true);
-    rows.forEach((r, i) => {
-      const y = 196 + i * 44; if (y > 620) return; const m = r.m, b = Y[m.kind];
+    const VIS = 10; M.top1 = listTop(M.i, M.top1 || 0, rows.length, VIS); scrollBar(1084, 178, VIS * 44, M.top1, VIS, rows.length);
+    if (rows.length > VIS) text(`${M.i + 1} / ${rows.length}`, 1076, 160, 14, UI.dim, 'right');
+    rows.slice(M.top1, M.top1 + VIS).forEach((r, ii) => {
+      const i = ii + M.top1, y = 196 + ii * 44; const m = r.m, b = Y[m.kind];
       if (i === M.i) { ctx.fillStyle = UI.bg2; ctx.fillRect(196, y - 18, 880, 38); ctx.fillStyle = UI.gold; ctx.fillRect(184, y - 6, 8, 12); }
       portrait(m.kind, 228, y + 1, 32);
       text(`${r.inParty ? '[동행] ' : ''}${b.name} Lv${m.lv}`, 260, y, 17, UI.text, 'left', true);
@@ -3323,25 +3447,53 @@ function drawMenu() {
     });
   }
   if (M.tab === 2) {
-    const p = state.p, rows = menuRows();
+    const p = state.p, rows = menuRows(), tch = document.body.classList.contains('touch');
+    // 위: 지금 낀 것 셋
     ['weapon', 'armor', 'charm'].forEach((sl, i) => {
-      const it = p.gear[sl], y = 170 + i * 34;
+      const it = p.gear[sl], y = 166 + i * 32;
       text(GEAR.slots[sl], 200, y, 16, UI.gold, 'left', true);
-      text(it ? it.name : '(없음)', 290, y, 16, it ? GEAR.rarity_col[it.r] : UI.dim, 'left', true);
-      if (it) text(gearLine(it), 640, y, 15, UI.text, 'left');
+      text(it ? it.name : '(없음)', 280, y, 16, it ? GEAR.rarity_col[it.r] : UI.dim, 'left', true);
+      if (it) text(gearLine(it) + (it.up ? ` · 강화 +${it.up}` : ''), 560, y, 14, UI.text, 'left');
     });
-    spr(A.hunter(hunterColors(p)).idle, 1040, 280, 2, -1);
-    ctx.fillStyle = UI.frame; ctx.fillRect(196, 278, 780, 2);
-    text('가방', 200, 300, 16, UI.gold, 'left', true);
-    if (!rows.length) text('가방이 비었어요. 요괴를 쓰러뜨리면 장비가 떨어져요', 200, 336, 15, UI.dim, 'left');
-    rows.forEach((r, i) => {
-      const y = 336 + i * 34; if (y > 620) return; const it = r.it, cmp = compare(it);
-      if (i === M.i) { ctx.fillStyle = UI.bg2; ctx.fillRect(196, y - 15, 880, 30); ctx.fillStyle = UI.gold; ctx.fillRect(184, y - 6, 8, 12); }
-      text(it.slot === 'ally' ? '동료' : GEAR.slots[it.slot], 210, y, 14, it.slot === 'ally' ? '#b8d0ff' : UI.dim, 'left');
-      text(it.name, 290, y, 16, GEAR.rarity_col[it.r], 'left', true);
-      text(gearLine(it), 640, y, 14, UI.text, 'left');
-      textO(cmp, 1000, y, 18, cmp === '▲' ? UI.green : cmp === '▼' ? UI.red : UI.dim, 'center', true);
+    spr(A.hunter(hunterColors(p)).idle, 1044, 252, 2, -1);
+    ctx.fillStyle = UI.frame; ctx.fillRect(196, 262, 884, 2);
+    // 왼쪽: 가방 목록 (스크롤)
+    textO(`가방 ${rows.length}개`, 200, 284, 16, UI.gold, 'left', true); text(`쇳조각 ${p.shards || 0}`, 716, 284, 14, '#c8b89a', 'right');
+    if (!rows.length) text('가방이 비었어요. 요괴를 쓰러뜨리면 장비가 떨어져요', 200, 326, 15, UI.dim, 'left');
+    const VIS = 9, RH = 34; M.top2 = listTop(M.i, M.top2 || 0, rows.length, VIS);
+    let lastSlot = rows[M.top2 - 1] ? rows[M.top2 - 1].it.slot : null;
+    rows.slice(M.top2, M.top2 + VIS).forEach((r, ii) => {
+      const i = ii + M.top2, y = 318 + ii * RH, it = r.it, cmp = compare(it), on = i === M.i;
+      if (it.slot !== lastSlot && ii) { ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(200, y - RH / 2 - 1, 520, 1); } lastSlot = it.slot;
+      if (on) { ctx.fillStyle = UI.bg2; ctx.fillRect(196, y - 15, 530, 30); ctx.fillStyle = UI.gold; ctx.fillRect(184, y - 6, 8, 12); }
+      ctx.fillStyle = GEAR.rarity_col[it.r]; ctx.fillRect(204, y - 9, 4, 18); // 등급 띠
+      text(it.slot === 'ally' ? '동료' : GEAR.slots[it.slot], 216, y, 14, it.slot === 'ally' ? '#b8d0ff' : UI.dim, 'left');
+      let nm = it.name; ctx.font = `bold 16px ${FONT}`; while (ctx.measureText(nm).width > 330 && nm.length > 3) nm = nm.slice(0, -1); if (nm !== it.name) nm += '…';
+      text(nm, 290, y, 16, GEAR.rarity_col[it.r], 'left', true);
+      textO(cmp, 700, y, 18, cmp === '▲' ? UI.green : cmp === '▼' ? UI.red : UI.dim, 'center', true);
     });
+    scrollBar(730, 302, VIS * RH, M.top2, VIS, rows.length);
+    if (rows.length > VIS) { if (M.top2 > 0) text(`▲ 위에 ${M.top2}개`, 460, 300, 12, UI.dim, 'center'); const below = rows.length - M.top2 - VIS; if (below > 0) text(`▼ 아래에 ${below}개`, 460, 318 + VIS * RH - 8, 12, UI.dim, 'center'); }
+    // 오른쪽: 고른 장비 자세히 + 지금 낀 것과 비교
+    const sel = rows[M.i] && rows[M.i].it; box(750, 274, 330, 362);
+    if (sel) {
+      const cur = sel.slot === 'ally' ? null : p.gear[sel.slot];
+      textO(sel.slot === 'ally' ? '동료 장신구' : GEAR.slots[sel.slot], 770, 300, 14, UI.dim, 'left', true);
+      wrapText(sel.name, 290, 18).slice(0, 2).forEach((l, k) => textO(l, 770, 326 + k * 24, 18, GEAR.rarity_col[sel.r], 'left', true));
+      const keys = sel.slot === 'ally' ? [['ahp', '동료 체력', v => `+${Math.round(v * 100)}%`], ['aatk', '동료 공격', v => `+${Math.round(v * 100)}%`]]
+        : [['atk', '공격', v => v], ['def', '방어', v => v], ['hp', '체력', v => v], ['crit', '치명', v => `${Math.round(v * 100)}%`]];
+      let y = 384;
+      keys.forEach(([k, nm, f]) => { const v = sel[k] || 0, c = cur ? (cur[k] || 0) + (cur.up || 0) * upBonus(cur.slot, k) : 0; if (!v && !c) return;
+        text(nm, 776, y, 15, UI.text, 'left'); text(String(f(v)), 900, y, 15, UI.text, 'right');
+        if (sel.slot !== 'ally') { const d = v - c, ds = k === 'crit' ? `${d > 0 ? '+' : ''}${Math.round(d * 100)}%` : `${d > 0 ? '+' : ''}${Math.round(d * 10) / 10}`;
+          text(Math.abs(d) < 0.001 ? '=' : ds, 1060, y, 15, d > 0.001 ? UI.green : d < -0.001 ? UI.red : UI.dim, 'right'); }
+        y += 26; });
+      ctx.fillStyle = UI.frame; ctx.fillRect(766, y - 8, 298, 1);
+      if (sel.slot === 'ally') wrapText('동료 탭에서 동료를 고르고 E(봉인 버튼)로 달아 줘요', 290, 14).forEach((l, k) => text(l, 770, y + 14 + k * 20, 14, UI.dim, 'left'));
+      else { text('지금 낀 것', 770, y + 14, 14, UI.dim, 'left'); text(cur ? cur.name : '(없음)', 770, y + 38, 15, cur ? GEAR.rarity_col[cur.r] : UI.dim, 'left', true); }
+      text(`녹이면 쇳조각 ${salvageGain(sel)}`, 770, 590, 14, '#c8b89a', 'left');
+      text(tch ? (sel.slot === 'ally' ? '불꽃부 버튼: 녹이기' : '확인: 끼기 · 불꽃부 버튼: 녹이기') : (sel.slot === 'ally' ? 'X 녹이기' : 'Enter 끼기 · X 녹이기'), 1064, 616, 14, UI.gold, 'right');
+    }
   }
 }
 
