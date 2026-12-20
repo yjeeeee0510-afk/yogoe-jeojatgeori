@@ -43,6 +43,7 @@
 <script src="bul5.js"></script>
 <script src="yo5.js"></script>
 <script src="yo6.js"></script>
+<script src="yo9.js"></script>
 <script src="people6.js"></script>
 <script src="sprites4.js"></script>
 <script>
@@ -376,8 +377,8 @@ function drawFox(x, y, px, face, t, tails, charge, flash, o) { // 구미호: 꼬
 }
 
 // ---- 지도: 64×48 칸, 칸 하나 48픽셀. 낮은 해상도(칸당 16)로 한 번 그려 3배로 늘린다 ----------
-const TS = 48, MW = 86, MH = 66, LP = 16, PX = 3, CPX = 2; // CPX: 인물·요괴 도트 크기
-const TL = { GRASS: 0, PATH: 1, DIRT: 2, WATER: 3, TREE: 4, WALL: 5, HOUSE: 6, FENCE: 7, STONE: 8, ROCK: 9, GATE: 10, BOARD: 11, WELL: 12, TENT: 13, ROPE: 14, ROPE2: 15 }; // ROPE: 쇠부리터 금줄 · ROPE2: 용소 금줄
+const TS = 48, MW = 140, MH = 66, LP = 16, PX = 3, CPX = 2; // CPX: 인물·요괴 도트 크기
+const TL = { GRASS: 0, PATH: 1, DIRT: 2, WATER: 3, TREE: 4, WALL: 5, HOUSE: 6, FENCE: 7, STONE: 8, ROCK: 9, GATE: 10, BOARD: 11, WELL: 12, TENT: 13, ROPE: 14, ROPE2: 15, ROPE3: 16, DOOR: 17 }; // ROPE: 쇠부리터 금줄 · ROPE2: 용소 금줄 · ROPE3: 범바위 금줄
 const SOLID = new Set([3, 4, 5, 6, 7, 9, 11, 12, 13]);
 const G = new Uint8Array(MW * MH);
 const HOUSES = [
@@ -399,6 +400,8 @@ const HERB_SPOTS = [[54, 22, '연못가'], [60, 23, '연못가'], [53, 31, '연�
 const PROPS = [['lantern', 30.4, 34.6], ['lantern', 34.6, 34.6], ['lantern', 30.4, 45.6], ['lantern', 34.6, 45.6],
   ['pagoda', 28.5, 7.5], ['pagoda', 36.5, 7.5], ['lantern', 30, 12.3], ['lantern', 35, 12.3], ['lantern', 26.6, 5.8], ['lantern', 38.4, 5.8]];
 function zoneOfTile(tx, ty) {
+  if (tx >= 112) return '도깨비 굴'; // 맨 동쪽: 굴 입구로만 들어가는 파티 던전 (바깥과 이어진 길이 없다)
+  if (tx >= 86) return ty <= 19 ? '범바위' : '설령'; // 용소 계곡 동쪽 너머 눈 덮인 설령, 그 북쪽 끝 바위가 산군(흰 범)의 자리
   if (tx >= 64) return ty <= 26 ? '용소' : '용소 계곡'; // 연못가 동쪽: 용소 계곡, 그 북쪽 끝 소(沼)가 이무기의 자리
   if (ty >= 47) return (tx >= 25 && tx <= 39 && ty >= 55) ? '쇠부리터' : '대숲';
   if (ty <= 13 && tx >= 24 && tx <= 40) return '법당';
@@ -444,9 +447,22 @@ function buildMap() {
   for (let y = 28; y < MH - 1; y++) { const c = 77 + Math.round(Math.sin(y * 0.35) * 1.6); for (let x = c; x <= c + 1; x++) if (y < 39 || y > 40) set(x, y, TL.WATER); } // 바위 턱 밑에서 솟아 흘러내리는 계곡물 (39~40줄은 징검다리)
   for (let y = 39; y <= 40; y++) for (let x = 73; x <= 84; x++) set(x, y, TL.PATH);
   for (let y = 41; y <= 52; y++) for (let x = 66; x <= 67; x++) set(x, y, TL.PATH); for (let x = 66; x <= 72; x++) { set(x, 41, TL.PATH); set(x, 42, TL.PATH); }
+  // 더 동쪽 설령: 계곡 길(39~40줄)이 나무 울타리를 뚫고 이어진다. 북쪽 끝은 바위 줄과 금줄 너머 범바위
+  for (let y = 1; y < MH - 1; y++) if (y < 39 || y > 40) set(85, y, TL.TREE);
+  for (let y = 39; y <= 40; y++) for (let x = 85; x <= 106; x++) set(x, y, TL.PATH);
+  for (let y = 21; y <= 40; y++) for (let x = 97; x <= 98; x++) set(x, y, TL.PATH);
+  for (let x = 86; x <= 110; x++) set(x, 20, x === 97 || x === 98 ? TL.ROPE3 : TL.ROCK);
+  for (let y = 41; y <= 57; y++) for (let x = 91; x <= 92; x++) set(x, y, TL.PATH); for (let y = 56; y <= 57; y++) for (let x = 93; x <= 106; x++) set(x, y, TL.PATH);
+  for (const [x, y] of [[87, 3], [109, 3], [87, 17], [109, 17], [92, 2], [104, 2]]) set(x, y, TL.ROCK); // 범바위 가장자리 바위
+  // 도깨비 굴: 바위로 둘러싼 방 셋을 좁은 굴길이 잇는다. 방 사이엔 금줄(DOOR). 저잣거리 동문 밖 입구 바위
+  for (let y = 0; y < MH; y++) for (let x = 112; x < MW; x++) set(x, y, TL.ROCK);
+  for (const R of [{ y0: 47, y1: 62 }, { y0: 27, y1: 42 }, { y0: 5, y1: 22 }]) for (let y = R.y0; y <= R.y1; y++) for (let x = 117; x <= 134; x++) {
+    const cx = (x - 125.5) / 9.6, cy = (y - (R.y0 + R.y1) / 2) / ((R.y1 - R.y0) / 2 + 0.9); if (cx * cx + cy * cy < 1.05) set(x, y, TL.DIRT); }
+  for (const gy of [43, 44, 45, 46, 23, 24, 25, 26]) for (let x = 125; x <= 126; x++) set(x, gy, gy === 44 || gy === 24 ? TL.DOOR : TL.DIRT);
+  for (let x = 44; x <= 47; x++) set(x, 36, TL.ROCK);
   for (const h of HOUSES) for (let y = h.y; y < h.y + h.h; y++) for (let x = h.x; x < h.x + h.w; x++) set(x, y, TL.HOUSE);
   set(BOARD[0], BOARD[1], TL.BOARD); set(WELL[0], WELL[1], TL.WELL); for (const [x, y] of TENTS) set(x, y, TL.TENT);
-  const clear = [...PACKS.map(p => [p[4], p[5]]), ...HERB_SPOTS, ...IRON_SPOTS];
+  const clear = [...PACKS.map(p => [p[4], p[5]]), ...HERB_SPOTS, ...IRON_SPOTS, [45, 37], [46, 37]];
   for (let y = 1; y < MH - 1; y++) for (let x = 1; x < MW - 1; x++) {
     if (get(x, y) !== TL.GRASS) continue;
     if (clear.some(([a, b]) => Math.abs(a - x) <= 2 && Math.abs(b - y) <= 2)) continue;
@@ -456,7 +472,8 @@ function buildMap() {
     else if (z === '고갯길') { if (h < 0.07) set(x, y, TL.ROCK); else if (h < 0.12) set(x, y, TL.TREE); }
     else if (z === '연못가') { if (h < 0.07) set(x, y, TL.TREE); }
     else if (z === '용소 계곡') { if (h < 0.08) set(x, y, TL.ROCK); else if (h < 0.15) set(x, y, TL.TREE); }
-    else if (z === '용소') { /* 바위 턱은 비워 둔다: 싸움터 */ }
+    else if (z === '용소' || z === '범바위') { /* 바위 턱은 비워 둔다: 싸움터 */ }
+    else if (z === '설령') { if (h < 0.06) set(x, y, TL.ROCK); else if (h < 0.17) set(x, y, TL.TREE); }
     else if (y <= 13) { if (h < 0.14) set(x, y, TL.TREE); }
     else if (h < 0.055) set(x, y, TL.TREE);
   }
@@ -484,6 +501,9 @@ const PALS = {
   path: ['#6e5638', '#846a46', '#9a7e54', '#ae9062', '#c0a272', '#d0b484', '#ddc696'].map(rgb),
   dirt: ['#6c523a', '#806246', '#947452', '#a6865e', '#b8986c', '#c8aa7c', '#d6ba8e'].map(rgb),
   stone: ['#45413e', '#5e5a54', '#726e66', '#86827a', '#9a968c', '#aeaa9e', '#c2beb0'].map(rgb),
+  cave: ['#1c1820', '#241e28', '#2c2630', '#362e3a', '#423844', '#4e4450', '#5c525e'].map(rgb), // 도깨비 굴: 축축한 보랏빛 흙
+  crag: ['#1e2430', '#262e3c', '#2e3848', '#384456', '#445266', '#546278', '#6a788c'].map(rgb), // 범바위: 눈이 쓸려 나간 짙은 바위 (흰 범이 또렷이 보이게)
+  snow: ['#8a9cb8', '#9eaec8', '#b2c2d8', '#c4d2e4', '#d6e2ee', '#e6eef6', '#f6f9fd'].map(rgb), // 설령: 푸른 그늘이 진 눈밭
   water: ['#132e60', '#1a3c74', '#224c88', '#2c5e9c', '#3a74b0', '#5290c2', '#74aed2', '#9cc8de'].map(rgb),
 };
 const GT = { GRASS: 0, PATH: 1, DIRT: 2, WATER: 3, STONE: 4 };
@@ -491,9 +511,9 @@ function groundOf(tx, ty) {
   if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) return GT.GRASS;
   const c = G[ty * MW + tx];
   if (c === TL.WATER) return GT.WATER;
-  if (c === TL.PATH || c === TL.ROPE2) return GT.PATH;
+  if (c === TL.PATH || c === TL.ROPE2 || c === TL.ROPE3) return GT.PATH;
   if (c === TL.STONE || c === TL.GATE || c === TL.WALL || (c === TL.HOUSE && ty <= 13)) return GT.STONE;
-  const zz = zoneOfTile(tx, ty); if (zz === '저잣거리' || zz === '쇠부리터') return GT.DIRT;
+  const zz = zoneOfTile(tx, ty); if (zz === '저잣거리' || zz === '쇠부리터' || zz === '도깨비 굴') return GT.DIRT;
   return GT.GRASS;
 }
 function grassPal(tx, ty) {
@@ -501,6 +521,8 @@ function grassPal(tx, ty) {
   if (z === '연못가') return PALS.pond;
   if (z === '고갯길') return PALS.pass;
   if (z === '용소 계곡' || z === '용소') return PALS.valley;
+  if (z === '범바위') return PALS.crag;
+  if (z === '설령') return PALS.snow;
   if (z === '대숲' || z === '쇠부리터') return PALS.bamboo;
   if (ty <= 14) return PALS.temple;
   return PALS.field;
@@ -542,12 +564,12 @@ function renderMap() {
     const code = G[ty * MW + tx];
     if (code === TL.TREE) {
       const z = zoneOfTile(tx, ty), hv = hash(tx * 3 + 1, ty * 5 + 2);
-      const kind = z === '대숲' || z === '쇠부리터' ? 'bamboo' : z === '고갯길' ? (hv < 0.55 ? 'autumn' : 'pine') : z === '연못가' ? (hv < 0.6 ? 'round' : 'pine') : ty <= 15 && hv < 0.35 ? 'blossom' : hv < 0.4 ? 'round' : 'pine';
+      const kind = z === '설령' || z === '범바위' ? 'snow' : z === '대숲' || z === '쇠부리터' ? 'bamboo' : z === '고갯길' ? (hv < 0.55 ? 'autumn' : 'pine') : z === '연못가' ? (hv < 0.6 ? 'round' : 'pine') : ty <= 15 && hv < 0.35 ? 'blossom' : hv < 0.4 ? 'round' : 'pine';
       const jx = (hash(tx, ty + 91) - 0.5) * 7, jy = (hash(tx + 13, ty) - 0.5) * 4;
       const lx = tx * LP + 8 + jx, ly = ty * LP + 13 + jy;
       OBJ.push({ k: 'tree', kind, v: Math.floor(hash(tx + 7, ty + 3) * 3), lx, ly, x: lx * PX, y: ly * PX, ph: hash(tx, ty) * 6.28 });
       ell(lx + 5, ly + 1, 13, 5, 0.9);
-    } else if (code === TL.ROCK) ell(tx * LP + 11, ty * LP + 14, 9, 3.5, 0.8);
+    } else if (code === TL.ROCK && tx < 112) ell(tx * LP + 11, ty * LP + 14, 9, 3.5, 0.8);
     else if (code === TL.WALL) {
       const horiz = [TL.WALL, TL.GATE].includes(G[ty * MW + tx - 1]) || [TL.WALL, TL.GATE].includes(G[ty * MW + tx + 1]);
       if (horiz) rct(tx * LP, ty * LP + 16, 16, 5, 0.85); else rct(tx * LP + 12, ty * LP, 6, 16, 0.85);
@@ -562,6 +584,9 @@ function renderMap() {
   OBJ.push({ k: 'gate', x: 32.5 * TS, y: 14 * TS - 2, spr: makeGate() });
   OBJ.push({ k: 'rope', x: 32.5 * TS, y: 55 * TS - 8 });
   OBJ.push({ k: 'rope', r2: true, x: 72 * TS, y: 28 * TS - 8 });
+  OBJ.push({ k: 'rope', r3: true, x: 98 * TS, y: 21 * TS - 8 });
+  DUN_GATES.forEach((gy, i) => OBJ.push({ k: 'rope', dun: i, x: 126 * TS, y: (gy + 1) * TS - 8 }));
+  OBJ.push({ k: 'cave', x: DUN_DOOR.x, y: 37 * TS - 6 });
   rct(31 * LP - 6, 14 * LP, 3 * LP + 14, 4, 0.8);
   // 색칠
   const img = new ImageData(Wp, Hp), D = img.data;
@@ -579,7 +604,7 @@ function renderMap() {
       if (edge) idx -= 1.3;
       if (hash(x, y * 7) < 0.035) idx += 1.6;
     } else if (g0 === GT.PATH || g0 === GT.DIRT) {
-      pal = g0 === GT.PATH ? PALS.path : zoneOfTile(tx, ty) === '쇠부리터' ? PALS.forge : PALS.dirt; idx = n * 5.6 + 0.4 + (dd - 0.5) * 1.0;
+      pal = g0 === GT.PATH ? PALS.path : zoneOfTile(tx, ty) === '쇠부리터' ? PALS.forge : zoneOfTile(tx, ty) === '도깨비 굴' ? PALS.cave : PALS.dirt; idx = n * 5.6 + 0.4 + (dd - 0.5) * 1.0;
       if (edge) idx -= 1.8; else if (soft(2, 0) || soft(-2, 0) || soft(0, 2) || soft(0, -2)) idx -= 0.6;
       if (hash(x * 5, y) < 0.03) { idx += 2; } else if (hash(x * 5, y - 1) < 0.03) idx -= 1.5;
     } else if (g0 === GT.STONE) {
@@ -618,7 +643,7 @@ function renderMap() {
         f(hx(pal[1]), x, y, 1, 1); f(hx(pal[4]), x - 1, y - 1, 1, 1); f(hx(pal[5]), x + 1, y - 1, 1, 1); f(hx(pal[6]), x, y - 2, 1, 1);
       }
       const zf = zoneOfTile(tx, ty);
-      if (zf !== '고갯길' && zf !== '대숲' && zf !== '쇠부리터' && hash(tx + 77, ty) < 0.16) {
+      if (zf !== '고갯길' && zf !== '대숲' && zf !== '쇠부리터' && zf !== '설령' && zf !== '범바위' && hash(tx + 77, ty) < 0.16) {
         const cols = zf === '연못가' ? ['#f4f4ff', '#a8c8ff', '#d8b0ff'] : ['#fff2a0', '#ffb0c8', '#ffffff', '#f6d060'];
         const fc = cols[Math.floor(hash(tx, ty + 5) * cols.length)];
         for (let k = 0; k < 4 + Math.floor(hash(tx, ty + 8) * 4); k++) {
@@ -693,6 +718,11 @@ function renderMap() {
       for (let k = 0; k < 18; k += 3) { f((k / 3) % 2 ? '#f0e6c8' : (tx % 2 ? '#c8402f' : '#3d62a8'), X - 1 + k, Yy - 7, 3, 7); }
       f('rgba(255,255,255,0.25)', X - 1, Yy - 7, 18, 1);
       for (let k = 0; k < 18; k += 3) f((k / 3) % 2 ? '#d8ccaa' : (tx % 2 ? '#8a2a20' : '#263f78'), X - 1 + k, Yy, 3, 2);
+    } else if (code === TL.ROCK && tx >= 112) { // 도깨비 굴 벽: 까만 바위 덩어리, 바닥과 맞닿은 아래쪽만 바위 낯이 보인다
+      const below = ty + 1 < MH && G[(ty + 1) * MW + tx] !== TL.ROCK, side = [-1, 1].some(d => G[ty * MW + tx + d] !== undefined && G[ty * MW + tx + d] !== TL.ROCK && tx + d >= 112);
+      f('#0c0a10', X, Yy, 16, 16);
+      if (below) { f('#2a2430', X, Yy + 6, 16, 10); f('#3c3444', X, Yy + 6, 16, 2); for (let k = 0; k < 16; k += 4) f('#1c1822', X + k + (ty % 2) * 2, Yy + 9 + (k % 8 ? 3 : 0), 1, 4); f('#14101a', X, Yy + 15, 16, 1); }
+      else if (side) { f('#1c1822', X, Yy, 16, 16); f('#0c0a10', X + 2, Yy, 12, 16); }
     } else if (code === TL.ROCK) {
       const rk = [[4, 10], [2, 13], [1, 14], [1, 14], [1, 14], [2, 13], [3, 12], [5, 10]];
       for (let r = 0; r < rk.length; r++) for (let x = rk[r][0]; x <= rk[r][1]; x++) {
@@ -803,6 +833,7 @@ const TREE_PAL = {
   pine: ['#0c2016', '#13301e', '#1b4228', '#255634', '#326c40', '#44844c', '#5e9c58'],
   round: ['#123018', '#1a4422', '#245a2c', '#317236', '#438c42', '#5ca64e', '#7cbc5e'],
   autumn: ['#3a160e', '#5e2414', '#86341a', '#ae4c20', '#cc6c28', '#e49436', '#f2ba52'],
+  snow: ['#0c1a1e', '#12302a', '#1e4a3a', '#2a5e48', '#b8cce0', '#e6f0fa', '#ffffff'], // 눈 얹힌 소나무: 아래는 짙은 잎, 위는 눈
   blossom: ['#4a2238', '#7a3e5a', '#a85c7e', '#cc7c9c', '#e4a2bc', '#f2c6d6', '#fde6ee'],
 };
 const TREE_SPR = {};
@@ -832,7 +863,7 @@ function makeTree(kind, v) {
   if (kind === 'bamboo') return makeBamboo(v);
   const w = 36, h = 52, cx = 18, P = TREE_PAL[kind], cl = [];
   const hr = (a, b) => hash(v * 97 + a, b + kind.length * 13);
-  if (kind === 'pine') {
+  if (kind === 'pine' || kind === 'snow') {
     cl.push([cx, 6, 3.6]);
     for (let i = 0; i < 5; i++) { const n = 1 + Math.min(i, 3), y = 10 + i * 6.6; for (let j = 0; j < n; j++) cl.push([cx + (j - (n - 1) / 2) * 5.4 + (hr(i, j) - 0.5) * 2, y + (hr(j, i) - 0.5) * 2, 4.6 + i * 0.45]); }
   } else {
@@ -840,7 +871,7 @@ function makeTree(kind, v) {
     for (let i = 0; i < n; i++) { const a = hr(i, 1) * TAU, r = Math.sqrt(hr(i, 2)) * 9; cl.push([cx + Math.cos(a) * r * 1.15, 19 + Math.sin(a) * r * 0.9, 6.2 + hr(i, 3) * 2.6]); }
     cl.push([cx, 13, 7]);
   }
-  const trunkTop = kind === 'pine' ? 36 : 28;
+  const trunkTop = kind === 'pine' || kind === 'snow' ? 36 : 28;
   const mask = new Int8Array(w * h), val = new Float32Array(w * h);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     let best = -1, lit = 0;
@@ -927,7 +958,8 @@ function musicWant() {
   if (scene !== 'play' || !state) return 'title';
   if (state.raid && state.raid.boss && !state.raid.boss.dead) return 'raid';
   const z = state.zone;
-  return z === '저잣거리' ? 'town' : z === '대숲' || z === '쇠부리터' ? 'dark' : z === '법당' ? 'temple' : 'field';
+  if (state.dun) return 'raid';
+  return z === '저잣거리' ? 'town' : z === '대숲' || z === '쇠부리터' || z === '도깨비 굴' ? 'dark' : z === '법당' ? 'temple' : 'field';
 }
 const mfreq = (st, deg) => { const sc = st.scale, o = Math.floor(deg / 5), k = ((deg % 5) + 5) % 5; return 440 * Math.pow(2, (st.root + o * 12 + sc[k] - 69) / 12); };
 function mNote(type, f, t, dur, vol, bend) { // 하나의 음: 가야금(뜯기) 또는 대금(불기)
@@ -1079,7 +1111,7 @@ function reset() {
     t: 0, score: 0, gained: '', mode: 'starter', pick: 0,
     p: { x: START.x, y: START.y, face: 1, hp: 0, lv: 1, xp: 0, gold: 0, seals: tune.seal_start, potions: 2, gear: { weapon: null, armor: null, charm: null }, bag: [],
       cd: { slash: 0, fire: 0, wave: 0, roll: 0, seal: 0, skill: 0 }, roll: 0, rx: 0, ry: 0, act: 0, walk: 0, hurt: 0, glow: 0, dead: 0 },
-    party: [], box: [], dex: {}, seen: {}, q: 0, qState: 'none', qProg: 0, unlocked: false, won: false, won2: false, bulOpen: false, won3: false, imuOpen: false, st: 0, stProg: 0,
+    party: [], box: [], dex: {}, seen: {}, q: 0, qState: 'none', qProg: 0, unlocked: false, won: false, won2: false, bulOpen: false, won3: false, imuOpen: false, won4: false, sanOpen: false, st: 0, stProg: 0,
     ev: null, evT: tune.event_gap * 0.5, talk: null, irons: IRON_SPOTS.map(([x, y]) => ({ x: (x + 0.5) * TS, y: (y + 0.6) * TS, got: false })),
     allies: [], enemies: [], packs: [], bots: [], raid: null, shots: [], loot: [], herbs: [], fx: [], pops: [], tele: [],
     chat: [], chatT: 2, toasts: [], zone: '저잣거리', zoneT: 2, menu: { tab: 0, i: 0 }, cam: { x: 0, y: 0 },
@@ -1137,9 +1169,12 @@ function solidAt(x, y, who) {
   if (c === TL.GATE) return !state.unlocked || who === 'enemy';
   if (c === TL.ROPE) return !state.bulOpen || who === 'enemy';
   if (c === TL.ROPE2) return !state.imuOpen || who === 'enemy';
+  if (c === TL.DOOR) { const i = DUN_GATES.indexOf(Math.floor(y / TS)); return !(state.dun && (state.dun.room > i || state.dun.done)); }
+  if (c === TL.ROPE3) return !state.sanOpen || who === 'enemy' || who === 'sangun';
   if (SOLID.has(c)) return true;
   if (who === 'enemy') { const z = zoneAt(x, y); return z === '저잣거리' || z === '법당' || z === '쇠부리터' || z === '용소'; }
   if (who === 'imugi') return zoneAt(x, y) !== '용소';
+  if (who === 'sangun') return zoneAt(x, y) !== '범바위';
   if (who === 'fox') return zoneAt(x, y) !== '법당';
   if (who === 'bul') return zoneAt(x, y) !== '쇠부리터' || y > 62.2 * TS; // 아래쪽 창에 가리지 않게
   return false;
@@ -1151,6 +1186,7 @@ function friends() { // 요괴가 노리는 편: 사냥꾼, 동료, 레이드 �
   const out = []; if (!state.p.dead) out.push(state.p);
   for (const a of state.allies) if (!a.down) out.push(a);
   if (state.raid) for (const b of state.raid.bots) if (b.hp > 0) out.push(b);
+  if (state.dun) for (const b of state.dun.bots) if (b.hp > 0) out.push(b);
   return out;
 }
 function foes() { const out = state.enemies.filter(e => !e.dead && e.st !== 'seal'); if (state.raid && state.raid.boss && state.raid.boss.hp > 0 && !(state.raid.boss.under > 0)) out.push(state.raid.boss); return out; } // 물에 숨은 이무기는 칠 수 없다
@@ -1183,7 +1219,7 @@ function hurtFoe(e, att, atk, aType, mult, byPlayer) {
   if (r.tm > 1) { pop(e.x, e.y - 96, '효과 좋음!', '#ffb070', 18); sfx.strong(); } else if (r.tm < 1) pop(e.x, e.y - 96, '효과 별로…', UI.dim, 16); else sfx.hit();
   burst(e.x, e.y - 30, TYPE_COL[aType] || '#ffffff', 5, 120);
   state.fx.push({ k: 'hit', x: e.x + (rng() - 0.5) * 16, y: e.y - 40 - rng() * 20, col: TYPE_COL[aType] || '#ffffff', big: !!r.crit, rot: rng() * 0.6, t: 0, life: r.crit ? 0.26 : 0.18 });
-  if (e.hp <= 0) { e.hp = 0; if (e === (state.raid && state.raid.boss)) (state.raid.kind === 'bul' ? bulDown() : state.raid.kind === 'imugi' ? imuDown() : foxDown()); else killEnemy(e, byPlayer); }
+  if (e.hp <= 0) { e.hp = 0; if (e === (state.raid && state.raid.boss)) (state.raid.kind === 'bul' ? bulDown() : state.raid.kind === 'imugi' ? imuDown() : state.raid.kind === 'sangun' ? sanDown() : foxDown()); else killEnemy(e, byPlayer); }
 }
 function hurtFriend(f, atk, aType, mult) {
   if (f === state.p) {
@@ -1206,6 +1242,7 @@ function killEnemy(e, byPlayer) {
   dropLoot(e, byPlayer);
   state.seen[e.kind] = true;
   if (byPlayer) questEvent('kill', e);
+  if (byPlayer) { const S = weekState(), I = weekInfo(S.w); if (e.kind === I.kind && S.kills < I.n) { S.kills++; if (S.kills === I.n) toast(`주간 도전: ${Y[I.kind].name} ${I.n}마리 완료!${S.dun ? ' 게시판에서 보상을 받으세요' : ' 이제 도깨비 굴을 한 번 비우세요'}`, '#9cf0d0', 3.5); } }
   { const g = storyGoal(); if (byPlayer && g && g.kind === 'kill' && zoneAt(e.x, e.y) === g.zone && state.stProg < g.n && !storyReady()) { state.stProg++; if (state.stProg >= g.n) toast(`이야기 · ${STORY[state.st - 1].title}: 마을로 돌아가 보고하세요`, '#d8c0ff', 3); } }
   events.push({ t: 'kill', kind: e.kind, leader: e.leader });
 }
@@ -1243,6 +1280,7 @@ function respawn() {
   const p = state.p; p.dead = 0; p.x = HEALER.x - 40; p.y = HEALER.y + 50; p.hp = pStats().hpMax; p.inv = 1.5;
   state.allies.forEach(a => { a.down = 0; a.hp = allyStats(a.m).hpMax; a.x = p.x - 40; a.y = p.y + 20; });
   if (state.raid) endRaid(false);
+  if (state.dun) endDungeon(false, true);
   toast('치유소에서 깨어났다. 잃은 것은 없다', UI.green, 3);
 }
 
@@ -1290,7 +1328,7 @@ function questEvent(kind, e) {
 function questAuto() { // 이미 이긴 보스의 퀘스트는 받는 즉시(또는 이길 때) 끝난다
   if (state.qState !== 'active' || state.q >= QUESTS.length) return;
   const q = quest();
-  if ((q.kind === 'raid' && state.won) || (q.kind === 'raid2' && state.won2) || (q.kind === 'raid3' && state.won3)) { state.qProg = 1; state.qState = 'done'; sfx.quest(); toast(`퀘스트 완료: ${q.title} · 게시판에 보고하세요`, UI.gold, 3.5); }
+  if ((q.kind === 'raid' && state.won) || (q.kind === 'raid2' && state.won2) || (q.kind === 'raid3' && state.won3) || (q.kind === 'raid4' && state.won4)) { state.qProg = 1; state.qState = 'done'; sfx.quest(); toast(`퀘스트 완료: ${q.title} · 게시판에 보고하세요`, UI.gold, 3.5); }
 }
 // ---- 현상수배: 게시판에서 이름 붙은 강한 요괴를 맡는다. 끝없이 이어지고 갈수록 세진다 ----
 const BOUNTIES = window.BOUNTIES || [];
@@ -1314,6 +1352,7 @@ function bountyReward() {
   toast(`수배 보상: 엽전 +${g} · 경험치 +${xp} · 봉인부 +2`, '#ffb060', 3.5); toast(`보상: ${it.name} (Tab에서 끼기)`, GEAR.rarity_col[it.r], 3.5); save();
 }
 function boardUse() {
+  if (weekDone() && !weekState().claimed) { weekReward(); return; }
   if (state.bounty && state.bounty.done) { bountyReward(); return; }
   mainBoard();
   if (bountyOpen() && !state.bounty) startBounty();
@@ -1344,6 +1383,7 @@ function storyReady() { // 다음 사람이 말을 걸 수 있나: 앞 이야기
   if (g.kind === 'fox') return state.won;
   if (g.kind === 'bul') return state.won2;
   if (g.kind === 'imugi') return state.won3;
+  if (g.kind === 'sangun') return state.won4;
   if (g.kind === 'kill') return state.stProg >= g.n;
   return true;
 }
@@ -1361,7 +1401,8 @@ function storyTarget() {
   if (g.kind === 'fox') return { x: 32.5 * TS, y: 7.5 * TS, label: '구미호' };
   if (g.kind === 'bul') return { x: 32.5 * TS, y: 58 * TS, label: '쇠부리터' };
   if (g.kind === 'imugi') return { x: 72 * TS, y: 22 * TS, label: '용소' };
-  if (g.kind === 'kill') return { x: 74 * TS, y: 45 * TS, label: g.zone };
+  if (g.kind === 'sangun') return { x: 97.5 * TS, y: 16 * TS, label: '범바위' };
+  if (g.kind === 'kill') return g.zone === '설령' ? { x: 98 * TS, y: 45 * TS, label: g.zone } : { x: 74 * TS, y: 45 * TS, label: g.zone };
   return null;
 }
 const SMALLTALK = { jumo: ['국밥 한 그릇 하고 가요~ 든든해야 요괴도 잡지요.', '대숲 쪽은 밤에 가지 마요. 누가 이름을 불러도 돌아보면 안 돼요.'],
@@ -1373,6 +1414,7 @@ function talkNpc(n) {
       const p = state.p, r = b.reward;
       if (r) { if (r.gold) p.gold += r.gold; if (r.potions) p.potions += r.potions; if (r.xp) gainXp(r.xp);
         if (r.gear) { const it = makeGear(p.lv + 1, r.gear); p.bag.push(it); toast(`보상: ${it.name} (Tab에서 끼기)`, GEAR.rarity_col[it.r], 4); sfx.rare(); } }
+      if (b.open3) { state.sanOpen = true; addChat(null, '범바위 앞의 금줄이 풀렸습니다! 설령 북쪽으로 가세요', UI.gold); toast('범바위의 금줄이 풀렸다', UI.gold, 3); }
       if (b.open2) { state.imuOpen = true; addChat(null, '용소 앞의 금줄이 풀렸습니다! 용소 계곡 북쪽으로 가세요', UI.gold); toast('용소의 금줄이 풀렸다', UI.gold, 3); }
       if (b.open) { state.bulOpen = true; addChat(null, '쇠부리터의 금줄이 풀렸습니다! 대숲 깊은 곳으로 가세요', UI.gold); toast('금줄이 풀렸다', UI.gold, 3); }
       state.st++; state.stProg = 0; sfx.quest();
@@ -1473,8 +1515,8 @@ function drawTalk() {
 }
 
 // ---- 길 위의 사건: 마을·법당·쇠부리터 밖에서 걷다 보면 궤짝, 보부상, 길 잃은 아이, 매복이 나타난다 ----
-const ZONE_KINDS = { '들판': ['wisp', 'toad', 'club'], '연못가': ['water', 'toad'], '고갯길': ['jang', 'club', 'wisp'], '대숲': ['jangsan', 'eoduk'], '용소 계곡': ['yeongno', 'dueok'] };
-const ZONE_LV = { '들판': 2, '연못가': 3, '고갯길': 4, '대숲': 7, '용소 계곡': 10 };
+const ZONE_KINDS = { '들판': ['wisp', 'toad', 'club'], '연못가': ['water', 'toad'], '고갯길': ['jang', 'club', 'wisp'], '대숲': ['jangsan', 'eoduk'], '용소 계곡': ['yeongno', 'dueok'], '설령': ['changgwi', 'sammokgu'] };
+const ZONE_LV = { '들판': 2, '연못가': 3, '고갯길': 4, '대숲': 7, '용소 계곡': 10, '설령': 13 };
 const EV_NAME = { chest: '낡은 궤짝', peddler: '[보부상] 떠돌이 장꾼', child: '길 잃은 아이' };
 function freeSpot(x, y, tries, zoneOk) {
   for (let i = 0; i < tries; i++) {
@@ -1825,7 +1867,7 @@ function startRaid() {
   addChat(tank.name, '탱 잡을게요! 흉 뜨면 피하세요', UI.text); addChat(heal.name, '힐 갑니다~', UI.text);
   events.push({ t: 'raid_start' });
 }
-function endRaid(won) { state.raid = null; state.tele = state.tele.filter(tl => !tl.fox); }
+function endRaid(won) { state.raid = null; state.tele = state.tele.filter(tl => !tl.fox); state.enemies = state.enemies.filter(e => !e.minion); }
 function foxTails() { const f = state.raid.boss; return Math.max(1, Math.ceil(f.hp / f.hpMax * 9)); }
 function foxDown() {
   const f = state.raid.boss; f.dead = true; f.hp = 0; sfx.sealed(); state.shake = 10;
@@ -1864,6 +1906,7 @@ function raidUpdate(dt) {
   if (f.dead) return;
   if (R.kind === 'bul') { bulUpdate(R, dt); return; }
   if (R.kind === 'imugi') { imuUpdate(R, dt); return; }
+  if (R.kind === 'sangun') { sanUpdate(R, dt); return; }
   f.hurt = Math.max(0, f.hurt - dt); f.act = Math.max(0, f.act - dt); f.t += dt;
   f.ghost = Math.max(f.hp, f.ghost - f.hpMax * dt * 0.25);
   const lost = 9 - foxTails(), haste = Math.max(0.4, 1 - tune.fox_tail_haste * lost);
@@ -1985,7 +2028,7 @@ function bulDown() {
   state.raidWin = 1.6;
 }
 // ---- 세 번째 보스 이무기: 용소의 바위 턱. 물기둥(발밑 원) · 꼬리 휘두르기(앞쪽 부채) · 잠수(숨었다 발밑에서 솟구침) · 성나면 물대포(줄 셋) ----
-const RAID_ZONE = { fox: '법당', bul: '쇠부리터', imugi: '용소' };
+const RAID_ZONE = { fox: '법당', bul: '쇠부리터', imugi: '용소', sangun: '범바위' };
 function startImugi() {
   const p = state.p, [tank, heal] = raidBots(p);
   const b = { side: 'enemy', boss: true, kind: 'imugi', x: 76.5 * TS, y: 17 * TS, hp: tune.imu_hp, hpMax: tune.imu_hp, ghost: tune.imu_hp, atk: tune.imu_atk, def: 7, type: window.IMUGI.type,
@@ -2082,10 +2125,204 @@ function drawImugi(f, t) {
   spr(sp, f.x, f.y, 2, f.face, flash, fade);
   if (f.hp / f.hpMax < tune.imu_heal_cut && !f.dead) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.18 + 0.1 * Math.sin(t * 8); spr(tinted(sp, '#5ca8ff'), f.x, f.y, 2, f.face); ctx.restore(); }
 }
+// ---- 네 번째 보스 산군: 설령 범바위의 흰 범. 덮치기(대상 자리 원) · 앞발 할퀴기(앞쪽 부채) · 포효(둘레 큰 원, 밀려남) · 성나면 창귀를 부른다 ----
+function startSangun() {
+  const p = state.p, [tank, heal] = raidBots(p);
+  const b = { side: 'enemy', boss: true, kind: 'sangun', x: 98 * TS, y: 9 * TS, hp: tune.san_hp, hpMax: tune.san_hp, ghost: tune.san_hp, atk: tune.san_atk, def: 8, type: window.SANGUN.type,
+    face: -1, hurt: 0, act: 0, t: 0, walk: 0, pounce: 4, claw: 2.5, roar: tune.san_roar_cd * 0.6, call: 2, roaring: 0, leap: null, tele: null, target: null, retarget: 0, dead: false };
+  state.raid = { boss: b, kind: 'sangun', bots: [tank, heal], t: 0 };
+  sfx.warn(); toast('범바위에서 산군이 내려섰다! 불 공격이 잘 들어요', UI.red, 4); state.shake = 9;
+  burst(b.x, b.y - 60, '#e8f4ff', 30, 320);
+  addChat(tank.name, '흰 범이다… 웅크리면 덮쳐요!', UI.text); addChat(heal.name, '숨 들이켜면 멀리 떨어지세요~', UI.text);
+  events.push({ t: 'boss4_start' });
+}
+function sanUpdate(R, dt) {
+  const f = R.boss;
+  f.hurt = Math.max(0, f.hurt - dt); f.act = Math.max(0, f.act - dt); f.t += dt; f.roaring = Math.max(0, f.roaring - dt);
+  f.ghost = Math.max(f.hp, f.ghost - f.hpMax * dt * 0.25);
+  if (f.leap) { // 덮치기: 포물선을 그리며 날아간다
+    const L = f.leap; L.t += dt; const k = Math.min(1, L.t / L.dur);
+    f.x = L.x0 + (L.x1 - L.x0) * k; f.y = L.y0 + (L.y1 - L.y0) * k; f.lift = Math.sin(k * Math.PI) * 110;
+    if (k >= 1) { f.leap = null; f.lift = 0; sanLand(R, L); }
+    return;
+  }
+  if (f.tele) { f.tele.t += dt; if (f.tele.t >= f.tele.dur) sanResolve(R); return; }
+  f.retarget -= dt;
+  if (f.retarget <= 0 || !f.target || f.target.hp <= 0 || f.target.dead || f.target.down) {
+    f.retarget = 3; const tank = R.bots[0], fr = friends().filter(x => x !== tank);
+    f.target = (tank.hp > 0 && rng() < tune.tank_taunt) ? tank : (fr.length ? fr[Math.floor(rng() * fr.length)] : tank);
+  }
+  const tg = f.target; if (!tg) return;
+  const d = dist(f, tg), mad = f.hp / f.hpMax < tune.san_mad_cut, haste = mad ? 0.8 : 1; f.face = tg.x > f.x ? 1 : -1;
+  if (d > 170) { move(f, (tg.x - f.x) / d * 120 * dt, (tg.y - f.y) / d * 120 * dt, 46, 'sangun'); f.walk += dt * 7; }
+  f.pounce -= dt; f.claw -= dt; f.roar -= dt; f.call -= dt;
+  const tele = (name, kind, list, extra, mul = 1.25) => { const dur = tune.telegraph_time * mul * haste; f.tele = Object.assign({ fox: true, name, kind, t: 0, dur, list: list.map(o => Object.assign(o, { fox: true, t: 0, dur })) }, extra); for (const tl of f.tele.list) state.tele.push(tl); sfx.warn(); };
+  if (mad && f.call <= 0) { // 성나면 창귀를 부른다: 범에게 잡아먹힌 넋들
+    f.call = tune.san_call_cd * (0.85 + rng() * 0.3);
+    const have = state.enemies.filter(e => e.minion && !e.dead).length;
+    for (let k = 0; k < Math.min(2, tune.san_call_max - have); k++) {
+      const a = rng() * TAU, x = f.x + Math.cos(a) * 220, y = f.y + Math.abs(Math.sin(a)) * 160 + 40;
+      if (blocked(x, y, 22, 'p')) continue;
+      const e = makeEnemy('changgwi', 14, x, y, false); e.minion = true; e.pack = -1; e.zone = '범바위'; e.aggro = true; e.target = state.p; state.enemies.push(e);
+      burst(x, y - 40, '#9cd0ff', 16, 200);
+    }
+    f.roaring = 0.8; toast('산군이 창귀를 불렀다!', '#9cd0ff', 2.5); sfx.wave(); return;
+  }
+  if (f.roar <= 0) { // 포효: 크게 숨을 들이켠 뒤 둘레를 날려 보낸다
+    f.roar = tune.san_roar_cd * haste * (0.85 + rng() * 0.3);
+    tele('포효', 'roar', [{ shape: 'circle', cx: f.x, cy: f.y, r: 300 }], {}, 1.5); f.roaring = tune.telegraph_time * 1.5 * haste + 0.6; return;
+  }
+  if (f.pounce <= 0 && d > 150) { // 덮치기: 대상이 서 있던 자리로 뛰어든다
+    f.pounce = tune.san_pounce_cd * haste * (0.85 + rng() * 0.3);
+    tele('덮치기', 'pounce', [{ shape: 'circle', cx: tg.x, cy: tg.y, r: 125 }], { at: { x: tg.x, y: tg.y } }, 1.2); return;
+  }
+  if (d < 240 && f.claw <= 0) { // 앞발 할퀴기: 앞쪽 부채꼴
+    f.claw = tune.san_claw_cd * haste * (0.85 + rng() * 0.3); const dd = d || 1, dx = (tg.x - f.x) / dd, dy = (tg.y - f.y) / dd;
+    tele('앞발 할퀴기', 'claw', [{ shape: 'front', cx: f.x + dx * 100, cy: f.y + dy * 70, r: 165 }], {}, 1.0); return;
+  }
+  if (d < 170 && f.act <= 0 && rng() < dt * 1.6) { f.act = 0.35; hurtFriend(tg, f.atk * 0.7, '나무', 1); burst(tg.x, tg.y - 30, '#e8f4ff', 6, 140); } // 물기
+}
+function sanResolve(R) {
+  const f = R.boss, T = f.tele; f.tele = null; state.tele = state.tele.filter(tl => !T.list.includes(tl));
+  if (T.kind === 'pounce') { // 실제로 뛰는 동안 표시는 그대로 둔다
+    let x1 = T.at.x, y1 = T.at.y; if (blocked(x1, y1, 46, 'sangun')) { x1 = f.x; y1 = f.y; }
+    f.leap = { x0: f.x, y0: f.y, x1, y1, t: 0, dur: 0.42, tl: T.list[0] }; T.list[0].dur += 0.5; state.tele.push(T.list[0]); sfx.wave(); return;
+  }
+  f.act = 0.45; sfx.hit(); state.shake = Math.max(state.shake, T.kind === 'roar' ? 11 : 6);
+  for (const tl of T.list) {
+    burst(tl.cx, tl.cy - 30, '#e8f4ff', T.kind === 'roar' ? 34 : 16, T.kind === 'roar' ? 420 : 260);
+    for (const fr of friends()) if (inTele(tl, fr)) {
+      hurtFriend(fr, f.atk, '나무', T.kind === 'claw' ? 1.9 : 1.3);
+      if (T.kind === 'roar' && fr !== state.p) { const d = dist(fr, f) || 1; move(fr, (fr.x - f.x) / d * 90, (fr.y - f.y) / d * 90, 14, 'p'); }
+    }
+  }
+}
+function sanLand(R, L) {
+  const f = R.boss; f.act = 0.5; sfx.hit(); state.shake = Math.max(state.shake, 10);
+  state.tele = state.tele.filter(tl => tl !== L.tl);
+  burst(f.x, f.y - 10, '#ffffff', 30, 340);
+  for (const fr of friends()) if (inTele(L.tl, fr)) hurtFriend(fr, f.atk, '나무', 2.1);
+}
+function sanDown() {
+  const f = state.raid.boss; f.dead = true; f.hp = 0; f.leap = null; f.lift = 0; sfx.sealed(); state.shake = 13;
+  for (const e of state.enemies) if (e.minion && !e.dead) { e.hp = 0; killEnemy(e, false); }
+  gainXp(window.SANGUN.xp); state.p.gold += window.SANGUN.gold;
+  const it = makeGear(state.p.lv + 2, 3); state.p.bag.push(it); toast(`산군의 흰 털로 지은 ${it.name}! (Tab에서 끼기)`, GEAR.rarity_col[it.r], 5); sfx.rare();
+  if (!state.won4) state.p.potions += 4;
+  state.won4 = true; state.stats.time4 = state.t; state.lastBoss = 'sangun'; questAuto(); save();
+  events.push({ t: 'boss4_won' });
+  state.raidWin = 1.6;
+}
+function drawSangun(f, t) {
+  const set = A.SPR.sangun; if (!set) return;
+  const fade = f.dead ? Math.max(0, state.raidWin / 1.6) : null;
+  let sp;
+  if (f.leap) sp = set.acts[2];
+  else if (f.roaring > 0 && set.roars) sp = set.roars[Math.min(3, Math.floor(t * 8) % 4)];
+  else if (f.tele && f.tele.kind === 'pounce') sp = set.acts[1];                     // 웅크림
+  else if ((f.act > 0 || f.tele) && set.acts) sp = set.acts[Math.floor(t * 8) % 4];
+  else if (f.walk > 0 && f.hurt <= 0 && Math.floor(f.walk) % 2) sp = set.acts[3];
+  else sp = set.idles ? set.idles[Math.floor(t * 5) % 4] : set.idle;
+  if (!f.dead) shadowAt(f.x, f.y, sp.w * 2 * 0.55 * (1 - (f.lift || 0) / 300));
+  const flash = f.hurt > 0 && Math.floor(f.hurt * 24) % 2 === 1;
+  spr(sp, f.x, f.y - (f.lift || 0), 2, f.face, flash, fade);
+  if (f.hp / f.hpMax < tune.san_mad_cut && !f.dead) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.14 + 0.08 * Math.sin(t * 8); spr(tinted(sp, '#9cd0ff'), f.x, f.y - (f.lift || 0), 2, f.face); ctx.restore(); }
+}
 function foxResolve() {
   const f = state.raid.boss, T = f.tele; f.tele = null; f.act = 0.4; state.shake = 8; sfx.hit();
   for (const tl of T.list) { burst(tl.cx, tl.cy, '#ff6a4a', 14, 240); for (const fr of friends()) if (inTele(tl, fr)) hurtFriend(fr, f.atk, '불', T.mult); }
   state.tele = state.tele.filter(tl => !T.list.includes(tl));
+}
+
+// ---- 파티 던전 '도깨비 굴' · 주간 도전 -------------------------------------------------------
+// 저잣거리 동문 밖 굴 입구로 들어가면 지도 맨 동쪽 굴(방 셋, 아래에서 위로)로 옮겨진다. 봇 둘(포졸·무녀)이 함께한다.
+// 방마다 무리가 차례로 몰려오고, 다 비우면 다음 방 금줄이 풀린다. 마지막 방엔 우두머리. 주마다 굴의 요괴가 바뀐다.
+const DUN_DOOR = { x: 45.5 * TS, y: 37.2 * TS };
+const DUN_ROOMS = [{ y0: 47, y1: 62 }, { y0: 27, y1: 42 }, { y0: 5, y1: 22 }];
+const DUN_GATES = [44, 24]; // 방 사이 금줄 줄 (방 0→1, 1→2)
+const weekNo = () => { const q = new URLSearchParams(location.search).get('week'); return q !== null ? +q : Math.floor((Date.now() / 864e5 + 3) / 7); }; // 월요일마다 바뀐다
+function weekInfo(w) { const D = window.DUNGEON, ks = Object.keys(Y); return { set: D.sets[Math.floor(hash(w, 3) * D.sets.length)], kind: ks[Math.floor(hash(w, 7) * ks.length)], n: tune.week_kill_n }; }
+function weekState() { const w = weekNo(); if (!state.week || state.week.w !== w) state.week = { w, kills: 0, dun: 0, claimed: false }; return state.week; }
+const weekDone = () => { const S = weekState(), I = weekInfo(S.w); return S.kills >= I.n && S.dun >= 1; };
+function weekReward() {
+  const S = weekState(), p = state.p; S.claimed = true;
+  p.gold += tune.week_gold; p.seals += 3; p.potions += 3; const it = makeGear(p.lv + 2, 3); p.bag.push(it); sfx.rare();
+  toast(`주간 도전 완료! 엽전 +${tune.week_gold} · 봉인부 +3 · 약재 +3`, '#9cf0d0', 4); toast(`보상: ${it.name} (Tab에서 끼기)`, GEAR.rarity_col[it.r], 4); save();
+}
+function startDungeon() {
+  const p = state.p;
+  if (p.lv < tune.dun_min_lv) { toast(`도깨비 굴은 레벨 ${tune.dun_min_lv}부터 들어갈 수 있어요`, UI.dim, 2.5); return; }
+  const I = weekInfo(weekState().w), [tank, heal] = raidBots(p);
+  state.dun = { set: I.set, lv: Math.max(p.lv, tune.dun_min_lv) + tune.dun_lv_add, room: 0, wave: 0, t: 0, gap: 1.5, bots: [tank, heal], done: false, leave: 0 };
+  p.x = 125.5 * TS; p.y = 60.5 * TS; tank.x = p.x + 60; tank.y = p.y - 40; heal.x = p.x - 60; heal.y = p.y + 10;
+  state.allies.forEach((a, i) => { a.x = p.x - 50 + i * 50; a.y = p.y + 50; });
+  sfx.warn(); toast(`도깨비 굴 · 이번 주: ${I.set.title}`, '#9cf0d0', 3.5);
+  addChat(tank.name, '굴 파티 왔습니다! 앞은 제가 맡을게요', UI.text); addChat(heal.name, '힐은 걱정 마세요~', UI.text);
+  events.push({ t: 'dun_start', set: I.set.title });
+}
+function endDungeon(won, keepPos) {
+  state.enemies = state.enemies.filter(e => !e.dun);
+  const p = state.p, D = state.dun; state.dun = null;
+  if (!keepPos) { p.x = DUN_DOOR.x; p.y = DUN_DOOR.y + 50; state.allies.forEach(a => { a.x = p.x - 40; a.y = p.y + 30; }); }
+  if (!won && D) toast('굴에서 나왔다. 다음에 다시 도전하자', UI.dim, 3);
+}
+function dunSpawn(D) {
+  const R = DUN_ROOMS[D.room], last = D.room === 2 && D.wave === tune.dun_waves, n = tune.dun_wave_n + D.room;
+  const ks = D.set.kinds, p = state.p;
+  const spot = () => { for (let i = 0; i < 40; i++) { const x = (117.5 + rng() * 17) * TS, y = (R.y0 + 1 + rng() * (R.y1 - R.y0 - 2)) * TS; if (!blocked(x, y, 24, 'enemy') && Math.hypot(x - p.x, y - p.y) > 260) return [x, y]; } return [125.5 * TS, (R.y0 + 3) * TS]; };
+  const add = (kind, leader) => { const [x, y] = spot(); const e = makeEnemy(kind, D.lv + (leader ? 2 : 0), x, y, leader); e.dun = true; e.pack = -1; e.zone = '도깨비 굴'; e.aggro = true; e.target = p;
+    if (leader) { e.hp = e.hpMax = e.ghost = Math.round(e.hpMax * tune.dun_boss_hp); }
+    state.enemies.push(e); burst(x, y - 30, '#9cf0d0', 12, 180); };
+  if (last) { add(D.set.boss, true); add(ks[0], false); add(ks[1], false); toast(`굴 우두머리 ${Y[D.set.boss].name}가 나타났다!`, UI.red, 3); sfx.warn(); }
+  else for (let k = 0; k < n; k++) add(ks[Math.floor(rng() * ks.length)], false);
+}
+function dunBots(D, dt) {
+  const p = state.p;
+  for (const b of D.bots) {
+    b.hurt = Math.max(0, b.hurt - dt); b.act = Math.max(0, b.act - dt); b.t += dt;
+    if (b.hp <= 0) { b.reviveT -= dt; if (b.reviveT <= 0) { b.hp = Math.round(b.hpMax * 0.6); pop(b.x, b.y - 90, '부활', UI.green, 16); } continue; }
+    if (b.role === 'tank') {
+      const e = nearestFoe(b, 700) || null, tx = e ? e.x - 70 * (e.x > b.x ? 1 : -1) : p.x + 70, ty = e ? e.y : p.y - 30, d = Math.hypot(tx - b.x, ty - b.y);
+      if (d > 20) { move(b, (tx - b.x) / d * 175 * dt, (ty - b.y) / d * 175 * dt, 12, 'p'); b.walk += dt * 8; }
+      b.cd -= dt; if (e) { b.face = e.x > b.x ? 1 : -1; if (b.cd <= 0 && dist(b, e) < 120) { b.cd = 0.8; b.act = 0.2; hurtFoe(e, b, 8 + D.lv * 1.4, null, 1, false); if (!e.target || rng() < 0.5) e.target = b; } }
+    } else {
+      const tx = p.x - 90, ty = p.y + 40, d = Math.hypot(tx - b.x, ty - b.y);
+      if (d > 30) { move(b, (tx - b.x) / d * 175 * dt, (ty - b.y) / d * 175 * dt, 12, 'p'); b.walk += dt * 8; }
+      b.cd -= dt;
+      if (b.cd <= 0) {
+        b.cd = tune.healer_cd;
+        const cands = friends().map(x => ({ x, r: x === p ? p.hp / pStats().hpMax : x.raidBot ? x.hp / x.hpMax : x.hp / allyStats(x.m).hpMax })).sort((u, v) => u.r - v.r);
+        const c = cands[0]; if (c && c.r < 0.9) { const tgt = c.x, mx = tgt === p ? pStats().hpMax : tgt.raidBot ? tgt.hpMax : allyStats(tgt.m).hpMax, h = Math.round(mx * tune.healer_amount);
+          tgt.hp = Math.min(mx, tgt.hp + h); pop(tgt.x, tgt.y - 80, `+${h}`, UI.green, 20); burst(tgt.x, tgt.y - 30, UI.green, 8, 90); b.act = 0.3; sfx.heal(); }
+      }
+    }
+  }
+}
+function dunUpdate(dt) {
+  const D = state.dun, p = state.p; D.t += dt; dunBots(D, dt);
+  if (D.done) { D.leave -= dt; if (D.leave <= 0) endDungeon(true); return; }
+  if (state.enemies.some(e => e.dun && !e.dead)) return;
+  const R = DUN_ROOMS[D.room]; if (p.y < (R.y0 - 1) * TS || p.y > (R.y1 + 1) * TS) return; // 방에 들어서야 몰려온다
+  D.gap -= dt; if (D.gap > 0) return;
+  if (D.wave < tune.dun_waves + (D.room === 2 ? 1 : 0)) { dunSpawn(D); D.wave++; D.gap = 1.6; return; }
+  if (D.room < 2) { D.room++; D.wave = 0; D.gap = 2; sfx.quest(); toast(`방을 비웠다! 북쪽 금줄이 풀렸다 (${D.room + 1}/3)`, '#9cf0d0', 3); return; }
+  // 끝: 보상
+  D.done = true; D.leave = 4; const pl = state.p, g = tune.dun_gold, first = weekState().dun === 0;
+  pl.gold += g; pl.potions += 2; pl.seals += 2; gainXp(Math.round(xpNeed(pl.lv) * 0.6));
+  const it = makeGear(pl.lv + 1, first ? 3 : 2); pl.bag.push(it); weekState().dun++;
+  state.stats.dunBest = Math.min(state.stats.dunBest || 1e9, D.t); sfx.rare();
+  toast(`도깨비 굴을 비웠다! ${Math.floor(D.t / 60)}분 ${Math.floor(D.t % 60)}초 · 엽전 +${g}`, UI.gold, 4); toast(`보상: ${it.name} (Tab에서 끼기)`, GEAR.rarity_col[it.r], 4);
+  addChat(D.bots[0].name, '수고하셨어요! 다음 주에 또 굴 돌아요', UI.text); events.push({ t: 'dun_won', time: D.t }); save();
+}
+function drawCave(o, t) { // 굴 입구: 바위 무더기에 뚫린 검은 아가리, 양옆에 도깨비 등불
+  const x = o.x, y = o.y, R = (dx, dy, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round((x + dx) / 3) * 3, Math.round((y + dy) / 3) * 3, w, h); };
+  shadowAt(x, y + 6, 180);
+  R(-96, -102, 192, 105, INK); R(-90, -96, 180, 96, '#5a5650'); R(-78, -114, 156, 24, INK); R(-72, -108, 144, 18, '#6e6a62'); R(-48, -126, 96, 18, INK); R(-42, -120, 84, 15, '#86827a');
+  R(-90, -96, 180, 9, '#86827a'); R(-60, -108, 30, 6, '#9a968c'); R(24, -120, 18, 6, '#a8a49a');
+  R(-45, -72, 90, 75, INK); R(-39, -66, 78, 66, '#0a0810'); R(-30, -78, 60, 9, INK);
+  for (const s of [-1, 1]) { const lx = x + s * 72, ly = y - 40, fl = 0.7 + 0.3 * Math.sin(t * 7 + s);
+    ctx.globalCompositeOperation = 'lighter'; light(lx, ly, 60, [80, 240, 200], 0.5 * fl); ctx.globalCompositeOperation = 'source-over';
+    R(s * 72 - 6, -52, 12, 18, INK); R(s * 72 - 3, -49, 6, 12, fl > 0.85 ? '#e8fff8' : '#7cf0d0'); }
 }
 
 // ---- 저장 (이 브라우저) ---------------------------------------------------------------------
@@ -2095,7 +2332,7 @@ function save() {
   const p = state.p;
   const data = { lv: p.lv, xp: p.xp, gold: p.gold, seals: p.seals, potions: p.potions, gear: p.gear, bag: p.bag, party: state.party, box: state.box, dex: state.dex, seen: state.seen,
     q: state.q, qState: state.qState, qProg: state.qProg, unlocked: state.unlocked, won: state.won, stats: state.stats,
-    won2: state.won2, bulOpen: state.bulOpen, won3: state.won3, imuOpen: state.imuOpen, st: state.st, stProg: state.stProg, irons: state.irons.map(i => i.got), bountyN: state.bountyN || 0, dexR: state.dexR || [], title: state.title || null, scrolls: p.scrolls || {}, food: p.food || null };
+    won2: state.won2, bulOpen: state.bulOpen, won3: state.won3, imuOpen: state.imuOpen, won4: state.won4, sanOpen: state.sanOpen, st: state.st, stProg: state.stProg, irons: state.irons.map(i => i.got), bountyN: state.bountyN || 0, week: state.week || null, dexR: state.dexR || [], title: state.title || null, scrolls: p.scrolls || {}, food: p.food || null };
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch (e) { /* 저장을 못 하는 브라우저면 그냥 넘어간다 */ }
 }
 function hasSave() { try { return !!localStorage.getItem(SAVE_KEY); } catch (e) { return false; } }
@@ -2105,7 +2342,7 @@ function load() {
   const p = state.p; Object.assign(p, { lv: d.lv, xp: d.xp, gold: d.gold, seals: d.seals, potions: d.potions, gear: d.gear, bag: d.bag || [], scrolls: d.scrolls || {}, food: d.food || null });
   state.party = d.party || []; state.box = d.box || []; state.dex = d.dex || {}; state.seen = d.seen || {};
   state.q = d.q || 0; state.qState = d.qState || 'none'; state.qProg = d.qProg || 0; state.unlocked = !!d.unlocked; state.won = !!d.won; state.stats = d.stats || state.stats;
-  state.won2 = !!d.won2; state.bulOpen = !!d.bulOpen; state.won3 = !!d.won3; state.imuOpen = !!d.imuOpen; state.st = d.st || 0; state.stProg = d.stProg || 0; (d.irons || []).forEach((g, i) => { if (state.irons[i]) state.irons[i].got = g; });
+  state.won2 = !!d.won2; state.bulOpen = !!d.bulOpen; state.won3 = !!d.won3; state.imuOpen = !!d.imuOpen; state.won4 = !!d.won4; state.sanOpen = !!d.sanOpen; state.week = d.week || null; state.st = d.st || 0; state.stProg = d.stProg || 0; (d.irons || []).forEach((g, i) => { if (state.irons[i]) state.irons[i].got = g; });
   state.bountyN = d.bountyN || 0; state.dexR = d.dexR || []; state.title = d.title || null; dexReward();
   questAuto(); // 예전 저장: 구미호를 이미 이겼으면 레이드 퀘스트를 끝낸다
   uid = 1 + Math.max(0, ...state.party.map(m => m.id), ...state.box.map(m => m.id));
@@ -2126,6 +2363,7 @@ function healAll() {
 function interactTarget() { // 사냥꾼 곁에서 Enter로 할 수 있는 일 하나
   const p = state.p; if (p.dead) return null;
   if (nearBoard()) return { label: '게시판', fn: boardUse };
+  if (!state.dun && Math.hypot(p.x - DUN_DOOR.x, p.y - DUN_DOOR.y) < 110) return { label: `도깨비 굴 들어가기 · 이번 주: ${weekInfo(weekState().w).set.title} (봇 둘과 함께)`, fn: startDungeon };
   if (nearHealer()) return { label: '치유받기', fn: healAll };
   for (const n of NPCS) if (Math.hypot(p.x - n.x, p.y - n.y) < 90) return { label: `${n.name}에게 말 걸기`, fn: () => talkNpc(n) };
   const E = state.ev;
@@ -2170,8 +2408,10 @@ function worldUpdate(dt) {
   if (z === '법당' && state.unlocked && !state.raid && !p.dead) startRaid();
   if (z === '쇠부리터' && state.bulOpen && !state.raid && !p.dead) startBul();
   if (z === '용소' && state.imuOpen && !state.raid && !p.dead) startImugi();
+  if (z === '범바위' && state.sanOpen && !state.raid && !p.dead) startSangun();
   if (state.raid && z !== RAID_ZONE[state.raid.kind] && !state.raid.boss.dead && !p.dead) { endRaid(false); toast('자리를 벗어나 싸움이 처음으로 돌아갔다', UI.dim, 3); }
   if (state.raid) raidUpdate(dt);
+  if (state.dun) dunUpdate(dt);
   state.chatT -= dt;
   if (state.chatT <= 0 && state.bots.length) { state.chatT = tune.chat_gap * (0.5 + rng()); const b = state.bots[Math.floor(rng() * state.bots.length)]; addChat(b.name, BOTS.chat[Math.floor(rng() * BOTS.chat.length)]); }
   for (const f of state.fx) { f.t += dt; if (f.k === 'pt' || f.k === 'paper') { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 400 * dt; } if (f.k === 'puff') { f.x += f.vx * dt; f.y += f.vy * dt; f.vx *= 0.9; } }
@@ -2236,7 +2476,7 @@ function camUpdate() {
   const p = state.p;
   let cx = p.x - W / 2, cy = p.y - H / 2 - 20;
   if (state.raid && (state.raid.kind !== 'fox' || A.SPR.fox.v5) && !state.raid.boss.dead) { const f = state.raid.boss; cx = (p.x + f.x) / 2 - W / 2; cy = (p.y + f.y - 120) / 2 - H / 2; } // 불가사리·구미호 싸움: 둘 다 보이게
-  cx = Math.max(0, Math.min(MW * TS - W, cx)); cy = Math.max(-150, Math.min(MH * TS - H, cy)); // 위로는 숲 너머까지 조금 더 (법당이 지도 맨 위라서)
+  cx = Math.max(p.x >= 112 * TS ? 113 * TS : 0, Math.min(MW * TS - W, cx)); cy = Math.max(-150, Math.min(MH * TS - H, cy)); // 위로는 숲 너머까지 조금 더 (법당이 지도 맨 위라서)
   state.cam.x = Math.round(cx / PX) * PX; state.cam.y = Math.round(cy / PX) * PX;
 }
 function drawMapLayer(cx, cy) {
@@ -2303,6 +2543,8 @@ function sceneryList(cx, cy, t) {
     } else if (o.k === 'house') {
       const s = o.spr, ww = s.width * PX, hh = s.height * PX;
       L.push({ y: o.y, box: [o.x - ww / 2, o.x + ww / 2, o.y - hh, o.y - 4], d: a => { ctx.globalAlpha = a; ctx.imageSmoothingEnabled = false; ctx.drawImage(s, Math.round(o.x - ww / 2), Math.round(o.y - hh + 2), ww, hh); ctx.globalAlpha = 1; houseExtras(o, t, a); } });
+    } else if (o.k === 'cave') {
+      L.push({ y: o.y, d: () => drawCave(o, t) });
     } else if (o.k === 'rope') {
       L.push({ y: o.y, d: () => drawRope(o, t) });
     } else if (o.k === 'gate') {
@@ -2459,6 +2701,9 @@ function drawAmbient(cx, cy, t) { // 들판엔 꽃잎, 연못가엔 반딧불, �
       ctx.fillStyle = i % 4 ? '#8cc060' : '#5e9a3c'; ctx.fillRect(Math.round(fx / 3) * 3, Math.round(y / 3) * 3, tilt ? 12 : 9, 3); ctx.fillRect(Math.round(fx / 3) * 3 + (tilt ? 9 : 6), Math.round(y / 3) * 3 + 3, 3, 3);
     } else if (z === '쇠부리터') {
       const fy = y - (t * 30 % 120); ctx.globalAlpha = 0.5 + 0.4 * Math.sin(t * 5 + i); ctx.fillStyle = i % 3 ? '#ffb060' : '#ff7030'; ctx.fillRect(Math.round(x / 3) * 3, Math.round(fy / 3) * 3, 3, 3); ctx.globalAlpha = 1;
+    } else if (z === '설령' || z === '범바위') { // 눈발: 비스듬히 흩날린다
+      const fy = y + (t * (40 + h3 * 30)) % 180 - 90, fx = x + Math.sin(t * 1.3 + i) * 26 - (t * 18 % 60);
+      ctx.globalAlpha = 0.55 + 0.4 * h2; ctx.fillStyle = i % 3 ? '#ffffff' : '#d8e8f8'; ctx.fillRect(Math.round(fx / 3) * 3, Math.round(fy / 3) * 3, i % 4 ? 3 : 6, i % 4 ? 3 : 6); ctx.globalAlpha = 1;
     } else if (z === '법당') {
       const fy = y - (t * 10 % 60); ctx.globalAlpha = 0.5 + 0.4 * Math.sin(t * 2 + i); ctx.fillStyle = '#ffe8a0'; ctx.fillRect(Math.round(x / 3) * 3, Math.round(fy / 3) * 3, 3, 3); ctx.globalAlpha = 1;
     } else if (i % 5 === 0) { ctx.globalAlpha = 0.35; ctx.fillStyle = '#fff0d0'; ctx.fillRect(Math.round(x / 3) * 3, Math.round(y / 3) * 3, 3, 3); ctx.globalAlpha = 1; }
@@ -2537,11 +2782,15 @@ function drawWorld() {
   for (const b of state.bots) L.push({ y: b.y, d: () => { const h = drawActor(b, b.kind, b.x, b.y, CPX, b.col); const dd = Math.hypot(b.x - p.x, b.y - p.y); if (dd < 330) { ctx.globalAlpha = Math.min(1, (330 - dd) / 80); nameTag(b.name, b.x, b.y - h - 12, '#b8d0ff'); ctx.globalAlpha = 1; } } });
   for (const e of state.enemies) L.push({ y: e.y, d: () => drawEnemy(e, t) });
   for (const a of state.allies) L.push({ y: a.y, d: () => drawAlly(a, t) });
+  if (state.dun) for (const b of state.dun.bots) L.push({ y: b.y, d: () => {
+      const h = drawActor(b, b.kind, b.x, b.y, CPX, null, { alpha: b.hp > 0 ? 1 : 0.35 }); nameTag(b.name, b.x, b.y - h - 24, '#b8d0ff');
+      bar(b.x - 30, b.y - h - 10, 60, 5, b.hp / b.hpMax, null, UI.hp); } });
   if (state.raid) {
     for (const b of state.raid.bots) L.push({ y: b.y, d: () => {
       const h = drawActor(b, b.kind, b.x, b.y, CPX, null, { alpha: b.hp > 0 ? 1 : 0.35 }); nameTag(b.name, b.x, b.y - h - 24, '#b8d0ff');
       bar(b.x - 30, b.y - h - 10, 60, 5, b.hp / b.hpMax, null, UI.hp); } });
-    const f = state.raid.boss; if (state.raid.kind === 'imugi') { if (!f.dead || state.raidWin) L.push({ y: f.y, d: () => drawImugi(f, t) }); }
+    const f = state.raid.boss; if (state.raid.kind === 'sangun') { if (!f.dead || state.raidWin) L.push({ y: f.y, d: () => drawSangun(f, t) }); }
+    else if (state.raid.kind === 'imugi') { if (!f.dead || state.raidWin) L.push({ y: f.y, d: () => drawImugi(f, t) }); }
     else if (state.raid.kind === 'bul') { if (!f.dead || state.raidWin) L.push({ y: f.y, d: () => drawBul(f, t) }); }
     else if (!f.dead || state.raidWin) L.push({ y: f.y, d: () => drawFox(f.x, f.y, 3, f.face, t, foxTails(), !!f.tele, f.hurt > 0 && Math.floor(f.hurt * 24) % 2 === 1, f) });
   }
@@ -2558,8 +2807,9 @@ function drawWorld() {
   // 이름표와 표시는 빛 위에 또렷하게
   for (const h of HOUSES) if (h.name) nameTag(h.name, (h.x + h.w / 2) * TS, h.y * TS - (h.temple ? 66 : 50), h.name === '치유소' ? '#ffb0a0' : UI.text, 15);
   nameTag('게시판', (BOARD[0] + 0.5) * TS, BOARD[1] * TS - 108, UI.gold, 14);
+  nameTag('도깨비 굴', DUN_DOOR.x, 37 * TS - 150, '#9cf0d0', 15);
   for (const tl of state.tele) if (tl.src && !tl.src.dead) { const hh = (tl.src.leader ? 3 : CPX) * A.SPR[tl.src.kind].idle.h; seal(tl.src.x, tl.src.y - hh - 34, 42, '흉'); textO(tl.name, tl.src.x + 32, tl.src.y - hh - 34, 17, '#ff8a6a', 'left', true); }
-  if (state.raid && state.raid.boss.tele) { const f = state.raid.boss, hy = state.raid.kind === 'bul' ? 200 : state.raid.kind === 'imugi' ? 260 : 230; seal(f.x, f.y - hy, 48, '흉'); textO(f.tele.name, f.x + 40, f.y - hy, 20, '#ff8a6a', 'left', true); }
+  if (state.raid && state.raid.boss.tele) { const f = state.raid.boss, hy = state.raid.kind === 'bul' ? 200 : state.raid.kind === 'imugi' ? 260 : state.raid.kind === 'sangun' ? 200 : 230; seal(f.x, f.y - hy, 48, '흉'); textO(f.tele.name, f.x + 40, f.y - hy, 20, '#ff8a6a', 'left', true); }
   if (state.raid && state.raid.kind === 'bul') { const f = state.raid.boss;
     if (f.melt > 0) textO(`녹아내림 ${f.melt.toFixed(1)}초`, f.x, f.y - 240, 18, '#ffb070', 'center', true);
     else if (f.pile && f.eat > 0) { textO('쇠더미를 삼키는 중', f.x, f.y - 252, 16, '#d8e0f0', 'center', true); bar(f.x - 60, f.y - 238, 120, 6, f.eat / tune.bul_eat_time, null, '#b8c0d0'); } }
@@ -2595,7 +2845,7 @@ function drawTele(tl, t) {
 function drawRope(o, t) { // 쇠부리터 금줄: 기둥 둘 사이에 새끼줄과 흰 종이. 풀리면 줄이 땅에 떨어져 있다
   const x0 = o.x - 1.55 * TS, x1 = o.x + 1.55 * TS, y = o.y;
   for (const x of [x0, x1]) { shadowAt(x, y, 26); ctx.fillStyle = INK; ctx.fillRect(x - 9, y - 84, 18, 84); ctx.fillStyle = '#6a4a30'; ctx.fillRect(x - 6, y - 81, 12, 81); ctx.fillStyle = '#9a7048'; ctx.fillRect(x - 6, y - 81, 4, 81); }
-  if (o.r2 ? state.imuOpen : state.bulOpen) { ctx.fillStyle = INK; ctx.fillRect(x0, y - 9, x1 - x0, 9); ctx.fillStyle = '#c8a860'; ctx.fillRect(x0, y - 6, x1 - x0, 3); return; }
+  if (o.dun !== undefined ? !!(state.dun && (state.dun.room > o.dun || state.dun.done)) : o.r3 ? state.sanOpen : o.r2 ? state.imuOpen : state.bulOpen) { ctx.fillStyle = INK; ctx.fillRect(x0, y - 9, x1 - x0, 9); ctx.fillStyle = '#c8a860'; ctx.fillRect(x0, y - 6, x1 - x0, 3); return; }
   const sag = k => Math.sin(k * Math.PI) * 18;
   for (let k = 0; k <= 1.0001; k += 1 / 30) { const x = x0 + (x1 - x0) * k, yy = y - 66 + sag(k); ctx.fillStyle = INK; ctx.fillRect(Math.round(x) - 3, Math.round(yy) - 6, 9, 12); ctx.fillStyle = (Math.floor(k * 30) % 2) ? '#c8a860' : '#9a7c40'; ctx.fillRect(Math.round(x) - 2, Math.round(yy) - 3, 6, 6); }
   for (let k = 1; k < 8; k++) { const x = x0 + (x1 - x0) * k / 8, yy = y - 60 + sag(k / 8), sw = Math.round(Math.sin(t * 2 + k) * 2) * 3;
@@ -2841,6 +3091,9 @@ function drawHud() {
     if (sl) { ctx.font = `13px ${FONT}`; let s2 = `이야기 · ${sl.title}: ${sl.text}`; while (ctx.measureText(s2).width > 360 && s2.length > 4) s2 = s2.slice(0, -2); if (!s2.endsWith(sl.text)) s2 += '…';
       text(s2, 890, 114, 13, sl.ready ? '#e8d0ff' : '#c8b0e8', 'left'); }
     else text('이야기 · 조용한 밤 (끝)', 890, 114, 13, UI.dim, 'left'); }
+  { const S = weekState(), I = weekInfo(S.w), wd = weekDone();
+    const ws = S.claimed ? '주간 도전 · 이번 주 완료 (다음 주에 새로)' : wd ? '주간 도전 완료! 게시판에서 보상 받기' : `주간 도전 · ${Y[I.kind].name} ${S.kills}/${I.n} · 도깨비 굴 ${Math.min(1, S.dun)}/1`;
+    text(ws, 890, 98, 12, S.claimed ? UI.dim : wd ? UI.green : '#9cf0d0', 'left'); }
   if (state.q >= QUESTS.length) { textO('모든 퀘스트 완료', 890, 36, 17, UI.gold, 'left', true); text('저잣거리를 자유롭게 다녀 보세요', 890, 66, 15, UI.text, 'left'); }
   else {
     const q = quest();
@@ -2896,7 +3149,11 @@ function drawHud() {
   state.toasts.forEach((o, i) => { ctx.globalAlpha = Math.min(1, o.t * 2); ctx.font = `bold 17px ${FONT}`; const w = Math.min(760, ctx.measureText(o.txt).width + 40); box(W / 2 - w / 2, 190 + i * 46, w, 42); text(o.txt, W / 2, 211 + i * 46, 17, o.col, 'center', true); ctx.globalAlpha = 1; });
   if (state.raid) {
     const f = state.raid.boss; box(496, 572, 572, 64);
-    if (state.raid.kind === 'imugi') {
+    if (state.raid.kind === 'sangun') {
+      const nm = state.enemies.filter(e => e.minion && !e.dead).length;
+      textO(`산군${f.leap ? ' · 덮친다!' : f.hp / f.hpMax < tune.san_mad_cut ? ' · 성났다' : ''}${nm ? ` · 창귀 ${nm}` : ''}`, 516, 594, 17, '#ffb0a0', 'left', true);
+      text('약점: 불', 1048, 594, 13, TYPE_COL['불'], 'right');
+    } else if (state.raid.kind === 'imugi') {
       textO(`이무기${f.under > 0 ? ' · 물속에 숨었다!' : f.hp / f.hpMax < tune.imu_heal_cut ? ' · 성났다' : ''}`, 516, 594, 17, f.under > 0 ? '#9cd0ff' : '#ffb0a0', 'left', true);
       text('약점: 나무', 1048, 594, 13, TYPE_COL['나무'], 'right');
     } else if (state.raid.kind === 'bul') {
@@ -3109,16 +3366,16 @@ const scenes = {
     },
     draw() {
       drawBackdrop(0.5); const t = state.rt || 0, p = state.p;
-      const bul = state.lastBoss === 'bul', imu = state.lastBoss === 'imugi';
-      textO(imu ? '이무기를 물리쳤다!' : bul ? '불가사리를 물리쳤다!' : '구미호를 물리쳤다!', W / 2, 110, 64, UI.gold, 'center', true);
-      if (imu) spr(A.SPR.imugi.idle, W / 2, 340, 2, -1); else if (bul) spr(A.SPR.bul.idle, W / 2, 330, 3, -1); else drawFox(W / 2, 330, 3, -1, t, 1, false, false);
+      const bul = state.lastBoss === 'bul', imu = state.lastBoss === 'imugi', san = state.lastBoss === 'sangun';
+      textO(san ? '산군을 물리쳤다!' : imu ? '이무기를 물리쳤다!' : bul ? '불가사리를 물리쳤다!' : '구미호를 물리쳤다!', W / 2, 110, 64, UI.gold, 'center', true);
+      if (san) spr(A.SPR.sangun.idle, W / 2, 340, 2, -1); else if (imu) spr(A.SPR.imugi.idle, W / 2, 340, 2, -1); else if (bul) spr(A.SPR.bul.idle, W / 2, 330, 3, -1); else drawFox(W / 2, 330, 3, -1, t, 1, false, false);
       ctx.globalAlpha = 0.9; seal(W / 2 + 110, 230, 70, '봉!'); ctx.globalAlpha = 1;
       box(330, 380, 620, 230);
-      const tt = imu ? (state.stats.time3 || state.t) : bul ? (state.stats.time2 || state.t) : state.stats.time, mins = Math.floor(tt / 60), secs = Math.floor(tt % 60);
+      const tt = san ? (state.stats.time4 || state.t) : imu ? (state.stats.time3 || state.t) : bul ? (state.stats.time2 || state.t) : state.stats.time, mins = Math.floor(tt / 60), secs = Math.floor(tt % 60);
       text(`사냥꾼 레벨 ${p.lv} · 걸린 시간 ${mins}분 ${secs}초`, W / 2, 420, 22, UI.text, 'center', true);
       text(`봉인한 요괴 ${state.stats.seals}마리 · 도감 ${Object.keys(Y).filter(k => state.dex[k]).length}/${Object.keys(Y).length} · 쓰러뜨린 요괴 ${state.stats.kills}`, W / 2, 458, 18, UI.text);
       text(`쓰러진 횟수 ${state.stats.deaths} · 동료: ${state.party.map(m => `${mName(m)} Lv${m.lv}`).join(', ')}`, W / 2, 492, 17, UI.dim);
-      text(imu ? '[봇] 포졸 막걸리왕: 물기둥 피하느라 혼났네요! 계곡물이 맑아졌어요' : bul ? '[봇] 포졸 막걸리왕: 불로 녹이는 거 최고였어요! 주모님께 알려 드려요' : '[봇] 포졸 막걸리왕: 수고하셨습니다! 다음에 또 파티해요', W / 2, 532, 16, '#b8d0ff');
+      text(san ? '[봇] 포졸 막걸리왕: 덮칠 때 심장 떨어지는 줄… 설령 길이 다시 열렸어요!' : imu ? '[봇] 포졸 막걸리왕: 물기둥 피하느라 혼났네요! 계곡물이 맑아졌어요' : bul ? '[봇] 포졸 막걸리왕: 불로 녹이는 거 최고였어요! 주모님께 알려 드려요' : '[봇] 포졸 막걸리왕: 수고하셨습니다! 다음에 또 파티해요', W / 2, 532, 16, '#b8d0ff');
       if (t > 1 && Math.floor(t * 2) % 2) textO('Enter: 저잣거리로 돌아가기', W / 2, 580, 22, UI.gold, 'center', true);
     },
   },

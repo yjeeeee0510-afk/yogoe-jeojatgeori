@@ -119,6 +119,26 @@ window.CONFIG = {
   imu_cannon_cd: { value: 6, min: 2, max: 15, step: 0.25 },      // 물대포 간격, 초 (체력 50% 아래부터)
   imu_heal_cut: { value: 0.5, min: 0.1, max: 0.9, step: 0.05 },  // 물대포가 시작되는 체력 비율
 
+  // ---- 산군 (네 번째 보스, 동쪽 설령의 범바위. 흰 범) ----
+  san_hp: { value: 9800, min: 800, max: 30000, step: 100 },
+  san_atk: { value: 40, min: 5, max: 120, step: 1 },
+  san_pounce_cd: { value: 6.5, min: 2, max: 20, step: 0.25 },    // 덮치기 간격, 초 (대상 자리로 뛰어든다)
+  san_claw_cd: { value: 3.8, min: 1.5, max: 12, step: 0.25 },    // 앞발 할퀴기 간격, 초 (가까이 있을 때)
+  san_roar_cd: { value: 11, min: 4, max: 30, step: 0.5 },        // 포효 간격, 초 (둘레 모두를 밀어낸다)
+  san_call_cd: { value: 12, min: 4, max: 40, step: 0.5 },        // 성난 뒤 창귀를 부르는 간격, 초
+  san_call_max: { value: 4, min: 0, max: 10, step: 1 },          // 한꺼번에 곁에 둘 수 있는 창귀 수
+  san_mad_cut: { value: 0.5, min: 0.1, max: 0.9, step: 0.05 },   // 창귀를 부르기 시작하는 체력 비율
+
+  // ---- 파티 던전 '도깨비 굴' (봇 둘과 함께 방 셋을 차례로 비운다) · 주간 도전 ----
+  dun_min_lv: { value: 5, min: 1, max: 30, step: 1 },            // 굴에 들어갈 수 있는 레벨
+  dun_lv_add: { value: 1, min: -3, max: 10, step: 1 },           // 굴 요괴 레벨 = 사냥꾼 레벨 + 이만큼
+  dun_waves: { value: 2, min: 1, max: 5, step: 1 },              // 방 하나에 몰려오는 무리 수 (마지막 방은 우두머리 무리가 하나 더)
+  dun_wave_n: { value: 3, min: 1, max: 8, step: 1 },             // 무리 하나의 요괴 수 (방이 깊을수록 하나씩 더)
+  dun_boss_hp: { value: 3.2, min: 1, max: 10, step: 0.1 },       // 굴 우두머리 체력 배율 (우두머리 위에 곱함)
+  dun_gold: { value: 180, min: 0, max: 2000, step: 10 },         // 굴을 끝까지 비웠을 때 엽전
+  week_kill_n: { value: 15, min: 1, max: 100, step: 1 },         // 주간 도전: 이번 주의 요괴를 이만큼 물리치기
+  week_gold: { value: 600, min: 0, max: 5000, step: 50 },        // 주간 도전 보상 엽전
+
   // ---- 동료 진화 · 동료 필살기 (R) ----
   evolve_lv: { value: 8, min: 2, max: 30, step: 1 },             // 동료가 이 레벨이 되면 진화한다
   evolve_mult: { value: 1.25, min: 1, max: 2, step: 0.05 },      // 진화한 동료의 체력·공격 배율
@@ -181,6 +201,11 @@ window.YOKAI = {
            basic: '불침', heavy: { name: '불길 내뿜기', shape: 'line', len: 300, width: 80, mult: 1.9 } },
   dueok: { name: '두억시니', type: '나무', hp: 260, atk: 24, speed: 60, range: 70, cd: 2.0, xp: 52, gold: 16, px: 3,
            basic: '주먹질', heavy: { name: '짓누르기', shape: 'leap', r: 100, mult: 2.3 } },
+  // 설령: 창귀는 범에게 잡아먹혀 범의 종이 된 넋(사람을 홀려 범에게 데려간다), 삼목구는 눈이 셋 달린 불 개
+  changgwi: { name: '창귀', type: '물', hp: 230, atk: 24, speed: 92, range: 60, cd: 1.4, xp: 62, gold: 18, px: 3,
+           basic: '할퀴기', heavy: { name: '홀리는 울음', shape: 'line', len: 260, width: 70, mult: 1.7, pull: 180 } },
+  sammokgu: { name: '삼목구', type: '불', hp: 250, atk: 27, speed: 135, range: 62, cd: 1.1, xp: 66, gold: 20, px: 3,
+           basic: '물어뜯기', heavy: { name: '불 짖기', shape: 'line', len: 280, width: 80, mult: 2.0 } },
 };
 // 진화한 이름과 필살기: 동료가 evolve_lv에 닿으면 이름이 바뀌고 몸에 기운이 돈다. 필살기는 R로 파티 모두가 함께 쓴다
 window.EVOLVE = {
@@ -193,10 +218,21 @@ window.EVOLVE = {
   eoduk: { name: '그믐 어둑시니', skill: '어둠 장막', shape: 'ring', r: 140, at: 'target', stun: true },
   yeongno: { name: '불 영노', skill: '불비', shape: 'ring', r: 120, at: 'target' },
   dueok: { name: '큰 두억시니', skill: '짓누르기', shape: 'ring', r: 75, at: 'target', stun: true, mult: 1.3 },
+  changgwi: { name: '호귀', skill: '홀리기', shape: 'pull', r: 170, at: 'self' },
+  sammokgu: { name: '불눈 삼목구', skill: '불 짖기', shape: 'ring', r: 110, at: 'target', mult: 1.3 },
 };
 window.FOX = { name: '구미호', type: '불', xp: 300, gold: 200 };
 window.BUL = { name: '불가사리', type: '나무', xp: 600, gold: 400 };
 window.IMUGI = { name: '이무기', type: '물', xp: 900, gold: 600 }; // 용이 되지 못한 큰 뱀. 물 속성이라 나무 공격이 잘 든다 // 쇠를 먹는 괴물. 불(火)로만 잡을 수 있다
+window.SANGUN = { name: '산군', type: '나무', xp: 1300, gold: 800 }; // 설령의 주인 흰 범. 나무 속성이라 불 공격이 잘 든다
+// 파티 던전 '도깨비 굴': 주마다 굴 안의 요괴 무리가 바뀐다 (그 주의 번호로 고른다)
+window.DUNGEON = { name: '도깨비 굴', sets: [
+  { title: '도깨비 소굴', kinds: ['club', 'wisp', 'toad'], boss: 'club' },
+  { title: '물귀신 늪굴', kinds: ['water', 'toad', 'eoduk'], boss: 'water' },
+  { title: '장승 무덤', kinds: ['jang', 'jangsan', 'dueok'], boss: 'dueok' },
+  { title: '불씨 동굴', kinds: ['wisp', 'yeongno', 'sammokgu'], boss: 'yeongno' },
+  { title: '창귀 얼음굴', kinds: ['changgwi', 'eoduk', 'water'], boss: 'changgwi' },
+] };
 window.STARTERS = ['wisp', 'water', 'jang'];
 
 // 들판의 무리: [영역, 우두머리 or null, 졸개 목록, 레벨, 타일 x, 타일 y]
@@ -224,6 +260,12 @@ window.PACKS = [
   ['용소 계곡', null, ['dueok', 'yeongno'], 10, 68, 50],
   ['용소 계곡', 'dueok', ['yeongno', 'dueok'], 11, 82, 56],
   ['용소 계곡', null, ['dueok', 'water'], 10, 70, 61],
+  ['설령', null, ['changgwi'], 13, 90, 32],
+  ['설령', null, ['sammokgu'], 13, 103, 34],
+  ['설령', null, ['changgwi', 'changgwi'], 14, 104, 46],
+  ['설령', null, ['sammokgu', 'changgwi'], 14, 88, 50],
+  ['설령', 'sammokgu', ['changgwi', 'sammokgu'], 15, 100, 61],
+  ['설령', null, ['sammokgu', 'sammokgu'], 14, 108, 25],
 ];
 
 // 현상수배: 게시판에 차례로 붙는다. 한 바퀴 돌면 더 센 놈으로 다시. [이름 붙은 강한 요괴, 영역, 타일 위치, 최소 레벨]
@@ -237,6 +279,8 @@ window.BOUNTIES = [
   { kind: 'jangsan', name: '흰 그림자 장산범', zone: '대숲', at: [30, 51], lv: 8 },
   { kind: 'yeongno', name: '붉은 부리 영노', zone: '용소 계곡', at: [80, 40], lv: 10 },
   { kind: 'dueok', name: '바위 같은 두억시니', zone: '용소 계곡', at: [74, 58], lv: 11 },
+  { kind: 'changgwi', name: '이름을 부르는 창귀', zone: '설령', at: [95, 45], lv: 14 },
+  { kind: 'sammokgu', name: '세 눈이 타는 삼목구', zone: '설령', at: [106, 56], lv: 15 },
 ];
 
 // 퀘스트 게시판: 하나 끝내면 다음이 붙는다.
@@ -253,6 +297,9 @@ window.QUESTS = [
   { title: '용소 계곡의 영노', text: '연못가 동쪽 길 너머 용소 계곡에서 영노 한 마리를 봉인하세요', kind: 'seal', target: 'yeongno', n: 1, at: [68, 35], xp: 320, gold: 110, seals: 3 },
   { title: '두억시니 몰아내기', text: '용소 계곡의 요괴를 8마리 물리치세요', kind: 'kill', zone: '용소 계곡', n: 8, at: [74, 45], xp: 380, gold: 130, gear: 2 },
   { title: '이무기 토벌', text: '용소의 이무기를 물리치세요 (훈장 어른의 이야기를 따라가면 금줄이 풀려요 · 나무 공격이 잘 들어요 · 레벨 12 권장)', kind: 'raid3', n: 1, at: [71.5, 24], xp: 0, gold: 0 },
+  { title: '설령의 창귀', text: '용소 계곡 동쪽 길 너머 눈 덮인 설령에서 창귀 한 마리를 봉인하세요', kind: 'seal', target: 'changgwi', n: 1, at: [90, 32], xp: 460, gold: 150, seals: 3 },
+  { title: '삼목구 몰아내기', text: '설령의 요괴를 8마리 물리치세요', kind: 'kill', zone: '설령', n: 8, at: [100, 45], xp: 520, gold: 170, gear: 2 },
+  { title: '산군 토벌', text: '범바위의 산군을 물리치세요 (훈장 어른의 이야기를 따라가면 금줄이 풀려요 · 불 공격이 잘 들어요 · 레벨 15 권장)', kind: 'raid4', n: 1, at: [97.5, 16], xp: 0, gold: 0 },
 ];
 
 // 이야기: 마을 사람에게 말을 걸면 이어진다. 한 마디가 끝나면 goal을 채워야 다음 사람이 말을 건다.
@@ -287,9 +334,21 @@ window.STORY = [
     '역시 그랬구나. 이 부적을 가져가거라. 용소 앞의 금줄이 풀릴 게다.',
     '이무기는 물 기운이라 나무에 약하다. 장승 귀신이나 두억시니 같은 나무 요괴를 데려가거라.',
     '발밑에 물이 고이면 물기둥이 솟는다. 놈이 물에 숨으면 발밑을 조심하고, 꼬리 앞에는 서지 마라.'] },
-  { npc: 'jumo', title: '맑은 계곡', hint: '', goal: null, end: true, reward: { gold: 500, gear: 3, xp: 500 }, lines: [
+  { npc: 'jumo', title: '맑은 계곡', hint: '훈장 어른이 다시 찾으신대요', goal: null, reward: { gold: 500, gear: 3, xp: 500 }, lines: [
     '계곡물이 맑아졌대요! 빨래하러 간 아낙들이 다 그 얘기예요.',
-    '이건 마을에서 드리는 거예요. 사냥꾼 양반 덕분에 저잣거리가 다시 북적이네요.'] },
+    '이건 마을에서 드리는 거예요. 사냥꾼 양반 덕분에 저잣거리가 다시 북적이네요.',
+    '그런데… 동쪽 고개 너머에 벌써 눈이 내렸대요. 훈장 어른이 또 걱정을 하시더라고요.'] },
+  { npc: 'hunjang', title: '이름을 부르는 소리', hint: '용소 계곡 동쪽 길 너머 설령에서 요괴를 6마리 물리치고 돌아오세요', goal: { kind: 'kill', zone: '설령', n: 6 }, lines: [
+    '왔느냐. 동쪽 설령을 넘던 소금 장수가 돌아오지 않았다.',
+    '눈길에서 누가 제 이름을 부르기에 따라갔다는 사람도 있다. 창귀(倀鬼)의 짓이다.',
+    '범에게 잡아먹힌 넋은 범의 종이 되어, 다음 사람을 범에게 데려간다고 했지. 설령을 살펴보고 오너라.'] },
+  { npc: 'hunjang', title: '범바위로', hint: '설령 북쪽 범바위의 산군을 물리치세요 (불 공격이 잘 들어요)', goal: { kind: 'sangun' }, open3: true, lines: [
+    '창귀가 들끓는다면 그 위에 범이 있다. 설령의 주인, 산군(山君)이라 부르는 흰 범이다.',
+    '이 부적이면 범바위 앞의 금줄이 풀린다. 산군은 나무 기운이니 불로 맞서거라. 도깨비불이나 삼목구가 좋겠지.',
+    '놈이 웅크리면 덮쳐 올 자리를 피하고, 크게 숨을 들이켜면 멀리 물러나라. 성이 나면 창귀를 부를 게다.'] },
+  { npc: 'jumo', title: '봄눈 녹듯', hint: '', goal: null, end: true, reward: { gold: 800, gear: 3, xp: 800 }, lines: [
+    '소금 장수 아저씨가 돌아왔어요! 눈길에서 헤매다 범바위 쪽 불빛을 보고 내려왔대요.',
+    '설령 너머 장도 다시 선대요. 사냥꾼 양반, 이건 마을 사람들 마음이에요. 이제 산군 잡은 사냥꾼이라고 소문 다 났어요.'] },
 ];
 
 // 장비: 등급 0 흰 · 1 초록 · 2 파랑 · 3 보라
