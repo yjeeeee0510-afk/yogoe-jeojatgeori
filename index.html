@@ -44,6 +44,7 @@
 <script src="yo5.js"></script>
 <script src="yo6.js"></script>
 <script src="yo9.js"></script>
+<script src="yo10.js"></script>
 <script src="people6.js"></script>
 <script src="sprites4.js"></script>
 <script>
@@ -178,7 +179,7 @@ const touchMove = { x: 0, y: 0 };
     for (const code in H) { const el = els[code]; if (!el) continue; const [left, max, name] = H[code];  // 기다리는 시간: 시계 방향으로 걷히는 그늘
       const f = left > 0 && max ? Math.min(1, left / max) : 0, bg = f ? `conic-gradient(rgba(8,8,18,.72) ${Math.round(f * 360)}deg, transparent 0deg)` : '';
       if (el._bg !== bg) { el.style.backgroundImage = bg; el._bg = bg; }
-      if (el._nm !== name) { el.firstChild.textContent = name; el._nm = name; } }
+      if (el._nm !== name) { const lock = / \(전직\)$/.test(name); el.firstChild.textContent = name.replace(/ \(전직\)$/, ''); el.style.opacity = lock ? '0.45' : ''; el._nm = name; } } // 휴대폰 버튼: 전직 전 기술은 이름만 짧게, 흐리게
     requestAnimationFrame(vis);
   });
   addEventListener('contextmenu', e => e.preventDefault());
@@ -382,10 +383,13 @@ function drawFox(x, y, px, face, t, tails, charge, flash, o) { // 구미호: 꼬
 }
 
 // ---- 지도: 64×48 칸, 칸 하나 48픽셀. 낮은 해상도(칸당 16)로 한 번 그려 3배로 늘린다 ----------
-const TS = 48, MW = 140, MH = 66, LP = 16, PX = 3, CPX = 2; // CPX: 인물·요괴 도트 크기
+const OX = 14, OY = 12; // 지도를 서쪽·북쪽으로 넓힌 만큼: 칸 좌표는 그대로 두고 음수 칸까지 쓴다
+const TS = 48, MW = 174, MH = 102, LP = 16, PX = 3, CPX = 2; // CPX: 인물·요괴 도트 크기
 const TL = { GRASS: 0, PATH: 1, DIRT: 2, WATER: 3, TREE: 4, WALL: 5, HOUSE: 6, FENCE: 7, STONE: 8, ROCK: 9, GATE: 10, BOARD: 11, WELL: 12, TENT: 13, ROPE: 14, ROPE2: 15, ROPE3: 16, DOOR: 17 }; // ROPE: 쇠부리터 금줄 · ROPE2: 용소 금줄 · ROPE3: 범바위 금줄
 const SOLID = new Set([3, 4, 5, 6, 7, 9, 11, 12, 13]);
 const G = new Uint8Array(MW * MH);
+const X0 = -OX, X1 = MW - OX - 1, Y0 = -OY, Y1 = MH - OY - 1; // 지도 끝 칸 (세상 좌표)
+const inMap = (x, y) => x >= X0 && y >= Y0 && x <= X1 && y <= Y1, gI = (x, y) => (y + OY) * MW + x + OX;
 const HOUSES = [
   { x: 24, y: 27, w: 5, h: 3, roof: 'tile', name: '서당', kind: 'school' },
   { x: 35, y: 27, w: 7, h: 3, roof: 'tile', name: '관아', kind: 'office' },
@@ -408,15 +412,18 @@ const NPCS = [{ id: 'jumo', name: '주모', kind: 'jumo', x: 38.6 * TS, y: 45.5 
 const IRON_SPOTS = [[9, 56], [16, 49], [26, 50], [42, 49], [52, 56], [57, 61]]; // 이야기의 쇳조각 (대숲)
 const BUL_PILES = [[26.8, 56.8], [38.2, 56.8], [26.8, 63.2], [38.2, 63.2]]; // 쇠부리터 쇠더미: 불가사리가 삼켜 껍질을 되찾는다
 const START = { x: 32.5 * TS, y: 38.2 * TS };
-const HERB_SPOTS = [[54, 22, '연못가'], [60, 23, '연못가'], [53, 31, '연못가'], [60, 34, '연못가'], [55, 44, '연못가'], [61, 43, '연못가'], [26, 21, '들판'], [41, 22, '들판'], [45, 16, '들판']];
+// 명소: 넓힌 땅의 볼거리. 처음 가까이 가면 발견 보상 (k: cairn 돌무더기 고리, pond 작은 못, ruin 무너진 담)
+const SIGHTS = [{ n: '서낭당 고개', x: -6, y: 12, k: 'cairn' }, { n: '버들 못', x: 47, y: 3, k: 'pond' }, { n: '물안개 늪', x: 60, y: -9, k: 'pond' }, { n: '옛 성터', x: -2, y: 78, k: 'ruin' },
+  { n: '돌탑 무리', x: 16, y: 79, k: 'cairn' }, { n: '용소 아랫소', x: 71, y: 77, k: 'pond' }, { n: '설령 못', x: 112, y: 48, k: 'pond' }, { n: '범 발자국 바위', x: 122, y: 10, k: 'cairn' }];
+const HERB_SPOTS = [[30, -9, '들판'], [48, -8, '들판'], [55, -1, '연못가'], [61, 4, '연못가'], [54, 22, '연못가'], [62, 21, '연못가'], [53, 31, '연못가'], [60, 34, '연못가'], [55, 44, '연못가'], [61, 43, '연못가'], [26, 21, '들판'], [41, 22, '들판'], [45, 16, '들판']];
 const PROPS = [['lantern', 30.4, 26.6], ['lantern', 34.6, 26.6], ['lantern', 30.4, 37.4], ['lantern', 34.6, 37.4], ['lantern', 30.4, 45.6], ['lantern', 34.6, 45.6], ['lantern', 23.6, 37.6], ['lantern', 45.4, 37.6],
   ['pagoda', 28.5, 7.5], ['pagoda', 36.5, 7.5], ['lantern', 30, 12.3], ['lantern', 35, 12.3], ['lantern', 26.6, 5.8], ['lantern', 38.4, 5.8]];
 function zoneOfTile(tx, ty) {
-  if (tx >= 112) return '도깨비 굴'; // 맨 동쪽: 굴 입구로만 들어가는 파티 던전 (바깥과 이어진 길이 없다)
-  if (tx >= 86) return ty <= 19 ? '범바위' : '설령'; // 용소 계곡 동쪽 너머 눈 덮인 설령, 그 북쪽 끝 바위가 산군(흰 범)의 자리
+  if (tx >= 132) return '도깨비 굴'; // 맨 동쪽: 굴 입구로만 들어가는 파티 던전 (바깥과 이어진 길이 없다)
+  if (tx >= 86) return ty <= 19 && tx <= 111 ? '범바위' : '설령'; // 용소 계곡 동쪽 너머 눈 덮인 설령, 그 북쪽 끝 바위가 산군(흰 범)의 자리
   if (tx >= 64) return ty <= 26 ? '용소' : '용소 계곡'; // 연못가 동쪽: 용소 계곡, 그 북쪽 끝 소(沼)가 이무기의 자리
-  if (ty >= 47) return (tx >= 25 && tx <= 39 && ty >= 55) ? '쇠부리터' : '대숲';
-  if (ty <= 13 && tx >= 24 && tx <= 40) return '법당';
+  if (ty >= 47) return (tx >= 25 && tx <= 39 && ty >= 55 && ty <= 64) ? '쇠부리터' : '대숲';
+  if (ty <= 13 && ty >= 1 && tx >= 24 && tx <= 40) return '법당';
   if (tx >= 22 && tx <= 46 && ty >= 25) return '저잣거리';
   if (tx >= 51) return '연못가';
   if (tx <= 21) return '고갯길';
@@ -424,11 +431,11 @@ function zoneOfTile(tx, ty) {
 }
 const zoneAt = (x, y) => zoneOfTile(Math.floor(x / TS), Math.floor(y / TS));
 function buildMap() {
-  const set = (x, y, c) => { if (x >= 0 && y >= 0 && x < MW && y < MH) G[y * MW + x] = c; };
-  const get = (x, y) => G[y * MW + x];
+  const set = (x, y, c) => { if (inMap(x, y)) G[gI(x, y)] = c; };
+  const get = (x, y) => G[gI(x, y)];
   G.fill(TL.GRASS);
-  for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (x === 0 || y === 0 || x === MW - 1 || y === MH - 1) set(x, y, TL.TREE);
-  for (let y = 1; y <= 46; y++) {
+  for (let y = Y0; y <= Y1; y++) for (let x = X0; x <= X1; x++) if (x === X0 || y === Y0 || x === X1 || y === Y1) set(x, y, TL.TREE);
+  for (let y = Y0 + 1; y <= 46; y++) {
     if (!((y >= 17 && y <= 23) || (y >= 38 && y <= 41))) set(21, y, TL.TREE);
     if (!((y >= 24 && y <= 30) || (y >= 38 && y <= 41))) set(51, y, TL.TREE);
   }
@@ -438,45 +445,59 @@ function buildMap() {
   for (let x = 31; x <= 33; x++) set(x, 25, TL.PATH);
   for (let y = 39; y <= 40; y++) { set(22, y, TL.PATH); set(46, y, TL.PATH); }
   for (let y = 14; y <= 24; y++) for (let x = 31; x <= 33; x++) set(x, y, TL.PATH);
-  for (let y = 39; y <= 40; y++) { for (let x = 1; x <= 21; x++) set(x, y, TL.PATH); for (let x = 47; x <= 62; x++) set(x, y, TL.PATH); for (let x = 23; x <= 45; x++) set(x, y, TL.PATH); }
+  for (let y = 39; y <= 40; y++) { for (let x = X0 + 1; x <= 21; x++) set(x, y, TL.PATH); for (let x = 47; x <= 62; x++) set(x, y, TL.PATH); for (let x = 23; x <= 45; x++) set(x, y, TL.PATH); }
   for (let y = 26; y <= 45; y++) for (let x = 31; x <= 33; x++) set(x, y, TL.PATH);
   for (let x = 23; x <= 30; x++) set(x, 31, TL.PATH); for (let x = 34; x <= 45; x++) set(x, 35, TL.PATH); // 서당 앞 골목 · 객주·무당집 앞 골목
   for (let y = 18; y <= 36; y++) for (let x = 52; x <= 62; x++) if (((x - 57.5) / 4.6) ** 2 + ((y - 27) / 6.8) ** 2 < 1) set(x, y, TL.WATER);
   // 남쪽 대숲: 마을 남문 → 큰길 → 동서로 난 길 → 금줄 너머 쇠부리터
   for (let x = 31; x <= 33; x++) set(x, 46, TL.PATH);
-  for (let x = 1; x < MW - 1; x++) set(x, 47, x >= 31 && x <= 33 ? TL.PATH : x >= 22 && x <= 46 ? TL.GRASS : TL.TREE); // 마을 앞은 울타리가 벽
+  for (let x = X0 + 1; x < X1; x++) set(x, 47, x >= 31 && x <= 33 ? TL.PATH : x >= 22 && x <= 46 ? TL.GRASS : TL.TREE); // 마을 앞은 울타리가 벽
   for (let y = 47; y <= 53; y++) for (let x = 31; x <= 33; x++) set(x, y, TL.PATH);
   for (let y = 51; y <= 52; y++) for (let x = 4; x <= 59; x++) set(x, y, TL.PATH);
   for (let y = 53; y <= 59; y++) { set(11, y, TL.PATH); set(12, y, TL.PATH); set(47, y, TL.PATH); set(48, y, TL.PATH); }
-  for (let y = 54; y <= 64; y++) for (let x = 24; x <= 40; x++) set(x, y, (x === 24 || x === 40 || y === 54) ? TL.TREE : TL.DIRT);
+  for (let y = 54; y <= 65; y++) for (let x = 24; x <= 40; x++) set(x, y, (x === 24 || x === 40 || y === 54 || y === 65) ? TL.TREE : TL.DIRT);
+  // 넓힌 남쪽 대숲: 세로 길 둘을 더 내리고 맨 아래에 동서로 잇는 길
+  for (let y = 60; y <= 84; y++) { set(11, y, TL.PATH); set(12, y, TL.PATH); set(47, y, TL.PATH); set(48, y, TL.PATH); }
+  for (let y = 83; y <= 84; y++) for (let x = -8; x <= 59; x++) set(x, y, TL.PATH);
+  for (let y = 66; y <= 84; y++) { set(31, y, TL.PATH); set(32, y, TL.PATH); }
+  for (let x = 13; x <= 46; x++) { set(x, 67, TL.PATH); set(x, 68, TL.PATH); }
   for (let x = 31; x <= 33; x++) set(x, 54, TL.ROPE);
   // 동쪽 용소 계곡: 연못가 동쪽 길(39~40줄)로만 들어간다. 북쪽 끝은 바위 턱 위의 소(沼)와 금줄
-  for (let y = 1; y < MH - 1; y++) if (y < 39 || y > 40) set(63, y, TL.TREE);
+  for (let y = Y0 + 1; y < Y1; y++) if (y < 39 || y > 40) set(63, y, TL.TREE);
   for (let y = 39; y <= 40; y++) for (let x = 62; x <= 72; x++) set(x, y, TL.PATH);
   for (let y = 28; y <= 40; y++) for (let x = 71; x <= 72; x++) set(x, y, TL.PATH);
   for (let y = 2; y <= 26; y++) for (let x = 65; x <= 84; x++) set(x, y, TL.STONE);
   for (let x = 64; x <= 84; x++) set(x, 27, x === 71 || x === 72 ? TL.ROPE2 : TL.ROCK);
   for (let y = 2; y <= 26; y++) for (let x = 65; x <= 84; x++) if (((x - 76.5) / 6.2) ** 2 + ((y - 9.5) / 5) ** 2 < 1) set(x, y, TL.WATER);
-  for (let y = 28; y < MH - 1; y++) { const c = 77 + Math.round(Math.sin(y * 0.35) * 1.6); for (let x = c; x <= c + 1; x++) if (y < 39 || y > 40) set(x, y, TL.WATER); } // 바위 턱 밑에서 솟아 흘러내리는 계곡물 (39~40줄은 징검다리)
+  for (let y = 28; y < Y1; y++) { const c = 77 + Math.round(Math.sin(y * 0.35) * 1.6); for (let x = c; x <= c + 1; x++) if ((y < 39 || y > 40) && (y < 79 || y > 80)) set(x, y, TL.WATER); } // 바위 턱 밑에서 솟아 흘러내리는 계곡물 (39~40줄은 징검다리)
   for (let y = 39; y <= 40; y++) for (let x = 73; x <= 84; x++) set(x, y, TL.PATH);
-  for (let y = 41; y <= 52; y++) for (let x = 66; x <= 67; x++) set(x, y, TL.PATH); for (let x = 66; x <= 72; x++) { set(x, 41, TL.PATH); set(x, 42, TL.PATH); }
+  for (let y = 41; y <= 80; y++) for (let x = 66; x <= 67; x++) set(x, y, TL.PATH); for (let y = 79; y <= 80; y++) for (let x = 68; x <= 84; x++) set(x, y, TL.PATH); for (let x = 66; x <= 72; x++) { set(x, 41, TL.PATH); set(x, 42, TL.PATH); }
   // 더 동쪽 설령: 계곡 길(39~40줄)이 나무 울타리를 뚫고 이어진다. 북쪽 끝은 바위 줄과 금줄 너머 범바위
-  for (let y = 1; y < MH - 1; y++) if (y < 39 || y > 40) set(85, y, TL.TREE);
+  for (let y = Y0 + 1; y < Y1; y++) if (y < 39 || y > 40) set(85, y, TL.TREE);
   for (let y = 39; y <= 40; y++) for (let x = 85; x <= 106; x++) set(x, y, TL.PATH);
   for (let y = 21; y <= 40; y++) for (let x = 97; x <= 98; x++) set(x, y, TL.PATH);
   for (let x = 86; x <= 110; x++) set(x, 20, x === 97 || x === 98 ? TL.ROPE3 : TL.ROCK);
-  for (let y = 41; y <= 57; y++) for (let x = 91; x <= 92; x++) set(x, y, TL.PATH); for (let y = 56; y <= 57; y++) for (let x = 93; x <= 106; x++) set(x, y, TL.PATH);
+  for (let y = Y0 + 1; y <= 20; y++) set(111, y, TL.ROCK); // 범바위 동쪽 바위 벽 (설령 북동쪽에서 돌아 들어가지 못하게)
+  for (let y = Y0 + 1; y <= 1; y++) for (let x = 63; x <= 131; x++) set(x, y, TL.TREE); // 용소·범바위 위 북쪽 끝은 숲
+  for (let y = 41; y <= 80; y++) for (let x = 91; x <= 92; x++) set(x, y, TL.PATH); for (let y = 79; y <= 80; y++) for (let x = 93; x <= 128; x++) set(x, y, TL.PATH); for (let y = 24; y <= 78; y++) for (let x = 120; x <= 121; x++) set(x, y, TL.PATH); for (let y = 39; y <= 40; y++) for (let x = 107; x <= 119; x++) set(x, y, TL.PATH); for (let y = 56; y <= 57; y++) for (let x = 93; x <= 106; x++) set(x, y, TL.PATH);
   for (const [x, y] of [[87, 3], [109, 3], [87, 17], [109, 17], [92, 2], [104, 2]]) set(x, y, TL.ROCK); // 범바위 가장자리 바위
   // 도깨비 굴: 바위로 둘러싼 방 셋을 좁은 굴길이 잇는다. 방 사이엔 금줄(DOOR). 저잣거리 동문 밖 입구 바위
-  for (let y = 0; y < MH; y++) for (let x = 112; x < MW; x++) set(x, y, TL.ROCK);
-  for (const R of [{ y0: 47, y1: 62 }, { y0: 27, y1: 42 }, { y0: 5, y1: 22 }]) for (let y = R.y0; y <= R.y1; y++) for (let x = 117; x <= 134; x++) {
-    const cx = (x - 125.5) / 9.6, cy = (y - (R.y0 + R.y1) / 2) / ((R.y1 - R.y0) / 2 + 0.9); if (cx * cx + cy * cy < 1.05) set(x, y, TL.DIRT); }
-  for (const gy of [43, 44, 45, 46, 23, 24, 25, 26]) for (let x = 125; x <= 126; x++) set(x, gy, gy === 44 || gy === 24 ? TL.DOOR : TL.DIRT);
+  for (let y = Y0; y <= Y1; y++) for (let x = 132; x <= X1; x++) set(x, y, TL.ROCK);
+  for (const R of [{ y0: 47, y1: 62 }, { y0: 27, y1: 42 }, { y0: 5, y1: 22 }]) for (let y = R.y0; y <= R.y1; y++) for (let x = 137; x <= 154; x++) {
+    const cx = (x - 145.5) / 9.6, cy = (y - (R.y0 + R.y1) / 2) / ((R.y1 - R.y0) / 2 + 0.9); if (cx * cx + cy * cy < 1.05) set(x, y, TL.DIRT); }
+  for (const gy of [43, 44, 45, 46, 23, 24, 25, 26]) for (let x = 145; x <= 146; x++) set(x, gy, gy === 44 || gy === 24 ? TL.DOOR : TL.DIRT);
   for (let x = 47; x <= 50; x++) set(x, 36, TL.ROCK);
   for (const h of HOUSES) for (let y = h.y; y < h.y + h.h; y++) for (let x = h.x; x < h.x + h.w; x++) set(x, y, TL.HOUSE);
   set(BOARD[0], BOARD[1], TL.BOARD); set(WELL[0], WELL[1], TL.WELL); for (const [x, y] of TENTS) set(x, y, TL.TENT);
-  const clear = [...PACKS.map(p => [p[4], p[5]]), ...HERB_SPOTS, ...IRON_SPOTS, [48, 37], [49, 37]];
-  for (let y = 1; y < MH - 1; y++) for (let x = 1; x < MW - 1; x++) {
+  for (const S of SIGHTS) for (let y = S.y - 4; y <= S.y + 4; y++) for (let x = S.x - 4; x <= S.x + 4; x++) {
+    const dx = x - S.x, dy = y - S.y, d = Math.hypot(dx, dy * 1.2);
+    if (S.k === 'cairn') { if (d >= 2.2 && d < 3.0 && !(dy > 0 && Math.abs(dx) <= 1)) set(x, y, TL.ROCK); else if (d < 1.6) set(x, y, TL.STONE); }
+    else if (S.k === 'pond') { if ((dx / 2.6) ** 2 + (dy / 1.8) ** 2 < 1) set(x, y, TL.WATER); }
+    else if (S.k === 'ruin') { if (Math.abs(dx) <= 3 && Math.abs(dy) <= 2) set(x, y, (Math.abs(dx) === 3 || Math.abs(dy) === 2) && hash(x, y + 9) < 0.7 && !(dy === 2 && Math.abs(dx) <= 1) ? TL.WALL : TL.STONE); }
+  }
+  const clear = [...PACKS.map(p => [p[4], p[5]]), ...HERB_SPOTS, ...IRON_SPOTS, ...SIGHTS.map(S => [S.x, S.y]), [48, 37], [49, 37]];
+  for (const S of SIGHTS) for (let k = 0; k < 4; k++) clear.push([S.x + (k % 2 ? 3 : -3), S.y + (k < 2 ? 3 : -3)]);
+  for (let y = Y0 + 1; y < Y1; y++) for (let x = X0 + 1; x < X1; x++) {
     if (get(x, y) !== TL.GRASS) continue;
     if (clear.some(([a, b]) => Math.abs(a - x) <= 2 && Math.abs(b - y) <= 2)) continue;
     if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => get(x + dx, y + dy) === TL.PATH)) continue;
@@ -487,7 +508,7 @@ function buildMap() {
     else if (z === '용소 계곡') { if (h < 0.08) set(x, y, TL.ROCK); else if (h < 0.15) set(x, y, TL.TREE); }
     else if (z === '용소' || z === '범바위') { /* 바위 턱은 비워 둔다: 싸움터 */ }
     else if (z === '설령') { if (h < 0.06) set(x, y, TL.ROCK); else if (h < 0.17) set(x, y, TL.TREE); }
-    else if (y <= 13) { if (h < 0.14) set(x, y, TL.TREE); }
+    else if (y <= 13 && y >= 1) { if (h < 0.14) set(x, y, TL.TREE); }
     else if (h < 0.055) set(x, y, TL.TREE);
   }
 }
@@ -521,8 +542,8 @@ const PALS = {
 };
 const GT = { GRASS: 0, PATH: 1, DIRT: 2, WATER: 3, STONE: 4 };
 function groundOf(tx, ty) {
-  if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) return GT.GRASS;
-  const c = G[ty * MW + tx];
+  if (!inMap(tx, ty)) return GT.GRASS;
+  const c = G[gI(tx, ty)];
   if (c === TL.WATER) return GT.WATER;
   if (c === TL.PATH || c === TL.ROPE2 || c === TL.ROPE3) return GT.PATH;
   if (c === TL.STONE || c === TL.GATE || c === TL.WALL || (c === TL.HOUSE && ty <= 13)) return GT.STONE;
@@ -537,7 +558,7 @@ function grassPal(tx, ty) {
   if (z === '범바위') return PALS.crag;
   if (z === '설령') return PALS.snow;
   if (z === '대숲' || z === '쇠부리터') return PALS.bamboo;
-  if (ty <= 14) return PALS.temple;
+  if (ty <= 14 && ty >= 1) return PALS.temple;
   return PALS.field;
 }
 // 나무·집·문은 지도에 굽지 않고 따로 세워 사람과 앞뒤가 맞게 그린다
@@ -547,10 +568,10 @@ function renderMap() {
   const Wp = MW * LP, Hp = MH * LP, N = Wp * Hp;
   const gt = new Uint8Array(N);
   for (let y = 0; y < Hp; y++) for (let x = 0; x < Wp; x++) {
-    let g0 = groundOf(x >> 4, y >> 4);
+    let g0 = groundOf((x >> 4) - OX, (y >> 4) - OY);
     if (g0 !== GT.STONE) {
       const wx = x + (vnoise(x * 0.11, y * 0.11) - 0.5) * 10, wy = y + (vnoise(x * 0.11 + 40, y * 0.11 + 70) - 0.5) * 10;
-      const g1 = groundOf(Math.floor(wx / LP), Math.floor(wy / LP));
+      const g1 = groundOf(Math.floor(wx / LP) - OX, Math.floor(wy / LP) - OY);
       if (g1 !== GT.STONE) g0 = g1;
     }
     gt[y * Wp + x] = g0;
@@ -576,13 +597,13 @@ function renderMap() {
   for (let ty = 0; ty < MH; ty++) for (let tx = 0; tx < MW; tx++) {
     const code = G[ty * MW + tx];
     if (code === TL.TREE) {
-      const z = zoneOfTile(tx, ty), hv = hash(tx * 3 + 1, ty * 5 + 2);
-      const kind = z === '설령' || z === '범바위' ? 'snow' : z === '대숲' || z === '쇠부리터' ? 'bamboo' : z === '고갯길' ? (hv < 0.55 ? 'autumn' : 'pine') : z === '연못가' ? (hv < 0.6 ? 'round' : 'pine') : ty <= 15 && hv < 0.35 ? 'blossom' : hv < 0.4 ? 'round' : 'pine';
+      const z = zoneOfTile(tx - OX, ty - OY), hv = hash(tx * 3 + 1, ty * 5 + 2);
+      const kind = z === '설령' || z === '범바위' ? 'snow' : z === '대숲' || z === '쇠부리터' ? 'bamboo' : z === '고갯길' ? (hv < 0.55 ? 'autumn' : 'pine') : z === '연못가' ? (hv < 0.6 ? 'round' : 'pine') : ty - OY <= 15 && ty - OY >= 1 && hv < 0.35 ? 'blossom' : hv < 0.4 ? 'round' : 'pine';
       const jx = (hash(tx, ty + 91) - 0.5) * 7, jy = (hash(tx + 13, ty) - 0.5) * 4;
       const lx = tx * LP + 8 + jx, ly = ty * LP + 13 + jy;
-      OBJ.push({ k: 'tree', kind, v: Math.floor(hash(tx + 7, ty + 3) * 3), lx, ly, x: lx * PX, y: ly * PX, ph: hash(tx, ty) * 6.28 });
+      OBJ.push({ k: 'tree', kind, v: Math.floor(hash(tx + 7, ty + 3) * 3), lx: lx - OX * LP, ly: ly - OY * LP, x: (lx - OX * LP) * PX, y: (ly - OY * LP) * PX, ph: hash(tx, ty) * 6.28 });
       ell(lx + 5, ly + 1, 13, 5, 0.9);
-    } else if (code === TL.ROCK && tx < 112) ell(tx * LP + 11, ty * LP + 14, 9, 3.5, 0.8);
+    } else if (code === TL.ROCK && tx - OX < 132) ell(tx * LP + 11, ty * LP + 14, 9, 3.5, 0.8);
     else if (code === TL.WALL) {
       const horiz = [TL.WALL, TL.GATE].includes(G[ty * MW + tx - 1]) || [TL.WALL, TL.GATE].includes(G[ty * MW + tx + 1]);
       if (horiz) rct(tx * LP, ty * LP + 16, 16, 5, 0.85); else rct(tx * LP + 12, ty * LP, 6, 16, 0.85);
@@ -592,15 +613,15 @@ function renderMap() {
   HOUSES.forEach((h, i) => {
     const X = h.x * LP, Yb = (h.y + h.h) * LP;
     OBJ.push({ k: 'house', h, i, lx: X + h.w * LP / 2, ly: Yb, x: (X + h.w * LP / 2) * PX, y: Yb * PX - 2, spr: makeHouse(h) });
-    rct(X + 3, Yb, h.w * LP + 6, 5, 0.85); rct(X + h.w * LP, h.y * LP + 6, 8, h.h * LP - 2, 0.85);
+    rct(X + OX * LP + 3, Yb + OY * LP, h.w * LP + 6, 5, 0.85); rct(X + OX * LP + h.w * LP, (h.y + OY) * LP + 6, 8, h.h * LP - 2, 0.85);
   });
   OBJ.push({ k: 'gate', x: 32.5 * TS, y: 14 * TS - 2, spr: makeGate() });
   OBJ.push({ k: 'rope', x: 32.5 * TS, y: 55 * TS - 8 });
   OBJ.push({ k: 'rope', r2: true, x: 72 * TS, y: 28 * TS - 8 });
   OBJ.push({ k: 'rope', r3: true, x: 98 * TS, y: 21 * TS - 8 });
-  DUN_GATES.forEach((gy, i) => OBJ.push({ k: 'rope', dun: i, x: 126 * TS, y: (gy + 1) * TS - 8 }));
+  DUN_GATES.forEach((gy, i) => OBJ.push({ k: 'rope', dun: i, x: 146 * TS, y: (gy + 1) * TS - 8 }));
   OBJ.push({ k: 'cave', x: DUN_DOOR.x, y: 37 * TS - 6 });
-  rct(31 * LP - 6, 14 * LP, 3 * LP + 14, 4, 0.8);
+  rct((31 + OX) * LP - 6, (14 + OY) * LP, 3 * LP + 14, 4, 0.8);
   // 색칠
   const img = new ImageData(Wp, Hp), D = img.data;
   WSPARK = [];
@@ -613,11 +634,11 @@ function renderMap() {
     const edge = soft(1, 0) || soft(-1, 0) || soft(0, 1) || soft(0, -1);
     let pal, idx, col = null;
     if (g0 === GT.GRASS) {
-      pal = grassPal(Math.floor((x + (vnoise(x * 0.06, y * 0.06 + 50) - 0.5) * 48 + (dd - 0.5) * 10) / LP), ty); idx = n * 7.4 - 1.4 + (dd - 0.5) * 1.1;
+      pal = grassPal(Math.floor((x + (vnoise(x * 0.06, y * 0.06 + 50) - 0.5) * 48 + (dd - 0.5) * 10) / LP) - OX, ty - OY); idx = n * 7.4 - 1.4 + (dd - 0.5) * 1.1;
       if (edge) idx -= 1.3;
       if (hash(x, y * 7) < 0.035) idx += 1.6;
     } else if (g0 === GT.PATH || g0 === GT.DIRT) {
-      pal = g0 === GT.PATH ? PALS.path : zoneOfTile(tx, ty) === '쇠부리터' ? PALS.forge : zoneOfTile(tx, ty) === '도깨비 굴' ? PALS.cave : PALS.dirt; idx = n * 5.6 + 0.4 + (dd - 0.5) * 1.0;
+      pal = g0 === GT.PATH ? PALS.path : zoneOfTile(tx - OX, ty - OY) === '쇠부리터' ? PALS.forge : zoneOfTile(tx - OX, ty - OY) === '도깨비 굴' ? PALS.cave : PALS.dirt; idx = n * 5.6 + 0.4 + (dd - 0.5) * 1.0;
       if (edge) idx -= 1.8; else if (soft(2, 0) || soft(-2, 0) || soft(0, 2) || soft(0, -2)) idx -= 0.6;
       if (hash(x * 5, y) < 0.03) { idx += 2; } else if (hash(x * 5, y - 1) < 0.03) idx -= 1.5;
     } else if (g0 === GT.STONE) {
@@ -633,7 +654,7 @@ function renderMap() {
       idx = 7.2 - Math.min(d, 16) / 16 * 6.6 + (small - 0.5) * 1.3 + (dd - 0.5) * 0.9;
       if (d <= 1) col = vnoise(x / 3, y / 3) > 0.38 ? [214, 234, 238] : PALS.water[7];
       else if (d === 2) idx = 7;
-      if (d > 3 && hash(x, y + 300) < 0.0045) WSPARK.push([x * PX + 1, y * PX + 1, hash(x + 1, y)]);
+      if (d > 3 && hash(x, y + 300) < 0.0045) WSPARK.push([(x - OX * LP) * PX + 1, (y - OY * LP) * PX + 1, hash(x + 1, y)]);
     }
     if (!col) col = pal[Math.max(0, Math.min(pal.length - 1, Math.floor(idx)))];
     let r = col[0], g = col[1], b = col[2];
@@ -648,14 +669,14 @@ function renderMap() {
   // 풀포기, 꽃, 자갈, 연잎, 갈대
   for (let ty = 0; ty < MH; ty++) for (let tx = 0; tx < MW; tx++) {
     const code = G[ty * MW + tx], X = tx * LP, Yy = ty * LP;
-    if (groundOf(tx, ty) === GT.GRASS && code !== TL.TREE && code !== TL.ROCK) {
-      const pal = grassPal(tx, ty);
+    if (groundOf(tx - OX, ty - OY) === GT.GRASS && code !== TL.TREE && code !== TL.ROCK) {
+      const pal = grassPal(tx - OX, ty - OY);
       for (let k = 0; k < 5; k++) {
         const x = X + Math.floor(hash(tx * 9 + k, ty) * 15), y = Yy + 2 + Math.floor(hash(tx, ty * 9 + k) * 13);
         if (gt[y * Wp + x] !== GT.GRASS) continue;
         f(hx(pal[1]), x, y, 1, 1); f(hx(pal[4]), x - 1, y - 1, 1, 1); f(hx(pal[5]), x + 1, y - 1, 1, 1); f(hx(pal[6]), x, y - 2, 1, 1);
       }
-      const zf = zoneOfTile(tx, ty);
+      const zf = zoneOfTile(tx - OX, ty - OY);
       if (zf !== '고갯길' && zf !== '대숲' && zf !== '쇠부리터' && zf !== '설령' && zf !== '범바위' && hash(tx + 77, ty) < 0.16) {
         const cols = zf === '연못가' ? ['#f4f4ff', '#a8c8ff', '#d8b0ff'] : ['#fff2a0', '#ffb0c8', '#ffffff', '#f6d060'];
         const fc = cols[Math.floor(hash(tx, ty + 5) * cols.length)];
@@ -731,8 +752,8 @@ function renderMap() {
       for (let k = 0; k < 18; k += 3) { f((k / 3) % 2 ? '#f0e6c8' : (tx % 2 ? '#c8402f' : '#3d62a8'), X - 1 + k, Yy - 7, 3, 7); }
       f('rgba(255,255,255,0.25)', X - 1, Yy - 7, 18, 1);
       for (let k = 0; k < 18; k += 3) f((k / 3) % 2 ? '#d8ccaa' : (tx % 2 ? '#8a2a20' : '#263f78'), X - 1 + k, Yy, 3, 2);
-    } else if (code === TL.ROCK && tx >= 112) { // 도깨비 굴 벽: 까만 바위 덩어리, 바닥과 맞닿은 아래쪽만 바위 낯이 보인다
-      const below = ty + 1 < MH && G[(ty + 1) * MW + tx] !== TL.ROCK, side = [-1, 1].some(d => G[ty * MW + tx + d] !== undefined && G[ty * MW + tx + d] !== TL.ROCK && tx + d >= 112);
+    } else if (code === TL.ROCK && tx - OX >= 132) { // 도깨비 굴 벽: 까만 바위 덩어리, 바닥과 맞닿은 아래쪽만 바위 낯이 보인다
+      const below = ty + 1 < MH && G[(ty + 1) * MW + tx] !== TL.ROCK, side = [-1, 1].some(d => G[ty * MW + tx + d] !== undefined && G[ty * MW + tx + d] !== TL.ROCK && tx + d - OX >= 132);
       f('#0c0a10', X, Yy, 16, 16);
       if (below) { f('#2a2430', X, Yy + 6, 16, 10); f('#3c3444', X, Yy + 6, 16, 2); for (let k = 0; k < 16; k += 4) f('#1c1822', X + k + (ty % 2) * 2, Yy + 9 + (k % 8 ? 3 : 0), 1, 4); f('#14101a', X, Yy + 15, 16, 1); }
       else if (side) { f('#1c1822', X, Yy, 16, 16); f('#0c0a10', X + 2, Yy, 12, 16); }
@@ -1213,7 +1234,7 @@ function reset() {
     p: { x: START.x, y: START.y, face: 1, hp: 0, lv: 1, xp: 0, gold: 0, seals: tune.seal_start, potions: 2, gear: { weapon: null, armor: null, charm: null }, bag: [],
       cd: { slash: 0, fire: 0, wave: 0, roll: 0, seal: 0, skill: 0, art: 0 }, job: { line: null, tier: 0, trial: null }, tal: {}, talX: 0, unite: 0, roll: 0, rx: 0, ry: 0, act: 0, walk: 0, hurt: 0, glow: 0, dead: 0 },
     party: [], box: [], dex: {}, seen: {}, q: 0, qState: 'none', qProg: 0, unlocked: false, won: false, won2: false, bulOpen: false, won3: false, imuOpen: false, won4: false, sanOpen: false, st: 0, stProg: 0, err: {}, allyBuff: 0,
-    ev: null, evT: tune.event_gap * 0.5, talk: null, irons: IRON_SPOTS.map(([x, y]) => ({ x: (x + 0.5) * TS, y: (y + 0.6) * TS, got: false })),
+    ev: null, evT: tune.event_gap * 0.5, talk: null, sights: SIGHTS.map(() => false), irons: IRON_SPOTS.map(([x, y]) => ({ x: (x + 0.5) * TS, y: (y + 0.6) * TS, got: false })),
     allies: [], enemies: [], packs: [], bots: [], raid: null, shots: [], loot: [], herbs: [], fx: [], pops: [], tele: [],
     chat: [], chatT: 2, toasts: [], zone: '저잣거리', zoneT: 2, menu: { tab: 0, i: 0 }, cam: { x: 0, y: 0 },
     stats: { seals: 0, kills: 0, deaths: 0, time: 0 },
@@ -1264,7 +1285,7 @@ function pickBotGoal(b) {
 }
 
 // ---- 움직임과 충돌 -------------------------------------------------------------------------
-function tileAt(x, y) { const tx = Math.floor(x / TS), ty = Math.floor(y / TS); return (tx < 0 || ty < 0 || tx >= MW || ty >= MH) ? TL.TREE : G[ty * MW + tx]; }
+function tileAt(x, y) { const tx = Math.floor(x / TS), ty = Math.floor(y / TS); return !inMap(tx, ty) ? TL.TREE : G[gI(tx, ty)]; }
 function solidAt(x, y, who) {
   const c = tileAt(x, y);
   if (c === TL.GATE) return !state.unlocked || who === 'enemy';
@@ -1403,7 +1424,8 @@ function syncAllies() { // party 목록대로 들판의 동료를 맞춘다
 const DEX_REWARDS = [[3, '봉인부 5개', p => { p.seals += 5; }], [5, '푸른 기운의 노리개', p => { const it = makeGear(p.lv + 1, 2); it.slot === 'charm' || Object.assign(it, makeCharm(p.lv + 1, 2)); p.bag.push(it); }],
   [7, '보랏빛 전설의 노리개 · 칭호 「요괴 박사」', p => { p.bag.push(makeCharm(p.lv + 2, 3)); state.title = '요괴 박사'; }],
   [9, '푸른 기운의 동료 장신구 · 엽전 300', p => { p.bag.push(makeAllyGear(p.lv, 2)); p.gold += 300; }],
-  [11, '도감 완성! 보랏빛 동료 장신구 둘 · 봉인부 10 · 칭호 「설령의 사냥꾼」', p => { p.bag.push(makeAllyGear(p.lv, 3), makeAllyGear(p.lv, 3)); p.seals += 10; state.title = '설령의 사냥꾼'; }]];
+  [11, '보랏빛 동료 장신구 둘 · 봉인부 10 · 칭호 「설령의 사냥꾼」', p => { p.bag.push(makeAllyGear(p.lv, 3), makeAllyGear(p.lv, 3)); p.seals += 10; state.title = '설령의 사냥꾼'; }],
+  [13, '도감 완성! 보랏빛 전설의 노리개 · 엽전 800 · 칭호 「팔도 요괴 박사」', p => { p.bag.push(makeCharm(p.lv + 2, 3)); p.gold += 800; state.title = '팔도 요괴 박사'; }]];
 // 동료 장신구: 동료의 체력·공격을 몇 할 올린다. '오색 매듭'은 둘 다, 대신 덜 올린다
 function makeAllyGear(lv, minR = 0) {
   let r = 0; const w = GEAR.rarity_weight.map((x, i) => x * (i ? tune.rare_luck : 1)); let roll = rng() * w.reduce((a, b) => a + b, 0);
@@ -1871,14 +1893,14 @@ function drawTalk() {
 }
 
 // ---- 길 위의 사건: 마을·법당·쇠부리터 밖에서 걷다 보면 궤짝, 보부상, 길 잃은 아이, 매복이 나타난다 ----
-const ZONE_KINDS = { '들판': ['wisp', 'toad', 'club'], '연못가': ['water', 'toad'], '고갯길': ['jang', 'club', 'wisp'], '대숲': ['jangsan', 'eoduk'], '용소 계곡': ['yeongno', 'dueok'], '설령': ['changgwi', 'sammokgu'] };
+const ZONE_KINDS = { '들판': ['wisp', 'toad', 'club'], '연못가': ['water', 'toad'], '고갯길': ['jang', 'club', 'wisp'], '대숲': ['jangsan', 'eoduk', 'dokgak'], '용소 계곡': ['yeongno', 'dueok', 'gangcheol'], '설령': ['changgwi', 'sammokgu'] };
 const ZONE_LV = { '들판': 2, '연못가': 3, '고갯길': 4, '대숲': 7, '용소 계곡': 10, '설령': 13 };
 const EV_NAME = { chest: '낡은 궤짝', peddler: '[보부상] 떠돌이 장꾼', child: '길 잃은 아이' };
 function freeSpot(x, y, tries, zoneOk) {
   for (let i = 0; i < tries; i++) {
     const a = i < tries / 2 ? Math.atan2(y - state.p.y, x - state.p.x) + (rng() - 0.5) * 1.2 : rng() * TAU, r = i < tries / 2 ? Math.hypot(x - state.p.x, y - state.p.y) : 240 + rng() * 200;
     const px = state.p.x + Math.cos(a) * r, py = state.p.y + Math.sin(a) * r * 0.8;
-    if (px < TS * 2 || py < TS * 2 || px > (MW - 2) * TS || py > (MH - 2) * TS) continue;
+    if (px < (X0 + 2) * TS || py < (Y0 + 2) * TS || px > (X1 - 1) * TS || py > (Y1 - 1) * TS) continue;
     if (!blocked(px, py, 22, 'enemy') && zoneOk(zoneAt(px, py))) return [px, py];
   }
   return null;
@@ -2616,7 +2638,7 @@ function startDungeon() {
   if (p.lv < tune.dun_min_lv) { toast(`도깨비 굴은 레벨 ${tune.dun_min_lv}부터 들어갈 수 있어요`, UI.dim, 2.5); return; }
   const I = weekInfo(weekState().w), [tank, heal] = raidBots(p);
   state.dun = { set: I.set, lv: Math.max(p.lv, tune.dun_min_lv) + tune.dun_lv_add, room: 0, wave: 0, t: 0, gap: 1.5, bots: [tank, heal], done: false, leave: 0 };
-  p.x = 125.5 * TS; p.y = 60.5 * TS; tank.x = p.x + 60; tank.y = p.y - 40; heal.x = p.x - 60; heal.y = p.y + 10;
+  p.x = 145.5 * TS; p.y = 60.5 * TS; tank.x = p.x + 60; tank.y = p.y - 40; heal.x = p.x - 60; heal.y = p.y + 10;
   state.allies.forEach((a, i) => { a.x = p.x - 50 + i * 50; a.y = p.y + 50; });
   sfx.warn(); toast(`도깨비 굴 · 이번 주: ${I.set.title}`, '#9cf0d0', 3.5);
   addChat(tank.name, '굴 파티 왔습니다! 앞은 제가 맡을게요', UI.text); addChat(heal.name, '힐은 걱정 마세요~', UI.text);
@@ -2631,7 +2653,7 @@ function endDungeon(won, keepPos) {
 function dunSpawn(D) {
   const R = DUN_ROOMS[D.room], last = D.room === 2 && D.wave === tune.dun_waves, n = tune.dun_wave_n + D.room;
   const ks = D.set.kinds, p = state.p;
-  const spot = () => { for (let i = 0; i < 40; i++) { const x = (117.5 + rng() * 17) * TS, y = (R.y0 + 1 + rng() * (R.y1 - R.y0 - 2)) * TS; if (!blocked(x, y, 24, 'enemy') && Math.hypot(x - p.x, y - p.y) > 260) return [x, y]; } return [125.5 * TS, (R.y0 + 3) * TS]; };
+  const spot = () => { for (let i = 0; i < 40; i++) { const x = (137.5 + rng() * 17) * TS, y = (R.y0 + 1 + rng() * (R.y1 - R.y0 - 2)) * TS; if (!blocked(x, y, 24, 'enemy') && Math.hypot(x - p.x, y - p.y) > 260) return [x, y]; } return [145.5 * TS, (R.y0 + 3) * TS]; };
   const add = (kind, leader) => { const [x, y] = spot(); const e = makeEnemy(kind, D.lv + (leader ? 2 : 0), x, y, leader); e.dun = true; e.pack = -1; e.zone = '도깨비 굴'; e.aggro = true; e.target = p;
     if (leader) { e.hp = e.hpMax = e.ghost = Math.round(e.hpMax * tune.dun_boss_hp); }
     state.enemies.push(e); burst(x, y - 30, '#9cf0d0', 12, 180); };
@@ -2695,7 +2717,7 @@ function save() {
   const p = state.p;
   const data = { lv: p.lv, xp: p.xp, gold: p.gold, shards: p.shards || 0, seals: p.seals, potions: p.potions, gear: p.gear, bag: p.bag, party: state.party, box: state.box, dex: state.dex, seen: state.seen,
     q: state.q, qState: state.qState, qProg: state.qProg, unlocked: state.unlocked, won: state.won, stats: state.stats,
-    won2: state.won2, bulOpen: state.bulOpen, won3: state.won3, imuOpen: state.imuOpen, won4: state.won4, sanOpen: state.sanOpen, st: state.st, stProg: state.stProg, irons: state.irons.map(i => i.got), bountyN: state.bountyN || 0, week: state.week || null, dexR: state.dexR || [], title: state.title || null, scrolls: p.scrolls || {}, food: p.food || null, job: p.job, tal: p.tal || {}, talX: p.talX || 0, unite: p.unite || 0, err: state.err || {} };
+    won2: state.won2, bulOpen: state.bulOpen, won3: state.won3, imuOpen: state.imuOpen, won4: state.won4, sanOpen: state.sanOpen, st: state.st, stProg: state.stProg, irons: state.irons.map(i => i.got), bountyN: state.bountyN || 0, week: state.week || null, dexR: state.dexR || [], title: state.title || null, scrolls: p.scrolls || {}, food: p.food || null, job: p.job, tal: p.tal || {}, talX: p.talX || 0, unite: p.unite || 0, err: state.err || {}, sights: state.sights };
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch (e) { /* 저장을 못 하는 브라우저면 그냥 넘어간다 */ }
 }
 function hasSave() { try { return !!localStorage.getItem(SAVE_KEY); } catch (e) { return false; } }
@@ -2706,7 +2728,7 @@ function load() {
   state.party = d.party || []; state.box = d.box || []; state.dex = d.dex || {}; state.seen = d.seen || {};
   state.q = d.q || 0; state.qState = d.qState || 'none'; state.qProg = d.qProg || 0; state.unlocked = !!d.unlocked; state.won = !!d.won; state.stats = d.stats || state.stats;
   state.won2 = !!d.won2; state.bulOpen = !!d.bulOpen; state.won3 = !!d.won3; state.imuOpen = !!d.imuOpen; state.won4 = !!d.won4; state.sanOpen = !!d.sanOpen; state.week = d.week || null; state.st = d.st || 0; state.stProg = d.stProg || 0; (d.irons || []).forEach((g, i) => { if (state.irons[i]) state.irons[i].got = g; });
-  state.bountyN = d.bountyN || 0; state.dexR = d.dexR || []; state.title = d.title || null; dexReward();
+  (d.sights || []).forEach((f, i) => { if (i < state.sights.length) state.sights[i] = !!f; }); state.bountyN = d.bountyN || 0; state.dexR = d.dexR || []; state.title = d.title || null; dexReward();
   questAuto(); // 예전 저장: 구미호를 이미 이겼으면 레이드 퀘스트를 끝낸다
   uid = 1 + Math.max(0, ...state.party.map(m => m.id), ...state.box.map(m => m.id));
   [...state.party, ...state.box].forEach(m => { if (!m.evo && EVO[m.kind] && m.lv >= tune.evolve_lv) m.evo = true; }); // 예전 저장: 이미 높은 레벨이면 진화한 채로
@@ -2759,6 +2781,12 @@ function worldUpdate(dt) {
     i.got = true; state.stProg++; sfx.loot(); burst(i.x, i.y - 10, '#d8e0f0', 12, 140); pop(i.x, i.y - 60, `쇳조각 ${state.stProg}/${storyGoal().n}`, '#d8e0f0', 20);
     if (state.stProg >= storyGoal().n) { sfx.quest(); toast('쇳조각을 다 모았다 · 대장장이에게 가져가세요', '#d8c0ff', 3.5); } save();
   }
+  SIGHTS.forEach((S, i) => { // 명소 발견
+    if (state.sights[i] || Math.hypot(p.x - (S.x + 0.5) * TS, p.y - (S.y + 0.5) * TS) > 3.4 * TS) return;
+    state.sights[i] = true; const n = state.sights.filter(Boolean).length;
+    p.gold += tune.sight_gold; gainXp(Math.round(tune.sight_xp * Math.max(1, p.lv / 4))); sfx.quest(); burst(p.x, p.y - 40, UI.gold, 16, 160);
+    toast(`명소 발견: ${S.n} (${n}/${SIGHTS.length}) · 엽전 ${tune.sight_gold}`, UI.gold, 3.5); save();
+  });
   for (const h of state.herbs) {
     if (h.t > 0) { h.t -= dt; continue; }
     if (Math.hypot(p.x - h.x, p.y - h.y) < 42) {
@@ -2842,25 +2870,26 @@ function camUpdate() {
   const p = state.p;
   let cx = p.x - W / 2, cy = p.y - H / 2 - 20;
   if (state.raid && (state.raid.kind !== 'fox' || A.SPR.fox.v5) && !state.raid.boss.dead) { const f = state.raid.boss; cx = (p.x + f.x) / 2 - W / 2; cy = (p.y + f.y - 120) / 2 - H / 2; } // 불가사리·구미호 싸움: 둘 다 보이게
-  cx = Math.max(p.x >= 112 * TS ? 113 * TS : 0, Math.min(MW * TS - W, cx)); cy = Math.max(-150, Math.min(MH * TS - H, cy)); // 위로는 숲 너머까지 조금 더 (법당이 지도 맨 위라서)
+  cx = Math.max(p.x >= 132 * TS ? 133 * TS : X0 * TS, Math.min((X1 + 1) * TS - W, cx)); cy = Math.max(Y0 * TS - 150, Math.min((Y1 + 1) * TS - H, cy)); // 위로는 숲 너머까지 조금 더 (법당이 지도 맨 위라서)
   state.cam.x = Math.round(cx / PX) * PX; state.cam.y = Math.round(cy / PX) * PX;
 }
 function drawMapLayer(cx, cy) {
   ctx.imageSmoothingEnabled = false;
-  if (cy < 0) {
-    ctx.fillStyle = '#0f2418'; ctx.fillRect(0, 0, W, -cy);
+  const top = Y0 * TS - cy; // 지도 맨 위 칸이 화면에 오는 높이
+  if (top > 0) {
+    ctx.fillStyle = '#0f2418'; ctx.fillRect(0, 0, W, top);
     const pine = makeTree('pine', 0).c;
-    for (let x = -60; x < W + 60; x += 54) { const ox = ((x + cx * 0.6) % 54 + 54) % 54; ctx.drawImage(pine, x - ox, -cy - 150 - (hash(Math.floor((x + cx) / 54), 3) * 30 | 0), 108, 156); }
+    for (let x = -60; x < W + 60; x += 54) { const ox = ((x + cx * 0.6) % 54 + 54) % 54; ctx.drawImage(pine, x - ox, top - 150 - (hash(Math.floor((x + cx) / 54), 3) * 30 | 0), 108, 156); }
   }
-  const sy = Math.max(0, cy / PX), dy = sy * PX - cy;
-  ctx.drawImage(MAP, cx / PX, sy, W / PX, (H - dy) / PX, 0, dy, W, H - dy);
+  const ay = cy / PX + OY * LP, sy = Math.max(0, ay), dy = (sy - ay) * PX;
+  ctx.drawImage(MAP, cx / PX + OX * LP, sy, W / PX, (H - dy) / PX, 0, dy, W, H - dy);
 }
 function setFor(kind, col) { return kind === 'hunter' ? A.hunter(col) : A.SPR[kind]; }
 function drawActor(o, kind, x, y, px, col, extra = {}) {
   const set = setFor(kind, col);
   const moving = o.walk !== o._lw; o._lw = o.walk;
   if (set.dirs) return drawActor6(o, set, x, y, px, extra, moving);
-  let sp = set.idles ? set.idles[Math.floor(state.t * 5 + x * 0.013) % 4] : set.idle; // 애니풍 그림은 숨쉬기 4장
+  let sp = set.idles ? set.idles[(Math.floor(state.t * 5 + x * 0.013) % 4 + 4) % 4] : set.idle; // 애니풍 그림은 숨쉬기 4장
   if (o.act > 0 && set.act) sp = set.acts ? set.acts[1 + Math.floor(state.t * 10) % 3] : set.act;
   else if (moving && set.walk && Math.floor(o.walk / 2.2) % 2) sp = set.walk;
   else if (set.idle2 && Math.floor(state.t * 6) % 2) sp = set.idle2;
@@ -2890,7 +2919,7 @@ function drawActor6(o, set, x, y, px, extra, moving) {
   let sp;
   if (o.act > 0) sp = D.atk[Math.min(3, Math.floor((1 - o.act / (o._am || o.act)) * 4))]; // 들기 → 휘두르기 → 끝 → 돌아오기
   else if (moving) sp = D.walk[Math.floor(o.walk / 1.6) % 4];
-  else sp = D.idle[Math.floor(state.t * 3 + x * 0.013) % 4];
+  else sp = D.idle[(Math.floor(state.t * 3 + x * 0.013) % 4 + 4) % 4];
   let dx = 0; if (o.hurt > 0) dx = (Math.floor(o.hurt * 30) % 2 ? 1 : -1) * px;
   if (extra.shakeX) dx += extra.shakeX;
   if (!extra.noShadow) shadowAt(x, y, set.bw * px * 0.9);
@@ -3099,6 +3128,7 @@ function drawWorld() {
   ctx.translate(-cx, -cy);
   drawWater(cx, cy, t);
   // 약초
+  for (let i = 0; i < SIGHTS.length; i++) { const S = SIGHTS[i], sx = (S.x + 0.5) * TS, sy = (S.y + 0.5) * TS; if (Math.abs(sx - state.p.x) < W && Math.abs(sy - state.p.y) < H) nameTag(state.sights[i] ? S.n : '??? (명소)', sx, sy - 2.6 * TS, state.sights[i] ? UI.gold : '#c8c0b0', 15); }
   for (const h of state.herbs) if (h.t <= 0) {
     const x = Math.round(h.x / 3) * 3, y = Math.round(h.y / 3) * 3, sw = Math.round(Math.sin(t * 2 + h.x) * 1) * 3;
     shadowAt(x, y, 24);
@@ -3428,30 +3458,42 @@ function drawPointer(tg, col, t, slot, offOnly) {
 
 // ---- 화면 위 정보 --------------------------------------------------------------------------
 let MINI = null;
+const MINI_K = 4, MINI_W = 172, MINI_H = 132, MINI_BOX_H = MINI_H + 36; // 작은 지도 밑그림은 칸 하나에 4픽셀, 화면 칸은 172×132
+// 작은 지도는 사냥꾼이 있는 지역만 보여 준다: 지역마다 보여 줄 칸 범위 [서, 북, 동, 남]
+const ZONE_BOX = { '고갯길': [-13, -11, 22, 47], '들판': [21, -11, 52, 25], '법당': [21, -11, 52, 25], '저잣거리': [20, 23, 49, 48], '연못가': [50, -11, 64, 47],
+  '용소': [63, -11, 86, 28], '용소 계곡': [63, 27, 86, 90], '범바위': [85, -11, 112, 22], '설령': [85, -11, 132, 90], '대숲': [-13, 46, 64, 90], '쇠부리터': [22, 52, 43, 67], '도깨비 굴': [135, 3, 157, 64] };
 function drawMinimap() {
-  const x0 = 1084, y0 = 144, w = 186, iw = w - 14, ih = Math.round(iw * MH / MW), h = ih + 14, ix = x0 + 7, iy = y0 + 7;
-  if (!MINI) { // 지도를 줄이고 나무와 집을 얹어 한 번 굽는다
-    MINI = document.createElement('canvas'); MINI.width = iw; MINI.height = ih; const g = MINI.getContext('2d');
-    g.imageSmoothingEnabled = true; g.drawImage(MAP, 0, 0, iw, ih);
-    const kx = iw / (MW * TS), ky = ih / (MH * TS);
+  const x0 = 1084, y0 = 144, w = 186, iw = MINI_W, ih = MINI_H, h = MINI_BOX_H, ix = x0 + 7, iy = y0 + 29;
+  if (!MINI) { // 지도 전체를 한 번 굽고 나무와 집을 얹는다
+    MINI = document.createElement('canvas'); MINI.width = MW * MINI_K; MINI.height = MH * MINI_K; const g = MINI.getContext('2d');
+    g.imageSmoothingEnabled = true; g.drawImage(MAP, 0, 0, MINI.width, MINI.height);
+    const k = MINI_K / TS;
     for (const o of OBJ) {
-      if (o.k === 'tree') { g.fillStyle = o.kind === 'autumn' ? '#a8521e' : o.kind === 'blossom' ? '#d88eac' : o.kind === 'bamboo' ? '#3e7a3a' : '#1f4a2a'; g.fillRect(Math.round(o.x * kx) - 1, Math.round(o.y * ky) - 2, 3, 3); }
-      else if (o.k === 'house') { const hh = o.h; g.fillStyle = hh.roof === 'tile' ? '#3c4256' : '#c8a456'; g.fillRect(hh.x * TS * kx, hh.y * TS * ky, hh.w * TS * kx, hh.h * TS * ky); }
+      if (o.k === 'tree') { g.fillStyle = o.kind === 'autumn' ? '#a8521e' : o.kind === 'blossom' ? '#d88eac' : o.kind === 'bamboo' ? '#3e7a3a' : o.kind === 'snow' ? '#a8bccc' : '#1f4a2a'; g.fillRect(Math.round((o.x + OX * TS) * k) - 2, Math.round((o.y + OY * TS) * k) - 3, 4, 4); }
+      else if (o.k === 'house') { const hh = o.h; g.fillStyle = hh.roof === 'tile' ? '#3c4256' : '#c8a456'; g.fillRect((hh.x + OX) * MINI_K, (hh.y + OY) * MINI_K, hh.w * MINI_K, hh.h * MINI_K); }
     }
   }
-  box(x0, y0, w, h); ctx.drawImage(MINI, ix, iy);
-  const sx = iw / (MW * TS), sy = ih / (MH * TS);
-  const dot = (x, y, c, s) => { ctx.fillStyle = UI.edge; ctx.fillRect(Math.round(ix + x * sx - s / 2) - 1, Math.round(iy + y * sy - s / 2) - 1, s + 2, s + 2); ctx.fillStyle = c; ctx.fillRect(Math.round(ix + x * sx - s / 2), Math.round(iy + y * sy - s / 2), s, s); };
-  ctx.strokeStyle = 'rgba(255,244,220,0.55)'; ctx.lineWidth = 1; ctx.strokeRect(Math.round(ix + state.cam.x * sx) + 0.5, Math.round(iy + Math.max(0, state.cam.y) * sy) + 0.5, Math.round(W * sx), Math.round(H * sy));
-  for (const b of state.bots) dot(b.x, b.y, '#8ab0ff', 2);
-  for (const e of state.enemies) if (!e.dead) dot(e.x, e.y, e.leader ? '#ff5a44' : '#e07060', e.leader ? 4 : 2);
-  dot(HEALER.x, HEALER.y, '#86e070', 3);
-  for (const n of NPCS) dot(n.x, n.y, '#d8b8ff', 3);
-  const tg = questTarget(); if (tg && Math.floor(state.t * 3) % 2) dot(tg.x, tg.y, UI.gold, 5);
-  const sg = storyTarget(); if (sg && Math.floor(state.t * 3 + 1) % 2) dot(sg.x, sg.y, '#d8b8ff', 5);
-  if (state.ev && state.ev.k !== 'ambush') dot(state.ev.x, state.ev.y, '#ffffff', 4);
-  for (const a of state.allies) dot(a.x, a.y, UI.green, 2);
-  dot(state.p.x, state.p.y, '#ffffff', 4);
+  const zone = zoneAt(state.p.x, state.p.y), Z = ZONE_BOX[zone] || ZONE_BOX['저잣거리'];
+  const rw = (Z[2] - Z[0]) * TS, rh = (Z[3] - Z[1]) * TS, s = Math.min(iw / rw, ih / rh), dw = rw * s, dh = rh * s;
+  const ox = ix + (iw - dw) / 2, oy = iy + (ih - dh) / 2, wx0 = Z[0] * TS, wy0 = Z[1] * TS;
+  box(x0, y0, w, h); text(zone, x0 + w / 2, y0 + 22, 15, UI.gold, 'center');
+  ctx.fillStyle = '#0c0a14'; ctx.fillRect(ix, iy, iw, ih);
+  ctx.save(); ctx.beginPath(); ctx.rect(ix, iy, iw, ih); ctx.clip();
+  ctx.imageSmoothingEnabled = true; ctx.drawImage(MINI, (Z[0] + OX) * MINI_K, (Z[1] + OY) * MINI_K, (Z[2] - Z[0]) * MINI_K, (Z[3] - Z[1]) * MINI_K, ox, oy, dw, dh); ctx.imageSmoothingEnabled = false;
+  const inside = (x, y) => x >= wx0 && y >= wy0 && x <= Z[2] * TS && y <= Z[3] * TS;
+  const dot = (x, y, c, sz) => { if (!inside(x, y)) return; const px = Math.round(ox + (x - wx0) * s - sz / 2), py = Math.round(oy + (y - wy0) * s - sz / 2); ctx.fillStyle = UI.edge; ctx.fillRect(px - 1, py - 1, sz + 2, sz + 2); ctx.fillStyle = c; ctx.fillRect(px, py, sz, sz); };
+  ctx.strokeStyle = 'rgba(255,244,220,0.55)'; ctx.lineWidth = 1; ctx.strokeRect(Math.round(ox + (state.cam.x - wx0) * s) + 0.5, Math.round(oy + (state.cam.y - wy0) * s) + 0.5, Math.round(W * s), Math.round(H * s));
+  for (const b of state.bots) dot(b.x, b.y, '#8ab0ff', 3);
+  for (const e of state.enemies) if (!e.dead) dot(e.x, e.y, e.leader ? '#ff5a44' : '#e07060', e.leader ? 5 : 3);
+  dot(HEALER.x, HEALER.y, '#86e070', 4);
+  for (const n of NPCS) dot(n.x, n.y, '#d8b8ff', 4);
+  const tg = questTarget(); if (tg && Math.floor(state.t * 3) % 2) dot(tg.x, tg.y, UI.gold, 6);
+  const sg = storyTarget(); if (sg && Math.floor(state.t * 3 + 1) % 2) dot(sg.x, sg.y, '#d8b8ff', 6);
+  if (state.ev && state.ev.k !== 'ambush') dot(state.ev.x, state.ev.y, '#ffffff', 5);
+  SIGHTS.forEach((S, i) => dot((S.x + 0.5) * TS, (S.y + 0.5) * TS, state.sights[i] ? UI.gold : '#a09888', 5));
+  for (const a of state.allies) dot(a.x, a.y, UI.green, 3);
+  dot(state.p.x, state.p.y, '#ffffff', 5);
+  ctx.restore();
 }
 function drawHud() {
   const p = state.p, st = pStats(), t = state.t;
@@ -3578,7 +3620,7 @@ function drawHud() {
     ctx.restore();
   }
   if (state.p.dead) { ctx.fillStyle = `rgba(10,8,20,${Math.min(0.7, (1.6 - state.p.dead) * 0.6)})`; ctx.fillRect(0, 0, W, H); textO('쓰러졌다…', W / 2, H / 2, 48, UI.red, 'center', true); }
-  if (!document.body.classList.contains('touch')) text('Tab 도감·장비 · P 멈춤', W - 14, 144 + Math.round(172 * MH / MW) + 30, 13, UI.dim, 'right');
+  if (!document.body.classList.contains('touch')) text('Tab 도감·장비 · P 멈춤', W - 14, 144 + MINI_BOX_H + 18, 13, UI.dim, 'right');
 }
 
 // ---- 처음 고르는 요괴 ----------------------------------------------------------------------
@@ -3673,14 +3715,14 @@ function drawMenu() {
   const tch = document.body.classList.contains('touch');
   text(tch ? '끌어서 탭·고르기 · 도감 버튼 닫기' : '← → 탭 · ↑ ↓ 고르기 · Tab 닫기', 1096, 110, 13, UI.dim, 'right');
   if (M.tab === 0) {
-    // 한 줄에 여섯 칸, 두 줄 (요괴가 늘어 네 칸 세 줄이 창 밖으로 넘치던 것을 고침). 아래엔 도감 보상 사다리
-    const kinds = Object.keys(Y), cols = 6, cw = 146, ch = 196;
+    // 한 줄에 일곱 칸, 두 줄 (요괴가 열셋으로 늘어 여섯 칸이면 세 줄이 창 밖으로 넘친다). 아래엔 도감 보상 사다리
+    const kinds = Object.keys(Y), cols = 7, cw = 124, ch = 196;
     kinds.forEach((k, i) => {
       const x = 184 + (i % cols) * (cw + 6), y = 148 + Math.floor(i / cols) * (ch + 6), caught = state.dex[k] || 0, seen = state.seen[k], mx = x + cw / 2;
       box(x, y, cw, ch);
       const sp = A.SPR[k].idle, tc = TYPE_COL[Y[k].type] || '#8a8aa0', sc = [2, 1.5, 1].find(v => sp.w * v <= cw - 14 && sp.h * v <= 112) || 1; // 큰 요괴는 줄여서 칸에 맞춘다
-      ctx.fillStyle = INK; ctx.beginPath(); ctx.ellipse(mx, y + 70, 60, 54, 0, 0, TAU); ctx.fill();
-      ctx.fillStyle = caught ? A.shade(tc, -0.55) : '#1a1a2e'; ctx.beginPath(); ctx.ellipse(mx, y + 70, 57, 51, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = INK; ctx.beginPath(); ctx.ellipse(mx, y + 70, cw / 2 - 3, 54, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = caught ? A.shade(tc, -0.55) : '#1a1a2e'; ctx.beginPath(); ctx.ellipse(mx, y + 70, cw / 2 - 6, 51, 0, 0, TAU); ctx.fill();
       if (caught) { ctx.fillStyle = A.shade(tc, -0.35); ctx.beginPath(); ctx.ellipse(mx, y + 104, 50, 14, 0, 0, TAU); ctx.fill(); }
       if (caught) spr(sp, mx, y + 114, sc, 1); else if (seen) spr(sp, mx, y + 114, sc, 1, true, 0.25); else spr(sp, mx, y + 114, sc, 1, true, 0.08);
       textO(caught || seen ? Y[k].name : '???', mx, y + 140, 17, caught ? UI.text : UI.dim, 'center', true);

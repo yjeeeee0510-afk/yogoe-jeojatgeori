@@ -442,11 +442,16 @@ const FACES = {
         ART.SPR[k] = { idle: idles[0], idles, act: acts[2], acts, walk: idles[2] };
         if (fl) ART.SPR[k].float = fl;
       }
+      const Y10 = window.YO10 || {}; // 넓힌 땅의 강철이·독각귀 (yo10.js)
+      for (const k of ['gangcheol', 'dokgak']) if (Y10[k]) {
+        const idles = fr(Y10[k], 'idle'), acts = fr(Y10[k], 'atk');
+        ART.SPR[k] = { idle: idles[0], idles, act: acts[2], acts, walk: idles[1] };
+      }
       if (Y9.sangun) { const idles = fr(Y9.sangun, 'idle'), acts = fr(Y9.sangun, 'atk'), roars = fr(Y9.sangun, 'roar');
         ART.SPR.sangun = { idle: idles[0], idles, act: acts[2], acts, roars, walk: idles[2] }; }
     }
     // 그림이 아직 없으면 비슷한 요괴 그림으로 버틴다
-    for (const [k, base] of [['yeongno', 'wisp'], ['dueok', 'jang'], ['imugi', 'water'], ['changgwi', 'water'], ['sammokgu', 'jangsan'], ['sangun', 'jangsan']]) if (!ART.SPR[k] && ART.SPR[base]) ART.SPR[k] = ART.SPR[base];
+    for (const [k, base] of [['yeongno', 'wisp'], ['dueok', 'jang'], ['imugi', 'water'], ['changgwi', 'water'], ['sammokgu', 'jangsan'], ['sangun', 'jangsan'], ['gangcheol', 'sammokgu'], ['dokgak', 'dueok']]) if (!ART.SPR[k] && ART.SPR[base]) ART.SPR[k] = ART.SPR[base];
     ART.HEAD_BOX = [8, 6, 28, 28]; // 사냥꾼 그림에서 얼굴 부분 (창의 초상화용)
     if (window.PPL6) { // 사람 다섯 네 방향 애니풍 (people6.js, siaan15·16 시안에서 뽑음): 방향마다 서기·걷기·동작 4장
       const P6 = window.PPL6, rgbH = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));

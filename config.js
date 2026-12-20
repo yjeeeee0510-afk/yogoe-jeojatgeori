@@ -70,7 +70,9 @@ window.CONFIG = {
   lv_scale: { value: 0.16, min: 0, max: 0.5, step: 0.01 },      // 요괴 레벨 하나당 능력치 증가
   aggro_range: { value: 230, min: 80, max: 500, step: 10 },     // 이 안에 들어오면 달려든다
   telegraph_time: { value: 0.95, min: 0.3, max: 2, step: 0.05 },// 흉 인장이 뜬 뒤 큰 공격까지, 초
-  respawn_time: { value: 22, min: 5, max: 120, step: 1 },       // 무리가 다시 나타나기까지, 초 (사냥꾼이 멀 때)
+  respawn_time: { value: 22, min: 5, max: 120, step: 1 },
+  sight_gold: { value: 60, min: 0, max: 500, step: 10 },        // 명소를 처음 찾았을 때 엽전
+  sight_xp: { value: 30, min: 0, max: 300, step: 5 },           // 명소를 처음 찾았을 때 경험치 (레벨 4마다 1배씩 늘어남)       // 무리가 다시 나타나기까지, 초 (사냥꾼이 멀 때)
 
   // ---- 성장과 보상 ----
   xp_base: { value: 34, min: 10, max: 100, step: 1 },           // 레벨 n→n+1 필요 경험치 = xp_base × n^1.25
@@ -246,6 +248,11 @@ window.YOKAI = {
            basic: '할퀴기', heavy: { name: '홀리는 울음', shape: 'line', len: 260, width: 70, mult: 1.7, pull: 180 } },
   sammokgu: { name: '삼목구', type: '불', hp: 250, atk: 22, speed: 135, range: 62, cd: 1.3, xp: 66, gold: 20, px: 3,
            basic: '물어뜯기', heavy: { name: '불 짖기', shape: 'line', len: 280, width: 80, mult: 2.0 } },
+  // 넓힌 땅: 강철이는 용이 되지 못하고 가뭄을 부르는 불 짐승(용소 계곡 남쪽), 독각귀는 다리 하나로 뛰는 도깨비(대숲 남쪽 옛 성터)
+  gangcheol: { name: '강철이', type: '불', hp: 240, atk: 24, speed: 80, range: 66, cd: 1.6, xp: 58, gold: 18, px: 3,
+           basic: '할퀴기', heavy: { name: '가뭄 불길', shape: 'line', len: 260, width: 90, mult: 2.0 } },
+  dokgak: { name: '독각귀', type: '나무', hp: 200, atk: 20, speed: 115, range: 60, cd: 1.4, xp: 44, gold: 15, px: 3,
+           basic: '주먹질', heavy: { name: '외다리 내리찍기', shape: 'leap', r: 95, mult: 2.1 } },
 };
 // 진화한 이름과 필살기: 동료가 evolve_lv에 닿으면 이름이 바뀌고 몸에 기운이 돈다. 필살기는 R로 파티 모두가 함께 쓴다
 window.EVOLVE = {
@@ -260,6 +267,8 @@ window.EVOLVE = {
   dueok: { name: '큰 두억시니', skill: '짓누르기', shape: 'ring', r: 75, at: 'target', stun: true, mult: 1.3 },
   changgwi: { name: '호귀', skill: '홀리기', shape: 'pull', r: 170, at: 'self' },
   sammokgu: { name: '불눈 삼목구', skill: '불 짖기', shape: 'ring', r: 110, at: 'target', mult: 1.3 },
+  gangcheol: { name: '불가뭄 강철이', skill: '가뭄 불비', shape: 'ring', r: 125, at: 'target', mult: 1.2 },
+  dokgak: { name: '외뿔 독각대왕', skill: '외다리 땅울림', shape: 'ring', r: 120, at: 'self', stun: true },
 };
 window.FOX = { name: '구미호', type: '불', xp: 300, gold: 200 };
 window.BUL = { name: '불가사리', type: '나무', xp: 600, gold: 400 };
@@ -282,30 +291,64 @@ window.PACKS = [
   ['들판', null, ['wisp'], 1, 38, 21],
   ['들판', null, ['toad'], 2, 44, 21],
   ['들판', 'club', ['wisp', 'wisp'], 3, 31, 18],
-  ['들판', null, ['wisp', 'toad'], 2, 19, 19],
+  ['들판', null, ['toad', 'club'], 2, 45, 8],
+  ['들판', null, ['club', 'toad'], 3, 34, -4],
+  ['들판', null, ['wisp', 'toad'], 2, 26, -7],
+  ['들판', 'club', ['wisp'], 3, 44, -6],
   ['연못가', null, ['water'], 3, 54, 34],
   ['연못가', null, ['toad', 'toad'], 3, 59, 40],
   ['연못가', 'water', ['toad', 'water'], 4, 57, 18],
+  ['연못가', null, ['water', 'toad'], 4, 55, 8],
+  ['연못가', null, ['water', 'water'], 4, 59, -3],
+  ['연못가', null, ['toad', 'water'], 5, 54, -8],
+  ['연못가', null, ['toad'], 3, 60, 44],
   ['고갯길', null, ['jang'], 4, 10, 36],
   ['고갯길', null, ['jang', 'wisp'], 4, 6, 26],
   ['고갯길', 'jang', ['club', 'jang'], 5, 9, 15],
+  ['고갯길', null, ['jang', 'club'], 4, 16, 20],
+  ['고갯길', null, ['club', 'club'], 5, -6, 40],
+  ['고갯길', null, ['jang', 'wisp'], 5, -8, 22],
+  ['고갯길', 'club', ['jang', 'jang'], 6, -5, 5],
+  ['고갯길', null, ['jang', 'club'], 5, 4, -5],
+  ['고갯길', null, ['jang'], 6, 14, -8],
   ['대숲', null, ['jangsan'], 6, 12, 50],
   ['대숲', null, ['eoduk', 'eoduk'], 6, 19, 58],
   ['대숲', null, ['jangsan', 'eoduk'], 7, 46, 58],
   ['대숲', 'jangsan', ['eoduk', 'jangsan'], 8, 54, 50],
-  ['대숲', null, ['eoduk', 'wisp'], 7, 7, 60],
-  ['용소 계곡', null, ['yeongno'], 9, 68, 35],
+  ['대숲', null, ['eoduk', 'jangsan'], 7, 7, 60],
+  ['대숲', null, ['eoduk', 'jangsan'], 7, -6, 52],
+  ['대숲', null, ['jangsan', 'eoduk'], 7, 4, 74],
+  ['대숲', 'eoduk', ['jangsan', 'eoduk'], 9, 22, 76],
+  ['대숲', null, ['eoduk'], 8, 40, 76],
+  ['대숲', null, ['jangsan', 'jangsan'], 8, 56, 72],
+  ['용소 계곡', null, ['yeongno', 'dueok'], 9, 68, 35],
   ['용소 계곡', null, ['dueok'], 9, 74, 43],
   ['용소 계곡', null, ['yeongno', 'yeongno'], 10, 82, 36],
   ['용소 계곡', null, ['dueok', 'yeongno'], 10, 68, 50],
   ['용소 계곡', 'dueok', ['yeongno', 'dueok'], 11, 82, 56],
   ['용소 계곡', null, ['dueok', 'water'], 10, 70, 61],
+  ['용소 계곡', null, ['yeongno', 'water'], 11, 82, 68],
+  ['용소 계곡', null, ['dueok', 'yeongno'], 11, 70, 72],
+  ['용소 계곡', 'yeongno', ['dueok', 'water'], 12, 73, 85],
+  ['용소 계곡', null, ['yeongno', 'dueok'], 12, 83, 86],
+  ['용소 계곡', null, ['dueok', 'yeongno'], 11, 81, 44],
   ['설령', null, ['changgwi'], 13, 90, 32],
   ['설령', null, ['sammokgu'], 13, 103, 34],
   ['설령', null, ['changgwi', 'changgwi'], 14, 104, 46],
   ['설령', null, ['sammokgu', 'changgwi'], 14, 88, 50],
   ['설령', 'sammokgu', ['changgwi', 'sammokgu'], 15, 100, 61],
   ['설령', null, ['sammokgu', 'sammokgu'], 14, 108, 25],
+  ['설령', null, ['changgwi', 'sammokgu'], 15, 116, 10],
+  ['설령', null, ['changgwi'], 15, 126, 32],
+  ['설령', 'changgwi', ['sammokgu', 'changgwi'], 16, 114, 58],
+  ['설령', null, ['sammokgu'], 15, 96, 76],
+  ['설령', null, ['changgwi', 'sammokgu'], 16, 112, 86],
+  // 넓힌 땅의 새 요괴: 독각귀는 대숲 남쪽 옛 성터 둘레, 강철이는 용소 계곡 남쪽
+  ['대숲', 'dokgak', ['dokgak'], 10, -4, 74], ['대숲', null, ['dokgak', 'dokgak'], 9, 4, 80], ['대숲', null, ['dokgak', 'dokgak'], 9, -9, 82], ['대숲', null, ['dokgak', 'dokgak'], 10, 8, 88], ['대숲', null, ['dokgak', 'dokgak'], 10, 2, 70],
+  ['용소 계곡', 'gangcheol', ['gangcheol'], 13, 77, 76], ['용소 계곡', null, ['gangcheol', 'gangcheol'], 12, 66, 64], ['용소 계곡', null, ['gangcheol', 'gangcheol'], 12, 81, 82], ['용소 계곡', null, ['gangcheol', 'gangcheol'], 13, 69, 84], ['용소 계곡', null, ['gangcheol', 'gangcheol'], 12, 68, 68],
+  // 넓은 대숲·설령이 한산하지 않게 다섯 무리씩 더
+  ['대숲', null, ['jangsan', 'eoduk'], 8, -8, 66], ['대숲', null, ['eoduk', 'jangsan'], 9, -6, 87], ['대숲', null, ['jangsan', 'eoduk'], 8, 28, 72], ['대숲', null, ['eoduk', 'jangsan'], 9, 52, 87], ['대숲', null, ['jangsan', 'eoduk'], 8, 60, 60],
+  ['설령', null, ['changgwi', 'sammokgu'], 15, 127, 50], ['설령', null, ['sammokgu', 'changgwi'], 16, 126, 70], ['설령', null, ['changgwi', 'sammokgu'], 15, 106, 72], ['설령', null, ['sammokgu', 'changgwi'], 14, 90, 66], ['설령', null, ['changgwi', 'sammokgu'], 15, 127, 6],
 ];
 
 // 현상수배: 게시판에 차례로 붙는다. 한 바퀴 돌면 더 센 놈으로 다시. [이름 붙은 강한 요괴, 영역, 타일 위치, 최소 레벨]
