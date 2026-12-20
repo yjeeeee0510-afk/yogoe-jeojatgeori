@@ -2869,7 +2869,7 @@ function drawEvent(E, t) {
     nameTag(E.bonus ? '요괴가 지키던 궤짝' : EV_NAME.chest, x, y - 70, UI.gold, 13);
     return;
   }
-  const kind = E.k === 'peddler' ? 'peddler' : 'child', px = E.k === 'child' ? 1 : CPX;
+  const kind = E.k === 'peddler' ? 'peddler' : 'child', px = A.SPR.child && A.SPR.child.dirs ? CPX : E.k === 'child' ? 1 : CPX;
   const h = drawActor(E, kind, E.x, E.y, px);
   nameTag(EV_NAME[E.k], E.x, E.y - h - 12, E.k === 'peddler' ? '#ffd890' : UI.text, 13);
   if (E.k === 'child' && !E.follow && Math.floor(t * 1.5) % 3 === 0) textO('훌쩍…', E.x + 30, E.y - h - 30, 14, '#b8d0ff', 'left', true);

@@ -469,7 +469,7 @@ const FACES = {
       const build = (B, pal) => { const dirs = {};
         for (const d of ['down', 'up', 'left', 'right']) { dirs[d] = {}; for (const k of ['idle', 'walk', 'atk']) dirs[d][k] = B.frames[d][k].map(t => mk(B, pal, t)); }
         return { v6: true, dirs, idle: dirs.down.idle[0], idles: dirs.down.idle, walk: dirs.down.walk[1], act: dirs.down.atk[1], bw: B.bw, th: B.H - B.by }; };
-      for (const k of ['pojol', 'seonbi', 'mudang', 'jumo']) if (P6[k]) ART.SPR[k] = build(P6[k], P6[k].pal);
+      for (const k of ['pojol', 'seonbi', 'mudang', 'jumo', 'hunjang', 'smith', 'peddler', 'child']) if (P6[k]) ART.SPR[k] = build(P6[k], P6[k].pal);
       if (P6.hunter) { const HB = P6.hunter, cache6 = {}, J0 = '#5c94de', S0 = '#b4c2dc';
         ART.hunter = colors => { const key = JSON.stringify(colors); if (cache6[key]) return cache6[key];
           const recA = colors.A && colors.A.toLowerCase() !== '#e8e2d0', recX = !!colors.X;
