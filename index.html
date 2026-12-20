@@ -387,25 +387,29 @@ const TL = { GRASS: 0, PATH: 1, DIRT: 2, WATER: 3, TREE: 4, WALL: 5, HOUSE: 6, F
 const SOLID = new Set([3, 4, 5, 6, 7, 9, 11, 12, 13]);
 const G = new Uint8Array(MW * MH);
 const HOUSES = [
-  { x: 24, y: 34, w: 4, h: 3, roof: 'straw', name: '' },
-  { x: 36, y: 34, w: 5, h: 3, roof: 'tile', name: '치유소' },
+  { x: 24, y: 27, w: 5, h: 3, roof: 'tile', name: '서당', kind: 'school' },
+  { x: 35, y: 27, w: 7, h: 3, roof: 'tile', name: '관아', kind: 'office' },
+  { x: 24, y: 32, w: 4, h: 3, roof: 'straw', name: '' },
+  { x: 36, y: 32, w: 5, h: 3, roof: 'straw', name: '객주', kind: 'inn' },
+  { x: 42, y: 31, w: 4, h: 3, roof: 'straw', name: '무당집', kind: 'shrine' },
   { x: 24, y: 42, w: 4, h: 3, roof: 'tile', name: '대장간' },
   { x: 37, y: 42, w: 4, h: 3, roof: 'straw', name: '주막' },
+  { x: 42, y: 42, w: 4, h: 3, roof: 'straw', name: '' },
   { x: 28, y: 2, w: 9, h: 3, roof: 'tile', name: '법당', temple: true },
 ];
-const BOARD = [29, 36], WELL = [35, 44], TENTS = [[25, 38], [27, 38], [36, 37]];
-const HEALER = { x: 38.5 * TS, y: 37.9 * TS };
+const BOARD = [34, 30], WELL = [35, 44], TENTS = [[24, 37], [26, 37], [28, 37], [36, 37], [38, 37], [40, 37]];
+const HEALER = { x: 43.6 * TS, y: 34.9 * TS };
 // 이야기를 들려주는 마을 사람 (봇이 아니다)
 const NPCS = [{ id: 'jumo', name: '주모', kind: 'jumo', x: 38.6 * TS, y: 45.5 * TS, face: -1 }, { id: 'smith', name: '대장장이', kind: 'smith', x: 27.4 * TS, y: 45.5 * TS, face: 1 },
-  { id: 'hunjang', name: '훈장 어른', kind: 'hunjang', x: 34.1 * TS, y: 42.7 * TS, face: -1 },
+  { id: 'hunjang', name: '훈장 어른', kind: 'hunjang', x: 26.5 * TS, y: 30.7 * TS, face: 1 },
   // 부탁을 하는 마을 사람 (ERRANDS)
-  { id: 'pojol', name: '포졸', kind: 'pojol', x: 31.0 * TS, y: 39.4 * TS, face: 1 }, { id: 'seonbi', name: '선비', kind: 'seonbi', x: 33.0 * TS, y: 46.6 * TS, face: 1 },
-  { id: 'peddler', name: '보부상', kind: 'peddler', x: 26.0 * TS, y: 40.2 * TS, face: 1 }];
+  { id: 'pojol', name: '포졸', kind: 'pojol', x: 37.0 * TS, y: 30.8 * TS, face: -1 }, { id: 'seonbi', name: '선비', kind: 'seonbi', x: 28.8 * TS, y: 30.9 * TS, face: -1 },
+  { id: 'peddler', name: '보부상', kind: 'peddler', x: 38.5 * TS, y: 35.6 * TS, face: 1 }];
 const IRON_SPOTS = [[9, 56], [16, 49], [26, 50], [42, 49], [52, 56], [57, 61]]; // 이야기의 쇳조각 (대숲)
 const BUL_PILES = [[26.8, 56.8], [38.2, 56.8], [26.8, 63.2], [38.2, 63.2]]; // 쇠부리터 쇠더미: 불가사리가 삼켜 껍질을 되찾는다
 const START = { x: 32.5 * TS, y: 38.2 * TS };
-const HERB_SPOTS = [[54, 22, '연못가'], [60, 23, '연못가'], [53, 31, '연못가'], [60, 34, '연못가'], [55, 44, '연못가'], [61, 43, '연못가'], [26, 21, '들판'], [41, 29, '들판'], [45, 16, '들판']];
-const PROPS = [['lantern', 30.4, 34.6], ['lantern', 34.6, 34.6], ['lantern', 30.4, 45.6], ['lantern', 34.6, 45.6],
+const HERB_SPOTS = [[54, 22, '연못가'], [60, 23, '연못가'], [53, 31, '연못가'], [60, 34, '연못가'], [55, 44, '연못가'], [61, 43, '연못가'], [26, 21, '들판'], [41, 22, '들판'], [45, 16, '들판']];
+const PROPS = [['lantern', 30.4, 26.6], ['lantern', 34.6, 26.6], ['lantern', 30.4, 37.4], ['lantern', 34.6, 37.4], ['lantern', 30.4, 45.6], ['lantern', 34.6, 45.6], ['lantern', 23.6, 37.6], ['lantern', 45.4, 37.6],
   ['pagoda', 28.5, 7.5], ['pagoda', 36.5, 7.5], ['lantern', 30, 12.3], ['lantern', 35, 12.3], ['lantern', 26.6, 5.8], ['lantern', 38.4, 5.8]];
 function zoneOfTile(tx, ty) {
   if (tx >= 112) return '도깨비 굴'; // 맨 동쪽: 굴 입구로만 들어가는 파티 던전 (바깥과 이어진 길이 없다)
@@ -413,7 +417,7 @@ function zoneOfTile(tx, ty) {
   if (tx >= 64) return ty <= 26 ? '용소' : '용소 계곡'; // 연못가 동쪽: 용소 계곡, 그 북쪽 끝 소(沼)가 이무기의 자리
   if (ty >= 47) return (tx >= 25 && tx <= 39 && ty >= 55) ? '쇠부리터' : '대숲';
   if (ty <= 13 && tx >= 24 && tx <= 40) return '법당';
-  if (tx >= 22 && tx <= 42 && ty >= 33) return '저잣거리';
+  if (tx >= 22 && tx <= 46 && ty >= 25) return '저잣거리';
   if (tx >= 51) return '연못가';
   if (tx <= 21) return '고갯길';
   return '들판';
@@ -430,16 +434,17 @@ function buildMap() {
   }
   for (let y = 1; y <= 13; y++) for (let x = 24; x <= 40; x++) set(x, y, (x === 24 || x === 40 || y === 1 || y === 13) ? TL.WALL : TL.STONE);
   for (let x = 31; x <= 33; x++) set(x, 13, TL.GATE);
-  for (let y = 33; y <= 46; y++) for (let x = 22; x <= 42; x++) set(x, y, (y === 33 || y === 46 || x === 22 || x === 42) ? TL.FENCE : TL.DIRT);
-  for (let x = 31; x <= 33; x++) set(x, 33, TL.PATH);
-  for (let y = 39; y <= 40; y++) { set(22, y, TL.PATH); set(42, y, TL.PATH); }
-  for (let y = 14; y <= 32; y++) for (let x = 31; x <= 33; x++) set(x, y, TL.PATH);
-  for (let y = 39; y <= 40; y++) { for (let x = 1; x <= 21; x++) set(x, y, TL.PATH); for (let x = 43; x <= 62; x++) set(x, y, TL.PATH); for (let x = 23; x <= 41; x++) set(x, y, TL.PATH); }
-  for (let y = 34; y <= 45; y++) for (let x = 31; x <= 33; x++) set(x, y, TL.PATH);
+  for (let y = 25; y <= 46; y++) for (let x = 22; x <= 46; x++) set(x, y, (y === 25 || y === 46 || x === 22 || x === 46) ? TL.FENCE : TL.DIRT);
+  for (let x = 31; x <= 33; x++) set(x, 25, TL.PATH);
+  for (let y = 39; y <= 40; y++) { set(22, y, TL.PATH); set(46, y, TL.PATH); }
+  for (let y = 14; y <= 24; y++) for (let x = 31; x <= 33; x++) set(x, y, TL.PATH);
+  for (let y = 39; y <= 40; y++) { for (let x = 1; x <= 21; x++) set(x, y, TL.PATH); for (let x = 47; x <= 62; x++) set(x, y, TL.PATH); for (let x = 23; x <= 45; x++) set(x, y, TL.PATH); }
+  for (let y = 26; y <= 45; y++) for (let x = 31; x <= 33; x++) set(x, y, TL.PATH);
+  for (let x = 23; x <= 30; x++) set(x, 31, TL.PATH); for (let x = 34; x <= 45; x++) set(x, 35, TL.PATH); // 서당 앞 골목 · 객주·무당집 앞 골목
   for (let y = 18; y <= 36; y++) for (let x = 52; x <= 62; x++) if (((x - 57.5) / 4.6) ** 2 + ((y - 27) / 6.8) ** 2 < 1) set(x, y, TL.WATER);
   // 남쪽 대숲: 마을 남문 → 큰길 → 동서로 난 길 → 금줄 너머 쇠부리터
   for (let x = 31; x <= 33; x++) set(x, 46, TL.PATH);
-  for (let x = 1; x < MW - 1; x++) set(x, 47, x >= 31 && x <= 33 ? TL.PATH : x >= 22 && x <= 42 ? TL.GRASS : TL.TREE); // 마을 앞은 울타리가 벽
+  for (let x = 1; x < MW - 1; x++) set(x, 47, x >= 31 && x <= 33 ? TL.PATH : x >= 22 && x <= 46 ? TL.GRASS : TL.TREE); // 마을 앞은 울타리가 벽
   for (let y = 47; y <= 53; y++) for (let x = 31; x <= 33; x++) set(x, y, TL.PATH);
   for (let y = 51; y <= 52; y++) for (let x = 4; x <= 59; x++) set(x, y, TL.PATH);
   for (let y = 53; y <= 59; y++) { set(11, y, TL.PATH); set(12, y, TL.PATH); set(47, y, TL.PATH); set(48, y, TL.PATH); }
@@ -467,16 +472,16 @@ function buildMap() {
   for (const R of [{ y0: 47, y1: 62 }, { y0: 27, y1: 42 }, { y0: 5, y1: 22 }]) for (let y = R.y0; y <= R.y1; y++) for (let x = 117; x <= 134; x++) {
     const cx = (x - 125.5) / 9.6, cy = (y - (R.y0 + R.y1) / 2) / ((R.y1 - R.y0) / 2 + 0.9); if (cx * cx + cy * cy < 1.05) set(x, y, TL.DIRT); }
   for (const gy of [43, 44, 45, 46, 23, 24, 25, 26]) for (let x = 125; x <= 126; x++) set(x, gy, gy === 44 || gy === 24 ? TL.DOOR : TL.DIRT);
-  for (let x = 44; x <= 47; x++) set(x, 36, TL.ROCK);
+  for (let x = 47; x <= 50; x++) set(x, 36, TL.ROCK);
   for (const h of HOUSES) for (let y = h.y; y < h.y + h.h; y++) for (let x = h.x; x < h.x + h.w; x++) set(x, y, TL.HOUSE);
   set(BOARD[0], BOARD[1], TL.BOARD); set(WELL[0], WELL[1], TL.WELL); for (const [x, y] of TENTS) set(x, y, TL.TENT);
-  const clear = [...PACKS.map(p => [p[4], p[5]]), ...HERB_SPOTS, ...IRON_SPOTS, [45, 37], [46, 37]];
+  const clear = [...PACKS.map(p => [p[4], p[5]]), ...HERB_SPOTS, ...IRON_SPOTS, [48, 37], [49, 37]];
   for (let y = 1; y < MH - 1; y++) for (let x = 1; x < MW - 1; x++) {
     if (get(x, y) !== TL.GRASS) continue;
     if (clear.some(([a, b]) => Math.abs(a - x) <= 2 && Math.abs(b - y) <= 2)) continue;
     if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => get(x + dx, y + dy) === TL.PATH)) continue;
     const z = zoneOfTile(x, y), h = hash(x, y);
-    if (z === '대숲') { if (h < 0.2 && !(y <= 49 && x >= 20 && x <= 44)) set(x, y, TL.TREE); } // 마을 바로 아래는 비워 둔다 (키 큰 대나무가 마을을 가리지 않게)
+    if (z === '대숲') { if (h < 0.2 && !(y <= 49 && x >= 20 && x <= 48)) set(x, y, TL.TREE); } // 마을 바로 아래는 비워 둔다 (키 큰 대나무가 마을을 가리지 않게)
     else if (z === '고갯길') { if (h < 0.07) set(x, y, TL.ROCK); else if (h < 0.12) set(x, y, TL.TREE); }
     else if (z === '연못가') { if (h < 0.07) set(x, y, TL.TREE); }
     else if (z === '용소 계곡') { if (h < 0.08) set(x, y, TL.ROCK); else if (h < 0.15) set(x, y, TL.TREE); }
@@ -813,16 +818,43 @@ function makeHouse(h) {
     if (door) { f('#4a2e18', Math.round(bx + 2 + iw / 2), py, 1, ph); f('#e8c050', Math.round(bx + 1 + iw / 2), py + Math.round(ph / 2), 1, 1); f('#e8c050', Math.round(bx + 3 + iw / 2), py + Math.round(ph / 2), 1, 1); }
     if (h.name === '대장간' && door) { f('#2a1208', bx + 3, py + 1, iw - 2, ph - 2); f('#c8501a', bx + 4, py + ph - 5, iw - 4, 3); f('#f0a030', bx + 5, py + ph - 4, iw - 6, 1); }
   }
-  const postCol = temple ? '#a8302a' : '#6a4224', postHi = temple ? '#d65a44' : '#8e5e36';
+  const K = h.kind, red = temple || K === 'office';
+  const postCol = red ? '#a8302a' : '#6a4224', postHi = red ? '#d65a44' : '#8e5e36';
   for (let b = 0; b <= bays; b++) { const bx = Math.min(ox + fw - 2, Math.round(ox + b * bw)); f(postCol, bx, wallTop, 2, wallH); f(postHi, bx, wallTop, 1, wallH); }
   if (temple) {
     for (let x = ox; x < ox + fw; x += 6) { f('#2f7a5e', x, wallTop, 6, 3); f('#3a62b0', x + 1, wallTop + 1, 2, 1); f('#c8402f', x + 3, wallTop, 1, 3); f('#f0e4c4', x + 4, wallTop + 1, 1, 1); }
     f('#1a1a22', ox + fw / 2 - 9, wallTop + 4, 18, 6); f('#2a2a34', ox + fw / 2 - 8, wallTop + 5, 16, 4);
     for (let k = 0; k < 3; k++) f('#e8c050', ox + fw / 2 - 5 + k * 4, wallTop + 6, 2, 2);
   } else f('#4a2e18', ox, wallTop, fw, 2);
+  const mx = Math.round(ox + fw / 2), py0 = wallTop + 9, ph0 = wallH - 10;
+  if (K === 'office') { // 관아: 붉은 기둥, 초록 창방, 검은 현판, 오른쪽에 신문고(북)
+    for (let x = ox; x < ox + fw; x += 4) { f('#2f7a5e', x, wallTop, 4, 3); f('#d8c890', x + 1, wallTop + 1, 1, 1); }
+    f('#14141c', mx - 12, wallTop + 3, 24, 6); f('#2a2a36', mx - 11, wallTop + 4, 22, 4);
+    for (let k = 0; k < 3; k++) f('#e8c050', mx - 7 + k * 6, wallTop + 5, 3, 2);
+    const dx = ox + fw - 9, dy = lh - base - 13; f('#4a2e18', dx - 1, dy + 4, 2, 9); f('#4a2e18', dx + 8, dy + 4, 2, 9);
+    f('#1a1014', dx - 1, dy - 1, 11, 9); f('#b0302a', dx, dy, 9, 7); f('#e8d8b0', dx + 2, dy + 1, 5, 5); f('#3a62b0', dx + 3, dy + 2, 3, 3); f('#c8402f', dx + 4, dy + 3, 1, 1);
+  } else if (K === 'school') { // 서당: 가운데 문을 열어 서안과 책이 보이고, 흰 현판
+    const iw = Math.round(fw / Math.max(2, Math.round(fw / 14))) - 2, bx = mx - Math.round(iw / 2);
+    f('#2a1c14', bx, py0, iw, ph0); f('#4a3424', bx + 1, py0 + ph0 - 5, iw - 2, 2); f('#6a4c30', bx + 1, py0 + ph0 - 3, 2, 3); f('#6a4c30', bx + iw - 3, py0 + ph0 - 3, 2, 3);
+    f('#e8dcc0', bx + 3, py0 + ph0 - 7, 4, 2); f('#a8302a', bx + 3, py0 + ph0 - 6, 4, 1); f('#f0e8d4', bx + iw - 7, py0 + 2, 3, 6); f('#8a7a5a', bx + iw - 6, py0 + 3, 1, 4);
+    f('#14141c', mx - 10, wallTop + 2, 20, 6); f('#e8e0c8', mx - 9, wallTop + 3, 18, 4); for (let k = 0; k < 3; k++) f('#3a3440', mx - 6 + k * 5, wallTop + 4, 2, 2);
+  } else if (K === 'shrine') { f('#c8b07a', mx - 8, py0 - 1, 16, 1); for (let x = mx - 7; x < mx + 8; x += 4) f('#f8f4ea', x, py0, 2, 3);
+  } else if (K === 'inn') { // 객주: 짐 꾸러미와 항아리, 처마에 등, 문 옆 천 간판
+    f('#1a1014', ox + 2, lh - base - 9, 10, 9); f('#c0a070', ox + 3, lh - base - 8, 8, 7); f('#8a6a40', ox + 3, lh - base - 5, 8, 1); f('#6a4c30', ox + 6, lh - base - 8, 1, 7);
+    for (const jx of [ox + fw - 12, ox + fw - 6]) { f('#1a1014', jx - 1, lh - base - 9, 7, 9); f('#6a3a22', jx, lh - base - 8, 5, 7); f('#9a5a34', jx + 1, lh - base - 7, 2, 4); f('#3a2216', jx, lh - base - 8, 5, 1); }
+    f('#1a1014', mx + 9, py0 - 1, 6, 12); f('#e8dcc0', mx + 10, py0, 4, 10); f('#2a5a8a', mx + 11, py0 + 2, 2, 6);
+    f('#1a1014', mx - 13, wallTop + 2, 5, 7); f('#c8402f', mx - 12, wallTop + 3, 3, 5); f('#f0a030', mx - 12, wallTop + 4, 1, 2);
+  }
   f('rgba(16,10,24,0.5)', ox, wallTop, fw, 3);
   const RH = wallTop + 4;
-  if (h.roof === 'tile') roofTile(g, lw, RH, temple); else roofStraw(g, lw, RH);
+  if (h.roof === 'tile') roofTile(g, lw, RH, temple || K === 'office'); else roofStraw(g, lw, RH);
+  if (K === 'shrine') { // 무당집: 지붕 위로 솟은 신대(붉은·푸른 깃발), 처마 끝에 매단 오방색 천 줄
+    const O = ['#3a62b0', '#c8402f', '#e8c050', '#f2eee2', '#2f7a5e'];
+    for (let x = ox + 3, k = 0; x < ox + fw - 3; x += 4, k++) { const L = 6 + ((k * 5) % 4); f('#1a1014', x - 1, RH - 3, 3, L + 1); f(O[k % 5], x, RH - 3, 1, L); }
+    f('#1a1014', ox + 1, RH - 4, fw - 2, 1);
+    const sx = ox + fw - 6; f('#1a1014', sx - 1, 1, 3, lh - base - 1); f('#8e5e36', sx, 2, 1, lh - base - 3);
+    f('#1a1014', sx - 9, 1, 9, 12); f('#c8402f', sx - 8, 2, 7, 5); f('#3a62b0', sx - 8, 7, 7, 5); f('#f2eee2', sx - 8, 6, 7, 1);
+  }
   if (h.name === '대장간') { const cx2 = lw - 16; f('#2a2620', cx2 - 1, 0, 8, 9); f('#7a746a', cx2, 0, 6, 8); f('#a09a8e', cx2, 0, 2, 8); f('#1a1614', cx2, 0, 6, 2); }
   return inkOutline(c);
 }
@@ -1216,17 +1248,17 @@ function spawnBots() {
     const role = i === 0 ? 'forge' : i === 1 ? 'board' : i % 3 === 0 ? 'field' : 'town';
     const kind = kinds[i % 4];
     const col = { A: ['#c8402f', '#3d62a8', '#79b04c', '#e8b84a', '#9a6ad0'][i % 5], X: GEAR.weapon_col[i % 4], C: GEAR.rarity_col[(i + 1) % 4] };
-    const b = { name: '[봇] ' + names[i], kind, col, role, x: (23.8 + rng() * 17.5) * TS, y: (37.6 + rng() * 2.6) * TS, tx: 0, ty: 0, t: rng() * 3, face: 1, walk: 0, act: 0, wait: 0, target: null };
+    const b = { name: '[봇] ' + names[i], kind, col, role, x: (23.8 + rng() * 21) * TS, y: (39.2 + rng() * 1.5) * TS, tx: 0, ty: 0, t: rng() * 3, face: 1, walk: 0, act: 0, wait: 0, target: null };
     if (role === 'forge') { b.x = 25.0 * TS; b.y = 45.6 * TS; }
-    if (role === 'board') { b.x = 28.3 * TS; b.y = 37.4 * TS; }
+    if (role === 'board') { b.x = 33.2 * TS; b.y = 31.4 * TS; }
     pickBotGoal(b); state.bots.push(b);
   }
 }
 function pickBotGoal(b) {
   if (b.role === 'field') {
-    if (zoneAt(b.x, b.y) === '저잣거리') { b.tx = 32.5 * TS; b.ty = 30 * TS; }
-    else { b.tx = (24 + rng() * 16) * TS; b.ty = (16 + rng() * 14) * TS; }
-  } else if (b.role === 'town') { b.tx = (23.5 + rng() * 18) * TS; b.ty = (37.5 + rng() * 2.5) * TS; if (rng() < 0.4) { b.tx = (31 + rng() * 2.5) * TS; b.ty = (34.5 + rng() * 11) * TS; } }
+    if (zoneAt(b.x, b.y) === '저잣거리') { b.tx = 32.5 * TS; b.ty = 23 * TS; }
+    else { b.tx = (24 + rng() * 16) * TS; b.ty = (16 + rng() * 7) * TS; }
+  } else if (b.role === 'town') { b.tx = (23.5 + rng() * 22) * TS; b.ty = (39.1 + rng() * 1.6) * TS; if (rng() < 0.4) { b.tx = (31 + rng() * 2.5) * TS; b.ty = (26.5 + rng() * 19) * TS; } }
   else { b.tx = b.x; b.ty = b.y; }
   b.wait = 1 + rng() * 3;
 }
@@ -2567,7 +2599,7 @@ function foxResolve() {
 // ---- 파티 던전 '도깨비 굴' · 주간 도전 -------------------------------------------------------
 // 저잣거리 동문 밖 굴 입구로 들어가면 지도 맨 동쪽 굴(방 셋, 아래에서 위로)로 옮겨진다. 봇 둘(포졸·무녀)이 함께한다.
 // 방마다 무리가 차례로 몰려오고, 다 비우면 다음 방 금줄이 풀린다. 마지막 방엔 우두머리. 주마다 굴의 요괴가 바뀐다.
-const DUN_DOOR = { x: 45.5 * TS, y: 37.2 * TS };
+const DUN_DOOR = { x: 49.0 * TS, y: 37.2 * TS };
 const DUN_ROOMS = [{ y0: 47, y1: 62 }, { y0: 27, y1: 42 }, { y0: 5, y1: 22 }];
 const DUN_GATES = [44, 24]; // 방 사이 금줄 줄 (방 0→1, 1→2)
 const weekNo = () => { const q = new URLSearchParams(location.search).get('week'); return q !== null ? +q : Math.floor((Date.now() / 864e5 + 3) / 7); }; // 월요일마다 바뀐다
@@ -3142,7 +3174,7 @@ function drawWorld() {
   drawShots(t); drawFx(t);
   drawGrade(cx, cy);
   // 이름표와 표시는 빛 위에 또렷하게
-  for (const h of HOUSES) if (h.name) nameTag(h.name, (h.x + h.w / 2) * TS, h.y * TS - (h.temple ? 66 : 50), h.name === '치유소' ? '#ffb0a0' : UI.text, 15);
+  for (const h of HOUSES) if (h.name) nameTag(h.name, (h.x + h.w / 2) * TS, h.y * TS - (h.temple ? 66 : 50), h.kind === 'shrine' ? '#ffb0a0' : UI.text, 15);
   nameTag('게시판', (BOARD[0] + 0.5) * TS, BOARD[1] * TS - 108, UI.gold, 14);
   nameTag('도깨비 굴', DUN_DOOR.x, 37 * TS - 150, '#9cf0d0', 15);
   for (const tl of state.tele) if (tl.src && !tl.src.dead) { const hh = (tl.src.leader ? 3 : CPX) * A.SPR[tl.src.kind].idle.h; seal(tl.src.x, tl.src.y - hh - 34, 42, '흉'); textO(tl.name, tl.src.x + 32, tl.src.y - hh - 34, 17, '#ff8a6a', 'left', true); }

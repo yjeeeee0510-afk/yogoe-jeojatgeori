@@ -277,9 +277,9 @@ window.STARTERS = ['wisp', 'water', 'jang'];
 
 // 들판의 무리: [영역, 우두머리 or null, 졸개 목록, 레벨, 타일 x, 타일 y]
 window.PACKS = [
-  ['들판', null, ['wisp'], 1, 31, 29],
-  ['들판', null, ['wisp', 'wisp'], 1, 24, 26],
-  ['들판', null, ['wisp'], 1, 38, 25],
+  ['들판', null, ['wisp'], 1, 31, 22],
+  ['들판', null, ['wisp', 'wisp'], 1, 24, 20],
+  ['들판', null, ['wisp'], 1, 38, 21],
   ['들판', null, ['toad'], 2, 44, 21],
   ['들판', 'club', ['wisp', 'wisp'], 3, 31, 18],
   ['들판', null, ['wisp', 'toad'], 2, 19, 19],
