@@ -470,6 +470,12 @@ window.CONFIG = {
   unite_kill: { value: 6, min: 0, max: 30, step: 1 },           // 합동 게이지: 요괴를 쓰러뜨릴 때마다
   unite_mult: { value: 3, min: 1, max: 10, step: 0.5 },         // 합동기 피해 배율 (나와 동료 공격을 더한 값에 곱함)
   unite_r: { value: 240, min: 100, max: 500, step: 10 },        // 합동기 범위, 픽셀
+  boon1_lv: { value: 15, min: 1, max: 100, step: 1 },           // 1차 전직 뒤 작은 보상 하나: 비기를 다시 쓰는 시간이 줄어든다 (LEVEL-BOON-001)
+  boon1_cd: { value: 1, min: 0, max: 5, step: 0.5 },            // 그때 줄어드는 시간, 초
+  boon2_lv: { value: 20, min: 1, max: 100, step: 1 },           // 작은 보상 둘: X·C 기술 피해가 는다 (부른 요괴도)
+  boon2_mult: { value: 0.1, min: 0, max: 1, step: 0.05 },       // 그때 느는 비율
+  boon3_lv: { value: 23, min: 1, max: 100, step: 1 },           // 작은 보상 셋: 합동 게이지가 빨리 찬다
+  boon3_gain: { value: 0.1, min: 0, max: 1, step: 0.05 },       // 그때 느는 비율
   tal_max: { value: 5, min: 1, max: 10, step: 1 },              // 재주 하나를 올릴 수 있는 횟수
 
   // ---- 불가사리 (두 번째 보스) ----
