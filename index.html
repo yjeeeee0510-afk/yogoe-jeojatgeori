@@ -4465,7 +4465,7 @@ function drawStarter() {
 }
 
 // ---- 도감·동료·장비 (Tab) ------------------------------------------------------------------
-const TABS = ['도감', '동료', '장비', '사냥꾼'];
+const TABS = ['도감', '동료', '장비', '사냥꾼'], DEX_PAGE = 16;
 function menuRows() {
   if (state.menu.tab === 1) return [...state.party.map(m => ({ m, inParty: true })), ...state.box.map(m => ({ m, inParty: false }))];
   if (state.menu.tab === 3) return Object.keys(TALENTS).map(k => ({ tk: k }));
@@ -4478,6 +4478,11 @@ function menuUpdate() {
   if (pressed('Tab') || pressed('Escape')) { state.mode = 'world'; save(); return; }
   if (pressed('ArrowLeft') || pressed('KeyA')) { M.tab = (M.tab + TABS.length - 1) % TABS.length; M.i = 0; sfx.ok(); }
   if (pressed('ArrowRight') || pressed('KeyD')) { M.tab = (M.tab + 1) % TABS.length; M.i = 0; sfx.ok(); }
+  if (M.tab === 0) { // 도감은 열여섯 종씩 쪽을 나눠 넘긴다
+    const last = Math.ceil(Object.keys(Y).length / DEX_PAGE) - 1, d = (pressed('ArrowDown') || pressed('KeyS') ? 1 : 0) - (pressed('ArrowUp') || pressed('KeyW') ? 1 : 0), to = Math.max(0, Math.min(last, (M.page || 0) + d));
+    if (to !== (M.page || 0)) { M.page = to; sfx.ok(); }
+    return;
+  }
   const rows = menuRows();
   if (pressed('ArrowUp') || pressed('KeyW')) M.i = Math.max(0, M.i - 1);
   if (pressed('ArrowDown') || pressed('KeyS')) M.i = Math.min(Math.max(0, rows.length - 1), M.i + 1);
@@ -4519,11 +4524,12 @@ function drawMenu() {
   box(160, 70, 960, 580);
   TABS.forEach((n, i) => { const x = 190 + i * 150; box(x, 86, 140, 48, i === M.tab); textO(n, x + 70, 110, 20, i === M.tab ? UI.gold : UI.dim, 'center', true); });
   const tch = document.body.classList.contains('touch');
-  text(tch ? '끌어서 탭·고르기 · 도감 버튼 닫기' : '← → 탭 · ↑ ↓ 고르기 · Tab 닫기', 1096, 110, 13, UI.dim, 'right');
+  text(tch ? `끌어서 탭·${M.tab ? '고르기' : '쪽 넘기기'} · 도감 버튼 닫기` : `← → 탭 · ↑ ↓ ${M.tab ? '고르기' : '쪽 넘기기'} · Tab 닫기`, 1096, 110, 13, UI.dim, 'right');
   if (M.tab === 0) {
-    // 한 줄에 여덟 칸, 두 줄 (요괴 열여섯). 아래엔 도감 보상 사다리
-    const kinds = Object.keys(Y), cols = 8, cw = 106, ch = 196;
-    kinds.forEach((k, i) => {
+    // 한 줄에 여덟 칸, 두 줄 (한 쪽에 열여섯). 아래엔 도감 보상 사다리
+    const kinds = Object.keys(Y), cols = 8, cw = 106, ch = 196, pages = Math.ceil(kinds.length / DEX_PAGE), page = Math.min(M.page || 0, pages - 1);
+    scrollBar(1084, 148, ch * 2 + 6, page, 1, pages);
+    kinds.slice(page * DEX_PAGE, (page + 1) * DEX_PAGE).forEach((k, i) => {
       const x = 184 + (i % cols) * (cw + 6), y = 148 + Math.floor(i / cols) * (ch + 6), caught = state.dex[k] || 0, seen = state.seen[k], mx = x + cw / 2;
       box(x, y, cw, ch);
       const sp = A.SPR[k].idle, tc = TYPE_COL[Y[k].type] || '#8a8aa0', sc = [2, 1.5, 1].find(v => sp.w * v <= cw - 14 && sp.h * v <= 112) || 1; // 큰 요괴는 줄여서 칸에 맞춘다
@@ -4531,7 +4537,9 @@ function drawMenu() {
       ctx.fillStyle = caught ? A.shade(tc, -0.55) : '#1a1a2e'; ctx.beginPath(); ctx.ellipse(mx, y + 70, cw / 2 - 6, 51, 0, 0, TAU); ctx.fill();
       if (caught) { ctx.fillStyle = A.shade(tc, -0.35); ctx.beginPath(); ctx.ellipse(mx, y + 104, 50, 14, 0, 0, TAU); ctx.fill(); }
       if (caught) spr(sp, mx, y + 114, sc, 1); else if (seen) spr(sp, mx, y + 114, sc, 1, true, 0.25); else spr(sp, mx, y + 114, sc, 1, true, 0.08);
-      textO(caught || seen ? Y[k].name : '???', mx, y + 140, Y[k].name.length > 5 ? 14 : 17, caught ? UI.text : UI.dim, 'center', true);
+      const nm = caught || seen ? Y[k].name : '???'; let ns = 17; for (ctx.font = `bold ${ns}px ${FONT}`; ns > 10 && ctx.measureText(nm).width > cw - 14; ctx.font = `bold ${ns}px ${FONT}`) ns--; // 긴 이름은 칸에 맞게 줄이고, 그래도 길면 두 줄로
+      if (ns > 12) textO(nm, mx, y + 140, ns, caught ? UI.text : UI.dim, 'center', true);
+      else { const cut = nm.includes(' ') ? nm.indexOf(' ') : Math.ceil(nm.length / 2); [nm.slice(0, cut), nm.slice(cut).trim()].forEach((l, j) => textO(l, mx, y + 130 + j * 15, 13, caught ? UI.text : UI.dim, 'center', true)); }
       if (caught || seen) textO(Y[k].type, mx, y + 162, 14, TYPE_COL[Y[k].type], 'center', true);
       text(caught ? `봉인 ${caught}` : seen ? '본 적 있음' : '아직 못 봄', mx, y + 182, 13, caught ? UI.gold : UI.dim);
     });
@@ -4539,7 +4547,7 @@ function drawMenu() {
     // 도감 보상 사다리: 받은 것은 금빛, 다음 것은 밝게, 나머지는 흐리게
     const ry = 560, rx0 = 196, rw = 870, step = rw / DEX_REWARDS.length;
     ctx.fillStyle = UI.frame; ctx.fillRect(rx0, ry + 14, rw, 3);
-    ctx.fillStyle = UI.gold; ctx.fillRect(rx0, ry + 14, Math.min(rw, step * (DEX_REWARDS.filter(([need]) => n >= need).length - 0.5)), 3);
+    ctx.fillStyle = UI.gold; ctx.fillRect(rx0, ry + 14, Math.max(0, Math.min(rw, step * (DEX_REWARDS.filter(([need]) => n >= need).length - 0.5))), 3);
     const nextI = DEX_REWARDS.findIndex(([need]) => !got.includes(need));
     DEX_REWARDS.forEach(([need, what], i) => {
       const cx = rx0 + step * (i + 0.5), ok = got.includes(need), nx = i === nextI;
@@ -4550,6 +4558,7 @@ function drawMenu() {
       if (w !== what.replace(/^도감 완성! /, '')) w += '…';
       text(w, cx, ry + 44, 12, ok ? UI.gold : nx ? UI.text : UI.dim, 'center');
     });
+    if (pages > 1) textO(`${page > 0 ? '▲ ' : ''}${page + 1} / ${pages}쪽${page < pages - 1 ? ' ▼' : ''}`, W / 2, 630, 16, UI.text, 'center', true);
     textO(`도감 ${n}/${kinds.length}`, 1100, 630, 18, UI.gold, 'right', true);
     textO('상성: 불 > 나무 > 물 > 불', 200, 630, 15, UI.text, 'left', true);
   }
