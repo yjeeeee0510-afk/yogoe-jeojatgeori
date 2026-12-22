@@ -457,6 +457,8 @@ const FACES = {
       for (const [k, key] of [['wisp', 'wisp'], ['toad', 'toad'], ['dok', 'club'], ['jang', 'jang'], ['jangsan', 'jangsan'], ['eoduk', 'eoduk'], ['dokgak', 'dokgak'], ['yeongno', 'yeongno'],
         ['dueok', 'dueok'], ['gangcheol', 'gangcheol'], ['changgwi', 'changgwi'], ['sammokgu', 'sammokgu'], ['mul', 'water'], ['imugi', 'imugi'], ['sangun', 'sangun']]) if (Y12[k]) {
         const idles = fr(Y12[k], 'idle'), acts = fr(Y12[k], 'atk'), old = ART.SPR[key] || {};
+        if (k === 'mul') for (const sp of [...idles, ...acts]) for (const n of ['c', 'white']) { // 물귀신 원화만 왼쪽을 본다: 다른 요괴처럼 오른쪽을 보게 뒤집는다
+          const c = document.createElement('canvas'); c.width = sp.w; c.height = sp.h; const g = c.getContext('2d'); g.translate(sp.w, 0); g.scale(-1, 1); g.drawImage(sp[n], 0, 0); sp[n] = c; }
         const s = { idle: idles[0], idles, act: acts[key === 'water' ? 1 : 2], acts, walk: idles[2] };
         if (old.float) s.float = old.float;
         if (k === 'imugi') s.dives = Y12.imugi.frames.dive ? fr(Y12.imugi, 'dive') : acts; // 솟구치기

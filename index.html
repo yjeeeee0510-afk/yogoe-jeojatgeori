@@ -308,7 +308,7 @@ function box(x, y, w, h, hi, glass) { // 인물 그림체와 같은 창: 굵은 
     ctx.fillStyle = INK; ctx.fillRect(cx, cy, 8, 8); ctx.fillStyle = '#d8463a'; ctx.fillRect(cx + 2, cy + 2, 4, 4); ctx.fillStyle = '#ffe08a'; ctx.fillRect(cx + 3, cy + 3, 2, 2); }
 }
 const CROP = window.YO12 ? { // 새 그림(yo11·yo12)의 얼굴 칸 [x, y, 너비, 높이]
-  wisp: [14, 18, 36, 36], water: [26, 14, 26, 26], jang: [26, 4, 26, 26], club: [18, 20, 30, 30], toad: [18, 0, 34, 34], jangsan: [58, 14, 36, 36], eoduk: [26, 12, 30, 30], dokgak: [38, 12, 32, 32], changgwi: [50, 6, 30, 30],
+  wisp: [14, 18, 36, 36], water: [22, 14, 26, 26], jang: [26, 4, 26, 26], club: [18, 20, 30, 30], toad: [18, 0, 34, 34], jangsan: [58, 14, 36, 36], eoduk: [26, 12, 30, 30], dokgak: [38, 12, 32, 32], changgwi: [50, 6, 30, 30],
   yeongno: [46, 12, 34, 34], dueok: [54, 24, 34, 34], gangcheol: [56, 14, 34, 34], sammokgu: [48, 8, 30, 30], bul: [64, 26, 38, 38], imugi: [52, 12, 38, 38], sangun: [62, 12, 36, 36], fox: [64, 30, 28, 28], geuseun: [26, 12, 30, 30], inmyeon: [46, 12, 34, 34], samjok: [48, 8, 30, 30] }
   : { wisp: [6, 22, 32, 32], water: [8, 10, 28, 28], jang: [6, 14, 32, 32], club: [6, 8, 32, 32], toad: [6, 0, 32, 32], jangsan: [8, 0, 28, 28], eoduk: [6, 5, 32, 32], dueok: [34, 26, 32, 32] };
 if (window.NPC8) Object.assign(CROP, { jumo: [15, 3, 30, 30], smith: [14, 5, 30, 30], hunjang: [7, 5, 30, 30], pojol: [23, 10, 30, 30], seonbi: [14, 7, 30, 30], peddler: [14, 6, 30, 30], mudang: [22, 13, 30, 30], child: [9, 3, 26, 26] }); // 새 NPC 얼굴 칸
@@ -410,19 +410,19 @@ function tailRot(deg) { // 꼬리를 밑동 기준으로 돌린 그림 (4도 단
 }
 function drawFox(x, y, px, face, t, tails, charge, flash, o) { // 구미호: 꼬리(남은 체력만큼) → 몸 → 여우구슬. o를 주면 움직일 때 걷기 그림
   if (A.SPR.fox.v6) { // 구미호 150칸판 (yo11.js): 남은 꼬리 수마다 미리 그린 그림. 공격 그림은 공격을 시작할 때 거리로 고른 것 (o.atkKind)
-    const F = A.SPR.fox, mv = o && o.walk !== o._lw; if (o) o._lw = o.walk;
+    const F = A.SPR.fox, mv = o && walking(o);
     const k = charge ? (o && o.atkKind === 'claw' ? 'claw' : 'atk') : 'idle', i = Math.floor(t * (charge ? 8 : mv ? 8 : 5)) % 4;
     const sp = F.get(k, Math.max(1, Math.min(9, tails)), i);
     shadowAt(x, y, sp.w * px * 0.45); spr(sp, x, y, px, face, flash); return;
   }
   if (A.SPR.fox.v5) { // 애니풍 은빛 구미호: 꼬리 아홉이 따로 그려져, 체력이 줄면 바깥 꼬리부터 사라진다. 여우구슬은 그림에 들어 있음
-    const F = A.SPR.fox, mv = o && o.walk !== o._lw; if (o) o._lw = o.walk;
+    const F = A.SPR.fox, mv = o && walking(o);
     const k = charge ? 'atk' : 'idle', i = Math.floor(t * (charge ? 8 : mv ? 8 : 5)) % 4, keep = new Set([4, 3, 5, 2, 6, 1, 7, 0, 8].slice(0, tails));
     shadowAt(x, y, F.idle.w * px * 0.45);
     for (let j = 0; j < 9; j++) if (keep.has(j)) spr(F.tails[k][i][j], x, y, px, face, flash);
     spr((charge ? F.atks : F.idles)[i], x, y, px, face, flash); return;
   }
-  const mv = o && o.walk !== o._lw; if (o) o._lw = o.walk;
+  const mv = o && walking(o);
   const B = mv && A.SPR.fox.walk && Math.floor(o.walk / 2.2) % 2 ? A.SPR.fox.walk : A.SPR.fox.idle, hx = (A.FOX_HIP[0] + 1 - B.w / 2) * px, hy = -(B.h - A.FOX_HIP[1] - 1) * px;
   ctx.save(); ctx.translate(Math.round(x), Math.round(y)); if (face < 0) ctx.scale(-1, 1);
   shadowAt(0, 0, B.w * px * 0.8);
@@ -2176,13 +2176,14 @@ function useArt() {
       for (const e of foes()) { const vx = p.x - sx, vy = p.y - sy, L2 = vx * vx + vy * vy || 1, top = Math.max(0, bodyTop(e) - reachB(e));
         const near = [0, 0.5, 1].some(h => { const ey = e.y - top * h, u = Math.max(0, Math.min(1, ((e.x - sx) * vx + (ey - sy) * vy) / L2)); return Math.hypot(e.x - (sx + vx * u), ey - (sy + vy * u)) < 60 + reachB(e); }); // 발·가슴·머리
         if (near) hurtFoe(e, p, st.atk, null, mult * slashMult(), true); }
-      state.fx.push({ k: 'slash', x: (sx + p.x) / 2, y: p.y - 30, a: Math.atan2(dy, dx), t: 0, life: 0.3, big: true });
+      const art = window.SWORD_FX && SWORD_FX.make('dash', p.x, p.y, Math.hypot(p.x - sx, p.y - sy), Math.atan2(dy, dx));
+      state.fx.push(art || { k: 'slash', x: (sx + p.x) / 2, y: p.y - 30, a: Math.atan2(dy, dx), t: 0, life: 0.3, big: true });
       for (let i = 0; i < 6; i++) burst(sx + (p.x - sx) * i / 5, sy + (p.y - sy) * i / 5 - 30, '#cfe8ff', 2, 60);
     } else { // 회오리 베기 / 천검: 둘레를 모두 벤다
       const R = t === 2 ? 150 : 230;
       for (const e of foes()) { const d = dist(p, e); if (bodyDist(e, p.x, p.y, reachB(e)) > R + reachB(e)) continue; hurtFoe(e, p, st.atk, null, mult * slashMult(), true);
         if (!e.boss) { e.kbx = (e.x - p.x) / (d || 1) * 380; e.kby = (e.y - p.y) / (d || 1) * 380; e.kbt = 0.2; if (t === 3) e.stun = tune.skill_stun; } }
-      const art = t === 3 && window.SWORD_FX && SWORD_FX.make('sky', p.x, p.y, R, 0);
+      const art = window.SWORD_FX && SWORD_FX.make(t === 3 ? 'sky' : 'whirl', p.x, p.y, R, 0);
       state.fx.push(art || { k: 'ring', x: p.x, y: p.y - 10, r: R, col: [160, 210, 255], t: 0, life: 0.45 });
       if (art) ; else if (t === 3) for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; state.fx.push({ k: 'sky', x: p.x + Math.cos(a) * R * 0.6, y: p.y + Math.sin(a) * R * 0.45, t: -i * 0.03, life: 0.45 }); }
       else for (let i = 0; i < 4; i++) state.fx.push({ k: 'slash', x: p.x + Math.cos(i * 1.57) * 60, y: p.y - 30 + Math.sin(i * 1.57) * 40, a: i * 1.57 + 1.57, t: 0, life: 0.3, big: true });
@@ -3420,7 +3421,7 @@ function drawCave(o, t) { // 굴 입구: 바위 무더기에 뚫린 검은 아�
   R(-90, -96, 180, 9, '#86827a'); R(-60, -108, 30, 6, '#9a968c'); R(24, -120, 18, 6, '#a8a49a');
   R(-45, -72, 90, 75, INK); R(-39, -66, 78, 66, '#0a0810'); R(-30, -78, 60, 9, INK);
   for (const s of [-1, 1]) { const lx = x + s * 72, ly = y - 40, fl = 0.7 + 0.3 * Math.sin(t * 7 + s);
-    ctx.globalCompositeOperation = 'lighter'; light(lx, ly, 60, [80, 240, 200], 0.5 * fl); ctx.globalCompositeOperation = 'source-over';
+    ctx.globalCompositeOperation = 'lighter'; light(lx, ly, 60, [80, 240, 200], 0.5 * fl); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; // 안 되돌리면 다음에 그리는 사람이 흐려진다
     R(s * 72 - 6, -52, 12, 18, INK); R(s * 72 - 3, -49, 6, 12, fl > 0.85 ? '#e8fff8' : '#7cf0d0'); }
 }
 
@@ -3794,9 +3795,11 @@ function drawMapLayer(cx, cy) {
   if (TOWN) ctx.drawImage(TOWN.c, TOWN.x * TS - cx, TOWN.y * TS - cy, TOWN.w * TS, TOWN.h * TS);
 }
 function setFor(kind, col) { return kind === 'hunter' ? A.hunter(col) : A.SPR[kind]; }
+// 걷는 중인가: 게임이 한 걸음 나아갔을 때만 새로 따진다. 화면이 60번보다 자주 바뀌는 모니터에서 걸음 사이에 다시 그려도 선 모습이 섞이지 않게
+function walking(o) { if (o._lt !== state.t) { o._mv = o._lw !== undefined && o.walk !== o._lw; o._lw = o.walk; o._lt = state.t; } return o._mv; }
 function drawActor(o, kind, x, y, px, col, extra = {}) {
   const set = setFor(kind, col);
-  const moving = o.walk !== o._lw; o._lw = o.walk;
+  const moving = walking(o);
   if (set.dirs) return drawActor6(o, set, x, y, px, extra, moving);
   let sp = set.idles ? set.idles[(Math.floor(state.t * 5 + x * 0.013) % 4 + 4) % 4] : set.idle; // 애니풍 그림은 숨쉬기 4장
   if (o.act > 0 && set.act) sp = set.acts ? set.acts[1 + Math.floor(state.t * 10) % 3] : set.act;
@@ -4282,7 +4285,7 @@ function tinted(sp, col) { // 그림 모양 그대로 한 가지 색 (불가사�
   const o = { c, white: c, w: sp.w, h: sp.h }; TINT.set(key, o); return o;
 }
 function drawBul(f, t) {
-  const set = A.SPR.bul, moving = f.walk !== f._lw; f._lw = f.walk;
+  const set = A.SPR.bul, moving = walking(f);
   let sp;
   if ((f.act > 0 || f.dash > 0) && set.act) sp = set.act;                                     // 들이받기·물기: 포효 자세
   else if (f.tele && set.act) sp = set.roars ? set.roars[Math.min(3, 1 + Math.floor(t * 8) % 3)] : set.act; // 돌진 예고: 고개를 쳐들며 으르렁
@@ -4339,7 +4342,7 @@ function drawPlayer(t) {
   ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.22 + 0.06 * Math.sin(t * 3); ctx.drawImage(glowSpr(255, 210, 120), p.x - 40, p.y - 13, 80, 26); ctx.restore();
   if (p.dead) ctx.globalAlpha = Math.max(0, p.dead / 1.6);
   drawActor(p, 'hunter', p.x, p.y, CPX, col, { alpha: p.roll > 0 || p.hood > 0 ? 0.55 : (p.inv > 0 && Math.floor(t * 20) % 2 ? 0.6 : null) });
-  if (p.roll > 0) { ctx.globalAlpha = 0.25; drawActor({ walk: p.walk, face: p.face, _dir: p._dir, _lf: p.face }, 'hunter', p.x - p.rx * 26, p.y - p.ry * 26, CPX, col, { noShadow: true }); }
+  if (p.roll > 0) { ctx.globalAlpha = 0.25; drawActor({ walk: p.walk, face: p.face, _dir: p._dir, _lf: p.face, _mv: true, _lt: state.t }, 'hunter', p.x - p.rx * 26, p.y - p.ry * 26, CPX, col, { noShadow: true }); }
   ctx.globalAlpha = 1;
   if (p.bind > 0) { const x = Math.round(p.x / 3) * 3, y = Math.round(p.y / 3) * 3; for (const [b, c] of [[-54, '#c8384a'], [-36, '#e86a78'], [-18, '#c8384a']]) { ctx.fillStyle = INK; ctx.fillRect(x - 27, y + b - 3, 54, 12); ctx.fillStyle = c; ctx.fillRect(x - 24, y + b, 48, 6); } }
   if (p.glow > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = p.glow * 0.7; const g2 = ctx.createLinearGradient(0, p.y - 170, 0, p.y); g2.addColorStop(0, 'rgba(255,230,140,0)'); g2.addColorStop(1, 'rgba(255,230,140,0.9)'); ctx.fillStyle = g2; ctx.fillRect(p.x - 27, p.y - 170, 54, 170); ctx.restore(); }
