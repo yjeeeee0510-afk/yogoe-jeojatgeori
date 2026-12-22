@@ -62,6 +62,7 @@
 <script src="yo13.js"></script>
 <script src="npc13.js"></script>
 <script src="hunter-looks.js"></script>
+<script src="fx-sword.js"></script>
 <script src="sprites4.js"></script>
 <script>
 'use strict';
@@ -2087,9 +2088,10 @@ function bladeCut(R, cone, type, mult, kb, col, step) {
   const p = state.p, st = pStats(), aim = aimAt(R + 60), [dx, dy] = aimFace(p, aim);
   if (step && aim && bodyDist(aim.e, p.x, p.y) > R * 0.6) move(p, dx * step, dy * step, 14, 'p');
   p.act = 0.24; sfx.combo();
-  if (cone < 0) state.fx.push({ k: 'ring', x: p.x, y: p.y - 10, r: R, col, t: 0, life: 0.4 });
   const q = cone < 0 ? 0 : 0.3, a = Math.atan2(dy, dx); // 둘레 베기는 나를 가운데 두고 한 바퀴
-  state.fx.push({ k: 'slash', x: p.x + dx * R * q, y: p.y - 30 + dy * R * q * 0.8, a, t: 0, life: cone < 0 ? 0.36 : 0.28, big: true, col, size: R / (cone < 0 ? 85 : 100), w: cone < 0 ? 0.6 : 1 });
+  const art = type && window.SWORD_FX && SWORD_FX.make(cone < 0 ? 'water' : 'fire', p.x, p.y, R, a); // 불칼·물결 베기 그림(fx-sword.js), 없으면 예전 효과
+  if (!art && cone < 0) state.fx.push({ k: 'ring', x: p.x, y: p.y - 10, r: R, col, t: 0, life: 0.4 });
+  state.fx.push(art || { k: 'slash', x: p.x + dx * R * q, y: p.y - 30 + dy * R * q * 0.8, a, t: 0, life: cone < 0 ? 0.36 : 0.28, big: true, col, size: R / (cone < 0 ? 85 : 100), w: cone < 0 ? 0.6 : 1 });
   for (const e of foes()) {
     const pad = e.boss ? (e.kind === 'bul' ? 85 : 60) : 0, ex = e.x - p.x, ey = e.y - p.y, d = Math.hypot(ex, ey) || 1, by = bodyAt(e, p.y, pad) - p.y, bd = Math.hypot(ex, by);
     if (bd >= R + pad || (cone >= 0 && bd >= 30 && (ex * dx + by * dy) / bd <= cone)) continue;
@@ -2155,8 +2157,9 @@ function useArt() {
       const R = t === 2 ? 150 : 230;
       for (const e of foes()) { const d = dist(p, e); if (bodyDist(e, p.x, p.y, reachB(e)) > R + reachB(e)) continue; hurtFoe(e, p, st.atk, null, mult * slashMult(), true);
         if (!e.boss) { e.kbx = (e.x - p.x) / (d || 1) * 380; e.kby = (e.y - p.y) / (d || 1) * 380; e.kbt = 0.2; if (t === 3) e.stun = tune.skill_stun; } }
-      state.fx.push({ k: 'ring', x: p.x, y: p.y - 10, r: R, col: [160, 210, 255], t: 0, life: 0.45 });
-      if (t === 3) for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; state.fx.push({ k: 'sky', x: p.x + Math.cos(a) * R * 0.6, y: p.y + Math.sin(a) * R * 0.45, t: -i * 0.03, life: 0.45 }); }
+      const art = t === 3 && window.SWORD_FX && SWORD_FX.make('sky', p.x, p.y, R, 0);
+      state.fx.push(art || { k: 'ring', x: p.x, y: p.y - 10, r: R, col: [160, 210, 255], t: 0, life: 0.45 });
+      if (art) ; else if (t === 3) for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; state.fx.push({ k: 'sky', x: p.x + Math.cos(a) * R * 0.6, y: p.y + Math.sin(a) * R * 0.45, t: -i * 0.03, life: 0.45 }); }
       else for (let i = 0; i < 4; i++) state.fx.push({ k: 'slash', x: p.x + Math.cos(i * 1.57) * 60, y: p.y - 30 + Math.sin(i * 1.57) * 40, a: i * 1.57 + 1.57, t: 0, life: 0.3, big: true });
     }
     sfx.combo(); state.shake = Math.max(state.shake, 6);
@@ -4057,7 +4060,7 @@ function drawWorld() {
     else if (state.raid.kind === 'bul') { if (!f.dead || state.raidWin) L.push({ y: f.y, d: () => drawBul(f, t) }); }
     else if (!f.dead || state.raidWin) L.push({ y: f.y, d: () => drawFox(f.x, f.y, foxPx(), f.face, t, foxTails(), !!f.tele || (A.SPR.fox.v6 && f.act > 0), f.hurt > 0 && Math.floor(f.hurt * 24) % 2 === 1, f) });
   }
-  L.push({ y: p.y, d: () => drawPlayer(t) });
+  L.push({ y: p.y, d: () => { for (const f of state.fx) if (f.k === 'sheet') SWORD_FX.draw(ctx, f, 0); drawPlayer(t); } });
   L.sort((a, b) => a.y - b.y).forEach(o => {
     const hide = o.box && o.y > p.y && p.x > o.box[0] && p.x < o.box[1] && p.y - 40 > o.box[2] && p.y < o.y;
     o.d(hide ? 0.45 : 1);
@@ -4271,6 +4274,7 @@ function drawShots(t) {
 function drawFx(t) {
   for (const f of state.fx) {
     const k = f.t / f.life;
+    if (f.k === 'sheet') { SWORD_FX.draw(ctx, f, 1); continue; }
     if (f.k === 'pt') { // 검은 테두리 달린 네모 조각 (만화풍)
       ctx.globalAlpha = 1 - k * k; const s = k < 0.5 ? 6 : 3, x = Math.round(f.x / 3) * 3, y = Math.round(f.y / 3) * 3;
       ctx.fillStyle = '#140c14'; ctx.fillRect(x - 3, y - 3, s + 6, s + 6); ctx.fillStyle = f.col; ctx.fillRect(x, y, s, s); ctx.globalAlpha = 1; }
