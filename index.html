@@ -140,6 +140,16 @@ addEventListener('mouseup', e => { if (MOUSE[e.button]) keyUp(MOUSE[e.button]); 
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('pointerdown', () => { startAudio(); window.focus(); if (scene === 'title') hit.add('Enter'); }); // 클릭하면 키가 게임으로 오고, 타이틀에서는 시작
 addEventListener('blur', () => { down.clear(); held.clear(); });
+// 창의 목록: 위아래를 누르고 있으면 잠깐 뒤부터 한 칸씩 이어서 움직인다. 그 창에서 새로 누른 것만 이어지고, 다른 것을 누르거나 떼면 멈춘다
+let nav = null; // { code, t: 다음 칸까지 남은 초 }
+const navHeld = code => down.has(code) || (Math.abs(touchMove.y) > Math.abs(touchMove.x) && (code === 'ArrowDown' ? touchMove.y > 0 : touchMove.y < 0)); // 자판이나 휴대폰 이동 막대
+function navKey(code, every = tune.nav_every) { // 이번 걸음에 한 칸 움직이나
+  if (pressed(code)) { nav = { code, t: tune.nav_delay }; return true; }
+  if (!nav || nav.code !== code) return false;
+  if (!navHeld(code)) { nav = null; return false; }
+  nav.t -= STEP; if (nav.t > 0) return false;
+  nav.t += every; return true;
+}
 const isTouchUI = () => document.body.classList.contains('touch');
 const keyN = (key, btn) => isTouchUI() ? btn : key; // 안내 글: 자판 키 이름 / 휴대폰 버튼 이름
 
@@ -1129,6 +1139,8 @@ const sfx = {
   wobble() { sweep(340, 300, 0.06, 'square', 0.12); hiss(0.05, 'highpass', 3000, 3000, 0.08); },
   sealed() { [523, 659, 784, 1047].forEach((f, i) => { sweep(f, f, 0.22, 'triangle', 0.18, i * 0.09); sweep(f * 2, f * 2, 0.12, 'sine', 0.05, i * 0.09); }); hiss(0.7, 'highpass', 6000, 9000, 0.08, 0.3, 1, 0.2); },
   broke() { sweep(300, 120, 0.18, 'sawtooth', 0.18); hiss(0.2, 'bandpass', 2500, 900, 0.2); },
+  dud() { hiss(0.14, 'lowpass', 900, 250, 0.3, 0, 1); sweep(210, 150, 0.22, 'triangle', 0.22); },                             // 강화 실패: 둔탁하게 한 번
+  fall() { hiss(0.12, 'highpass', 3500, 1500, 0.2); [392, 311, 208].forEach((f, i) => sweep(f, f * 0.94, 0.26, 'triangle', 0.22, 0.06 + i * 0.15)); }, // 강화 단계가 떨어짐: 금 가는 소리 뒤로 내려가는 세 음
   coin() { sweep(988, 988, 0.05, 'square', 0.08); sweep(1319, 1319, 0.12, 'square', 0.07, 0.05); },
   loot() { sweep(784, 1046, 0.1, 'triangle', 0.15); },
   rare() { [659, 880, 1175, 1568].forEach((f, i) => sweep(f, f, 0.25, 'triangle', 0.18, i * 0.07)); hiss(0.6, 'highpass', 7000, 9000, 0.07, 0.2, 1, 0.1); },
@@ -1909,7 +1921,7 @@ function storyLine() { // 오른쪽 위 창에 보이는 이야기 한 줄
   if (prog().st >= story().length) return null;
   const cur = prog().st > 0 ? story()[prog().st - 1] : null, next = story()[prog().st];
   if (storyReady()) return { title: cur ? cur.title : atHome() ? '이야기' : next.title, text: `${npcName(next.npc)}에게 말을 거세요`, ready: true };
-  if (jobFirst()) return { title: cur.title, text: '훈장 어른께 1차 전직부터 하세요 (쇠 껍질을 녹일 불 기술이 필요해요)', ready: false };
+  if (jobFirst()) return { title: cur.title, text: state.p.lv < tune.job1_lv ? `레벨 ${tune.job1_lv}이 되면 훈장 어른께 1차 전직을 하세요 (장승골에서 올려도 좋아요)` : '훈장 어른께 1차 전직부터 하세요 (쇠 껍질을 녹일 불 기술이 필요해요)', ready: false };
   const g = cur.goal; return { title: cur.title, text: cur.hint + (g.kind === 'iron' || g.kind === 'bit' || g.kind === 'kill' ? ` (${prog().stProg}/${g.n})` : ''), ready: false };
 }
 function storyTarget() {
@@ -1975,25 +1987,36 @@ const SHOPS = {
 // 대장간: 첫 화면에서 강화·동료 장신구·만들기·녹이기 가운데 하나를 고르면 그 화면으로 들어간다
 const SLOT_GAIN = sl => sl === 'weapon' ? `공격 +${tune.forge_atk}` : sl === 'armor' ? `방어 +${tune.forge_def} · 체력 +${tune.forge_hp}` : `치명 +${(tune.forge_crit * 100).toFixed(1)}%`;
 const forgeShard = up => up >= tune.forge_shard_from ? tune.forge_shard * (up - tune.forge_shard_from + 1) : 0;
+const forgeRate = up => tune[`forge_rate_${Math.min(5, up + 1)}`]; // 지금 단계에서 한 단계 올릴 때의 성공 확률
+const forgeFalls = up => up >= tune.forge_fall_from;               // 실패하면 한 단계 떨어지나
+const forgeRisk = up => forgeFalls(up) ? `실패하면 한 단계 떨어지고(+${up - 1}) 낸 값도 사라진다` : '실패하면 낸 값만 사라지고 단계는 그대로';
+// 두드리기 한 번: 성공하면 +1, 실패하면 그대로이거나 -1. 바뀐 단계 수를 돌려주고, 창에 띄울 결과를 남긴다 (저장은 값을 치르는 shopUpdate가 바로 한다)
+function hammer(it, say) {
+  const up = it.up || 0, d = rng() < forgeRate(up) ? 1 : forgeFalls(up) ? -1 : 0, to = up + d;
+  it.name0 = it.name0 || it.name; it.up = to; it.name = to ? `${it.name0} +${to}` : it.name0;
+  state.shop.msg = say[d](it.name); (d > 0 ? sfx.rare : d < 0 ? sfx.fall : sfx.dud)();
+  state.shop.res = { msg: state.shop.msg, col: d > 0 ? UI.green : d < 0 ? UI.red : UI.dim, label: d > 0 ? `성공! +${up} → +${to}` : d < 0 ? `실패 · 단계 하락 +${up} → +${to}` : `실패 · +${up} 그대로` };
+  events.push({ t: 'forge', slot: it.slot, up, to }); return d;
+}
 const salvageGain = it => tune.salvage_shard * Math.pow(2, it.r) + (it.up || 0) * 2;
 const weakGear = () => state.p.bag.filter(it => it.slot !== 'ally' && compare(it) === '▼');
 function smithRows() {
   const S = state.shop, p = state.p;
   if (!S.page) return [
-    { name: '장비 강화 ▶', desc: '끼고 있는 무기·옷·노리개를 두드려 단계를 올린다', page: 'forge' },
+    { name: '장비 강화 ▶', desc: `끼고 있는 장비의 단계를 올린다. 실패할 수 있고, +${tune.forge_fall_from + 1}부터는 떨어질 수도 있다`, page: 'forge' },
     { name: '동료 장신구 강화 ▶', desc: '데리고 다니는 동료가 단 장신구를 손본다', page: 'ally' },
     { name: '장비 만들기 ▶', desc: '쇳조각과 엽전으로 원하는 칸의 장비를 만든다', page: 'craft' },
     { name: '안 쓰는 장비 녹이기 ▶', desc: '가방의 장비를 녹여 쇳조각으로 바꾼다', page: 'melt' }];
   if (S.page === 'forge') return ['weapon', 'armor', 'charm'].map(sl => {
     const it = p.gear[sl], up = it ? it.up || 0 : 0, max = up >= tune.forge_max, cost = tune.forge_cost * (up + 1), sh = forgeShard(up);
-    return { name: it ? `${GEAR.slots[sl]}: ${it.name}${max ? ' (끝까지 강화함)' : ` → +${up + 1}`}` : `${GEAR.slots[sl]} (낀 것이 없음)`, cost: it && !max ? cost : null, shard: it && !max ? sh : 0,
-      desc: it ? `한 단계마다 ${SLOT_GAIN(sl)} · 최대 +${tune.forge_max} · +${tune.forge_shard_from + 1}부터 쇳조각도 든다` : `${EQN()}에서 장비를 먼저 끼세요`,
+    return { name: it ? `${GEAR.slots[sl]}: ${it.name}${max ? ' (끝까지 강화함)' : ` → +${up + 1}`}` : `${GEAR.slots[sl]} (낀 것이 없음)`, cost: it && !max ? cost : null, shard: it && !max ? sh : 0, up: it && !max ? up : null,
+      desc: it ? `${max ? '' : forgeRisk(up) + ' · '}한 단계마다 ${SLOT_GAIN(sl)} · ${up < tune.forge_shard_from ? `+${tune.forge_shard_from + 1}부터 쇳조각도 든다` : `최대 +${tune.forge_max}`}` : `${EQN()}에서 장비를 먼저 끼세요`,
       none: it ? '끝까지 두드렸네. 이보다 더 단단해지진 않아.' : '끼고 있는 게 없구먼. 장비부터 끼고 오게.', buy: () => forge(sl) };
   });
   if (S.page === 'ally') { const rows = state.party.filter(m => m.eq).map(m => {
       const g = m.eq, up = g.up || 0, max = up >= tune.ally_forge_max;
-      return { name: `${mName(m)}: ${g.name}${max ? ' (끝까지 강화함)' : ` → +${up + 1}`}`, cost: max ? null : tune.ally_forge_cost * (up + 1), shard: max ? 0 : up + 1,
-        desc: `${gearLine(g)} · 한 단계마다 ${Math.round(tune.ally_forge_step * 100)}%씩 더 · 최대 +${tune.ally_forge_max}`, none: '그 장신구는 더 손볼 데가 없네.', buy: () => allyForge(m) };
+      return { name: `${mName(m)}: ${g.name}${max ? ' (끝까지 강화함)' : ` → +${up + 1}`}`, cost: max ? null : tune.ally_forge_cost * (up + 1), shard: max ? 0 : up + 1, up: max ? null : up,
+        desc: `${max ? '' : forgeRisk(up) + ' · '}${gearLine(g)} · 한 단계마다 ${Math.round(tune.ally_forge_step * 100)}%씩 더`, none: '그 장신구는 더 손볼 데가 없네.', buy: () => allyForge(m) };
     });
     return rows.length ? rows : [{ name: '(장신구를 단 동료가 없음)', desc: `${keyN('W 동료 창', '도감 창 동료 탭')}에서 동료를 고르고 ${keyN('X로', '봉인 버튼으로')} 장신구를 달아 주세요`, cost: null, none: '장신구를 단 동료부터 데려오게.' }]; }
   if (S.page === 'craft') return [...['weapon', 'armor', 'charm', 'ally'].map(sl => ({
@@ -2011,9 +2034,9 @@ function openShop(n) { state.shop = { n, i: 0, top: 0, page: null, msg: SHOPS[n.
 function shopRows() { const S = state.shop, rows = SHOPS[S.n.id].rows();
   return S.page ? [...rows, { name: '◀ 뒤로', desc: '', back: true }] : [...rows, { name: '이야기 듣기', desc: '', talk: true }, { name: '나가기', desc: '', bye: true }]; }
 function allyForge(m) {
-  const g = m.eq; g.up = (g.up || 0) + 1; g.name0 = g.name0 || g.name; g.name = `${g.name0} +${g.up}`;
-  const k = g.ahp && g.aatk ? 0.6 : 1; if (g.ahp) g.ahp = Math.round((g.ahp + tune.ally_forge_step * k) * 100) / 100; if (g.aatk) g.aatk = Math.round((g.aatk + tune.ally_forge_step * k) * 100) / 100;
-  syncAllies(); state.shop.msg = `톡, 톡… 작은 것일수록 손이 많이 가지. ${mName(m)}의 ${g.name}, 다 됐네.`; sfx.rare();
+  const g = m.eq, d = hammer(g, { 1: n => `톡, 톡… 작은 것일수록 손이 많이 가지. ${mName(m)}의 ${n}, 다 됐네.`, 0: () => '톡, 톡… 이런, 결이 안 맞네. 이번엔 헛손질일세.', [-1]: n => `톡, 툭! 아이고, 이음매가 벌어졌네. 이제 ${n}일세.` });
+  const k = (g.ahp && g.aatk ? 0.6 : 1) * d; if (g.ahp) g.ahp = Math.round((g.ahp + tune.ally_forge_step * k) * 100) / 100; if (g.aatk) g.aatk = Math.round((g.aatk + tune.ally_forge_step * k) * 100) / 100;
+  syncAllies(); for (const a of state.allies) a.hp = Math.min(a.hp, allyStats(a.m).hpMax);
 }
 function craft(sl, r) {
   const p = state.p; let it;
@@ -2031,8 +2054,8 @@ function shopUpdate() {
   const S = state.shop, rows = shopRows();
   if (pressed('Escape') && S.page) { S.page = null; S.i = 0; S.top = 0; sfx.ok(); return; }
   if (pressed('Escape') || pressed('Tab')) { state.shop = null; state.mode = 'world'; save(); return; }
-  if (pressed('ArrowUp')) { S.i = (S.i + rows.length - 1) % rows.length; sfx.ok(); }
-  if (pressed('ArrowDown')) { S.i = (S.i + 1) % rows.length; sfx.ok(); }
+  if (navKey('ArrowUp') && (S.i > 0 || pressed('ArrowUp'))) { S.i = (S.i + rows.length - 1) % rows.length; sfx.ok(); } // 끝에서 반대쪽으로 도는 것은 새로 눌렀을 때만
+  if (navKey('ArrowDown') && (S.i < rows.length - 1 || pressed('ArrowDown'))) { S.i = (S.i + 1) % rows.length; sfx.ok(); }
   if (pressed('Enter') || pressed('KeyZ') || pressed('Space')) {
     const r = rows[S.i];
     if (r.bye) { state.shop = null; state.mode = 'world'; save(); return; }
@@ -2073,31 +2096,34 @@ function jobNeed(n) { // n차 전직에 모자란 것들
   const p = state.p, out = [], lv = tune[`job${n}_lv`], B = JOBS.boss[n];
   if (p.lv < lv) out.push(`레벨 ${lv}`);
   if (B && !state[B.flag]) out.push(`${B.name} 물리치기`);
+  if (JOBS.trial[n].soon) out.push('앞으로 열릴 새 마을');
   return out;
 }
+const trialOf = tr => ({ ...JOBS.trial[tr.tier], ...(tr.zone ? {} : { zone: JOBS.oldZone[tr.tier], land: null }) }); // 받은 시험의 장소와 마릿수
+const trialAt = T => (T.land ? T.land + ' ' : '') + T.zone;
 const jobCanTry = () => jobT() < 3 && !(state.p.job && state.p.job.trial) && !jobNeed(jobT() + 1).length;
-const trialDone = () => { const tr = state.p.job && state.p.job.trial; return !!tr && tr.prog >= JOBS.trial[tr.tier].n; };
+const trialDone = () => { const tr = state.p.job && state.p.job.trial; return !!tr && tr.prog >= trialOf(tr).n; };
 function jobRows() {
   const p = state.p, t = jobT(), J = p.job;
   if (J.trial) {
-    const L = JOBS.lines[J.trial.line], T = JOBS.trial[J.trial.tier], ok = J.trial.prog >= T.n;
-    const rows = [{ name: ok ? `시험 보고 → ${L.names[J.trial.tier - 1]}` : `시험 중 (${J.trial.prog}/${T.n})`, desc: ok ? '훈장 어른께 보고하고 전직한다' : `${T.zone}에서 ${L.how} 요괴를 ${T.n}마리 쓰러뜨리기`,
-      cost: ok ? 0 : null, none: `아직 멀었느니라. ${T.zone}에서 ${L.how} 요괴를 쓰러뜨리고 오너라.`, buy: () => promote() }];
+    const L = JOBS.lines[J.trial.line], T = trialOf(J.trial), ok = J.trial.prog >= T.n;
+    const rows = [{ name: ok ? `시험 보고 → ${L.names[J.trial.tier - 1]}` : `시험 중 (${J.trial.prog}/${T.n})`, desc: ok ? '훈장 어른께 보고하고 전직한다' : `${trialAt(T)}에서 ${L.how} 요괴를 ${T.n}마리 쓰러뜨리기`,
+      cost: ok ? 0 : null, none: `아직 멀었느니라. ${trialAt(T)}에서 ${L.how} 요괴를 쓰러뜨리고 오너라.`, buy: () => promote() }];
     if (t === 0) rows.push({ name: '다른 길로 바꾸기', desc: '지금 시험을 그만두고 길을 다시 고른다', cost: 0, buy: () => { J.trial = null; state.shop.i = 0; state.shop.msg = '그래, 서두를 것 없다. 다시 골라 보거라.'; } });
     return rows;
   }
   if (t >= 3) return [{ name: `${jobName()} · 끝까지 올랐다`, desc: '더 가르칠 것이 없구나', cost: null, none: '이제 네가 나를 가르쳐야겠구나. 허허.' }];
   const need = jobNeed(t + 1), nth = ['1차', '2차', '3차'][t];
-  if (need.length) return [{ name: `${nth} 전직 · 아직 이르다`, desc: `필요: ${need.join(', ')}`, cost: null, none: `아직 이르다. ${need.join(', ')}부터 하고 오너라.` }];
+  if (need.length) return [{ name: `${nth} 전직 · 아직 이르다`, desc: `필요: ${need.join(', ')}`, cost: null, none: JOBS.trial[t + 1].soon ? '마지막 고비는 아직 길이 열리지 않은 마을에 있다. 그때까지 힘을 기르거라.' : `아직 이르다. ${need.join(', ')}부터 하고 오너라.` }];
   if (t === 0) return Object.entries(JOBS.lines).map(([k, L]) => ({ name: `${L.name} → ${L.names[0]}`, desc: `${L.desc} · 비기(D) ${L.art[0]}`, cost: 0, buy: () => startTrial(k, 1) }));
   const L = JOBS.lines[J.line];
   return [{ name: `${nth} 전직 시험 → ${L.names[t]}`, desc: `비기가 ${josa(L.art[t], '으로/로')} 바뀐다: ${L.artDesc[t]}`, cost: 0, buy: () => startTrial(J.line, t + 1) }];
 }
 function startTrial(line, tier) {
   const p = state.p, L = JOBS.lines[line], T = JOBS.trial[tier];
-  p.job.trial = { line, tier, prog: 0 }; state.shop.i = 0;
-  state.shop.msg = (tier === 1 ? L.lines : JOBS.next[tier]).join(' ') + ` (${T.zone}에서 ${L.how} ${T.n}마리${tier === 1 ? `. 시험 동안 X ${xName()}, C ${cName()} 기술을 빌려주마` : ''})`;
-  toast(`전직 시험 · ${T.zone}에서 ${L.how} 요괴 ${T.n}마리`, L.col, 4); sfx.quest();
+  p.job.trial = { line, tier, prog: 0, zone: T.zone }; state.shop.i = 0;
+  state.shop.msg = (tier === 1 ? L.lines : JOBS.next[tier]).join(' ') + ` (${trialAt(T)}에서 ${L.how} ${T.n}마리${tier === 1 ? `. 시험 동안 X ${xName()}, C ${cName()} 기술을 빌려주마` : ''})`;
+  toast(`전직 시험 · ${trialAt(T)}에서 ${L.how} 요괴 ${T.n}마리`, L.col, 4); sfx.quest();
 }
 function promote() {
   const p = state.p, J = p.job, tr = J.trial, L = JOBS.lines[tr.line];
@@ -2110,8 +2136,8 @@ function promote() {
 }
 function jobTick(e) { // 요괴가 쓰러질 때: 전직 시험, 마을 사람 부탁
   const tr = state.p.job && state.p.job.trial;
-  if (tr && tr.prog < JOBS.trial[tr.tier].n && zoneAt(e.x, e.y) === JOBS.trial[tr.tier].zone && e.lastTag === JOBS.lines[tr.line].tag) {
-    tr.prog++; if (tr.prog >= JOBS.trial[tr.tier].n) { toast('전직 시험 끝! 훈장 어른께 보고하세요', UI.gold, 4); sfx.quest(); }
+  if (tr && tr.prog < trialOf(tr).n && zoneAt(e.x, e.y) === trialOf(tr).zone && e.lastTag === JOBS.lines[tr.line].tag) {
+    tr.prog++; if (tr.prog >= trialOf(tr).n) { toast('전직 시험 끝! 훈장 어른께 보고하세요', UI.gold, 4); sfx.quest(); }
   }
   errandEvent(e.kind, zoneAt(e.x, e.y), false, e.leader);
 }
@@ -2308,8 +2334,8 @@ function eat(k) {
   sfx.heal(); burst(p.x, p.y - 30, '#ffd080', 14, 120); toast(`${FOOD[k]} 기운 ${Math.round(tune.food_time / 60)}분`, '#ffd080', 2.5);
 }
 function forge(sl) {
-  const it = state.p.gear[sl]; it.up = (it.up || 0) + 1; it.name0 = it.name0 || it.name; it.name = `${it.name0} +${it.up}`;
-  state.shop.msg = `깡! 깡! …자, ${it.name}. 전보다 훨씬 낫지.`; sfx.rare(); state.shake = 3; state.p.hp = Math.min(state.p.hp, pStats().hpMax);
+  const d = hammer(state.p.gear[sl], { 1: n => `깡! 깡! …자, ${n}. 전보다 훨씬 낫지.`, 0: () => '깡! 푸슉… 이번엔 쇠가 말을 안 듣는구먼. 물건은 멀쩡하네.', [-1]: n => `깡! 쩍… 이런, 쇠에 금이 갔네. 이제 ${n}일세.` });
+  if (d > 0) state.shake = 3; state.p.hp = Math.min(state.p.hp, pStats().hpMax);
 }
 function learn(k) {
   const p = state.p; p.scrolls = p.scrolls || {}; p.scrolls[k] = true;
@@ -2320,15 +2346,18 @@ function drawShop() {
   box(190, 300, 900, 330);
   portrait(S.n.kind, 270, 385, 112);
   textO(S.n.name, 350, 334, 20, UI.gold, 'left', true); text(`엽전 ${state.p.gold}${S.n.id === 'smith' ? ` · 쇳조각 ${state.p.shards || 0}` : ''}`, 1066, 334, 16, UI.gold, 'right');
+  if (S.res && S.res.msg === S.msg) { ctx.font = `bold 20px ${FONT}`; textO(S.res.label, 374 + ctx.measureText(S.n.name).width, 334, 20, S.res.col, 'left', true); } // 강화 결과: 다른 말을 하면 사라진다
   wrapText(S.msg || '', 700, 17).slice(0, 2).forEach((l, k) => text(l, 350, 366 + k * 24, 17, UI.text, 'left'));
   const VIS = 5; S.top = listTop(S.i, S.top || 0, rows.length, VIS);
   rows.slice(S.top, S.top + VIS).forEach((r, kk) => { const k = kk + S.top, y = 432 + kk * 32, on = k === S.i;
     if (on) { ctx.fillStyle = 'rgba(255,214,120,0.16)'; ctx.fillRect(338, y - 20, 728, 28); }
     const off = r.cost == null && !r.talk && !r.bye && !r.back && !r.page;
     textO((on ? '▶ ' : '   ') + r.name, 350, y, 17, off ? UI.dim : on ? UI.gold : UI.text, 'left', on);
-    if (r.cost != null && (r.cost || r.shard)) text([r.cost ? `${r.cost}엽전` : '', r.shard ? `쇳조각 ${r.shard}` : ''].filter(Boolean).join(' · '), 1056, y, 14, state.p.gold >= r.cost && (state.p.shards || 0) >= (r.shard || 0) ? UI.gold : UI.red, 'right'); });
+    const pay = [r.cost ? `${r.cost}엽전` : '', r.shard ? `쇳조각 ${r.shard}` : ''].filter(Boolean).join(' · ');
+    if (r.up != null) { ctx.font = `14px ${FONT}`; text(`성공 ${Math.round(forgeRate(r.up) * 100)}%${forgeFalls(r.up) ? ' ▼' : ''}`, 1056 - ctx.measureText(pay).width - 16, y, 14, forgeFalls(r.up) ? UI.red : UI.green, 'right'); }
+    if (r.cost != null && (r.cost || r.shard)) text(pay, 1056, y, 14, state.p.gold >= r.cost && (state.p.shards || 0) >= (r.shard || 0) ? UI.gold : UI.red, 'right'); });
   scrollBar(1076, 412, 160, S.top, VIS, rows.length);
-  const r = rows[S.i]; if (r && r.desc) text(r.desc, 700, 612, 15, '#c8d8ff', 'center');
+  const r = rows[S.i]; if (r && r.desc) text(r.desc, 700, 612, 15, r.up != null && forgeFalls(r.up) ? '#ffb0a0' : '#c8d8ff', 'center');
 }
 // 목록이 창보다 길 때: 고른 줄이 늘 보이도록 위쪽 시작 줄을 옮긴다
 function listTop(i, top, n, vis) { if (i < top) top = i; if (i >= top + vis) top = i - vis + 1; return Math.max(0, Math.min(top, Math.max(0, n - vis))); }
@@ -3512,7 +3541,7 @@ function worldUpdate(dt) {
   state.t += dt; state.shake = Math.max(0, (state.shake || 0) - dt * 30); state.redT = Math.max(0, (state.redT || 0) - dt);
   if (state.raidWin) { state.raidWin -= dt; if (state.raidWin <= 0) { state.raidWin = 0; scene = 'results'; state.rt = 0; return; } }
   if (pressed('Map')) { openMap(); return; }
-  { const k = [0, 1, 2, 3].find(i => pressed('Menu' + i)); if (k !== undefined || pressed('Tab')) { state.mode = 'menu'; if (k !== undefined) state.menu.tab = k; state.menu.i = 0; state.menu.melt = null; sfx.ok(); return; } }
+  { const k = [0, 1, 2, 3].find(i => pressed('Menu' + i)); if (k !== undefined || pressed('Tab')) { state.mode = 'menu'; if (k !== undefined) state.menu.tab = k; state.menu.i = 0; state.menu.melt = state.menu.swap = null; sfx.ok(); return; } }
   if (pressed('KeyT') && !p.dead) { // 자판의 귀환 부적은 두 번 눌러야 쓴다
     if (!(p.charms > 0) || travelBlock() || zoneAt(p.x, p.y) === REGION.town || state.charmAsk > state.t) { state.charmAsk = 0; useCharm(); if (state.travel) return; }
     else { state.charmAsk = state.t + tune.confirm_time; toast(`T를 한 번 더 누르면 ${josa(REGIONS[state.lastTown].town, '으로/로')} 돌아간다`, '#f0d870', tune.confirm_time); }
@@ -4684,7 +4713,7 @@ function drawHud() {
   });
   { // 할 일: 전직 시험과 마을 사람 부탁
     const L = [], tr = p.job && p.job.trial;
-    if (tr) { const T = JOBS.trial[tr.tier], Ln = JOBS.lines[tr.line]; L.push([tr.prog >= T.n ? `전직 시험 끝 · 훈장 어른께 보고` : `전직 시험 · ${T.zone}에서 ${Ln.how} ${tr.prog}/${T.n}`, tr.prog >= T.n ? UI.gold : Ln.col]); }
+    if (tr) { const T = trialOf(tr), Ln = JOBS.lines[tr.line]; L.push([tr.prog >= T.n ? `전직 시험 끝 · 훈장 어른께 보고` : `전직 시험 · ${trialAt(T)} ${tr.prog}/${T.n}`, tr.prog >= T.n ? UI.gold : Ln.col]); }
     else if (jobCanTry()) L.push([`${['1차', '2차', '3차'][jobT()]} 전직 가능 · 훈장 어른께`, UI.gold]);
     for (const id in ERRANDS) { const S = errS(id), st = errStep(id); if (S.active && st) L.push([errDone(id) ? `부탁 끝 · ${ERRANDS[id].name}에게 보고` : `부탁 · ${st.hint} ${S.prog}/${st.goal.n}`, errDone(id) ? UI.green : '#9ce0ff']); }
     if (p.ward > 0) { const w = Math.ceil(p.ward); L.unshift([`장승 부적 · 받는 피해 -${Math.round(tune.charm_def * 100)}% · ${Math.floor(w / 60)}:${String(w % 60).padStart(2, '0')}`, '#f0d870']); }
@@ -4845,8 +4874,21 @@ function menuRows() {
     return state.p.bag.slice().sort((a, b) => ord[a.slot] - ord[b.slot] || (a.slot === 'ally' ? allyScore(b) - allyScore(a) : gearScore(b) - gearScore(a))).map(it => ({ it })); }
   return [];
 }
+// 동료 바꾸기: 자리가 다 찼을 때 데려갈 동료를 고르면, 데리고 다니는 동료 가운데 누구와 바꿀지 고른다. 둘은 서로의 자리로 들어간다
+function swapUpdate() {
+  const M = state.menu, S = M.swap, n = state.party.length;
+  if (['Escape', 'Tab', 'Menu1'].some(pressed)) { M.swap = null; sfx.ok(); return; }
+  if (navKey('ArrowUp')) S.i = Math.max(0, S.i - 1);
+  if (navKey('ArrowDown')) S.i = Math.min(n - 1, S.i + 1);
+  if (pressed('Enter') || pressed('KeyZ')) {
+    const out = state.party[S.i]; M.swap = null;
+    state.party[S.i] = S.m; state.box[state.box.indexOf(S.m)] = out; syncAllies(); sfx.ok();
+  }
+}
 function menuUpdate() {
   const M = state.menu;
+  if (M.swap && [0, 2, 3].some(i => pressed('Menu' + i))) M.swap = null; // 다른 창 키를 누르면 바꾸기를 그만두고 그 창으로
+  if (M.swap) { swapUpdate(); return; }
   const k = [0, 1, 2, 3].find(i => pressed('Menu' + i));
   if (pressed('Tab') || pressed('Escape') || k === M.tab) { state.mode = 'world'; save(); return; } // 연 키를 한 번 더 눌러도 닫힌다
   if (k !== undefined) { M.tab = k; M.i = 0; M.melt = null; sfx.ok(); return; }
@@ -4854,13 +4896,13 @@ function menuUpdate() {
   if (pressed('ArrowLeft')) { M.tab = (M.tab + TABS.length - 1) % TABS.length; M.i = 0; sfx.ok(); }
   if (pressed('ArrowRight')) { M.tab = (M.tab + 1) % TABS.length; M.i = 0; sfx.ok(); }
   if (M.tab === 0) { // 도감은 열여섯 종씩 쪽을 나눠 넘긴다
-    const last = Math.ceil(Object.keys(Y).length / DEX_PAGE) - 1, d = (pressed('ArrowDown') ? 1 : 0) - (pressed('ArrowUp') ? 1 : 0), to = Math.max(0, Math.min(last, (M.page || 0) + d));
+    const last = Math.ceil(Object.keys(Y).length / DEX_PAGE) - 1, d = (navKey('ArrowDown', tune.nav_page) ? 1 : 0) - (navKey('ArrowUp', tune.nav_page) ? 1 : 0), to = Math.max(0, Math.min(last, (M.page || 0) + d));
     if (to !== (M.page || 0)) { M.page = to; sfx.ok(); }
     return;
   }
   const rows = menuRows();
-  if (pressed('ArrowUp')) M.i = Math.max(0, M.i - 1);
-  if (pressed('ArrowDown')) M.i = Math.min(Math.max(0, rows.length - 1), M.i + 1);
+  if (navKey('ArrowUp')) M.i = Math.max(0, M.i - 1);
+  if (navKey('ArrowDown')) M.i = Math.min(Math.max(0, rows.length - 1), M.i + 1);
   if (M.tab === 1 && (pressed('KeyX') || pressed('KeyE')) && rows[M.i]) { // 동료 장신구: 가방에 있는 것 가운데 다음 것으로 바꾸고, 끝까지 가면 뗀다
     const m = rows[M.i].m, p = state.p, opts = p.bag.filter(x => x.slot === 'ally').sort((a, b) => allyScore(b) - allyScore(a));
     if (!opts.length && !m.eq) toast('가방에 동료 장신구가 없어요. 요괴·도깨비 굴·도감 보상에서 얻어요', UI.dim, 2.5);
@@ -4882,7 +4924,8 @@ function menuUpdate() {
     const r = rows[M.i];
     if (M.tab === 1) {
       if (r.inParty) { if (state.party.length > 1) { state.party = state.party.filter(m => m !== r.m); state.box.push(r.m); } else toast('동료가 하나는 있어야 해요', UI.dim, 1.5); }
-      else { state.box = state.box.filter(m => m !== r.m); if (state.party.length >= tune.ally_max) state.box.push(state.party.pop()); state.party.push(r.m); }
+      else if (state.party.length >= tune.ally_max) { M.swap = { m: r.m, i: state.party.length - 1 }; sfx.ok(); return; }
+      else { state.box = state.box.filter(m => m !== r.m); state.party.push(r.m); }
       syncAllies(); sfx.ok();
     }
     if (M.tab === 2 && r.it.slot === 'ally') { toast(ALLYGEAR(), UI.dim, 2.5); }
@@ -4892,6 +4935,23 @@ function menuUpdate() {
       M.i = Math.min(M.i, Math.max(0, p.bag.length - 1));
     }
   }
+}
+function allyLine(m, y, on) { // 바꾸기 창의 동료 한 줄
+  if (on) { ctx.fillStyle = UI.bg2; ctx.fillRect(316, y - 22, 648, 46); ctx.fillStyle = UI.gold; ctx.fillRect(304, y - 6, 8, 12); }
+  const b = Y[m.kind], st = allyStats(m); portrait(m.kind, 350, y + 1, 36);
+  text(`${b.name} Lv${m.lv}`, 384, y, 18, UI.text, 'left', true); text(b.type, 590, y, 16, TYPE_COL[b.type], 'left', true);
+  text(`체력 ${st.hpMax} · 공격 ${st.atk.toFixed(0)} · ${b.ranged ? '멀리서' : '가까이서'}`, 640, y, 15, UI.dim, 'left');
+  if (m.eq) text(`◆ ${m.eq.base}`, 956, y, 14, GEAR.rarity_col[m.eq.r], 'right', true);
+}
+function drawSwap() {
+  const S = state.menu.swap, n = state.party.length, h = 250 + n * 52, y0 = Math.round((H - h) / 2);
+  ctx.fillStyle = 'rgba(11,12,22,0.6)'; ctx.fillRect(160, 70, 960, 580);
+  box(280, y0, 720, h, true);
+  textO('데려갈 동료', 316, y0 + 34, 16, UI.green, 'left', true); allyLine(S.m, y0 + 72, false);
+  ctx.fillStyle = UI.frame; ctx.fillRect(310, y0 + 106, 660, 2);
+  textO('누구와 바꿀까요?', 316, y0 + 136, 20, UI.gold, 'left', true);
+  state.party.forEach((m, i) => allyLine(m, y0 + 180 + i * 52, i === S.i));
+  text(`${isTouchUI() ? '끌어서' : '↑ ↓'} 고르기 · ${KEYN()} 바꾸기 · ${keyN('C', '뒤로 버튼')} 그만두기`, W / 2, y0 + h - 30, 15, UI.gold, 'center');
 }
 function drawMenu() {
   const M = state.menu, t = state.t;
@@ -4949,10 +5009,11 @@ function drawMenu() {
       text(`${r.inParty ? '[동행] ' : ''}${b.name} Lv${m.lv}`, 260, y, 17, UI.text, 'left', true);
       text(b.type, 470, y, 16, TYPE_COL[b.type], 'left', true);
       const st = allyStats(m); text(`체력 ${st.hpMax} · 공격 ${st.atk.toFixed(0)} · ${b.ranged ? '멀리서' : '가까이서'}`, 540, y, 15, UI.dim, 'left');
-      text(r.inParty ? `${KEYN()}: 보관함으로` : `${KEYN()}: 데리고 가기`, 1060, y, 14, UI.dim, 'right');
+      text(r.inParty ? `${KEYN()}: 보관함으로` : `${KEYN()}: ${state.party.length >= tune.ally_max ? '바꾸기' : '데리고 가기'}`, 1060, y, 14, UI.dim, 'right');
       if (m.eq) text(`◆ ${m.eq.base}`, 840, y, 14, GEAR.rarity_col[m.eq.r], 'left', true); else if (i === M.i) text(`${keyN('X', '봉인 버튼')}: 장신구`, 840, y, 13, UI.dim, 'left');
     });
   }
+  if (M.tab === 1 && M.swap) drawSwap();
   if (M.tab === 2) {
     const p = state.p, rows = menuRows(), tch = document.body.classList.contains('touch');
     // 위: 지금 낀 것 셋
@@ -5013,7 +5074,7 @@ function drawMenu() {
       if (i) { const n = jobNeed(i), lv = tune[`job${i}_lv`]; text(`Lv${lv}${JOBS.boss[i] ? ' · ' + JOBS.boss[i].name : ''}`, x + 56, y + 62, 12, on ? UI.dim : n.length ? UI.red : UI.green, 'center'); }
       if (i < 3) { ctx.fillStyle = UI.frame; ctx.fillRect(x + 112, y + 21, 12, 3); } });
     let y = 296;
-    const tr = J.trial; if (tr) { const T = JOBS.trial[tr.tier]; text(`전직 시험: ${T.zone}에서 ${JOBS.lines[tr.line].how} 요괴 ${tr.prog}/${T.n}`, 204, y, 15, tr.prog >= T.n ? UI.green : '#9ce0ff', 'left'); }
+    const tr = J.trial; if (tr) { const T = trialOf(tr); text(`전직 시험: ${trialAt(T)}에서 ${JOBS.lines[tr.line].how} 요괴 ${tr.prog}/${T.n}`, 204, y, 15, tr.prog >= T.n ? UI.green : '#9ce0ff', 'left'); }
     else if (t < 3) text(jobCanTry() ? '훈장 어른께 가면 전직 시험을 받을 수 있다' : `다음 전직: ${jobNeed(t + 1).join(', ')}`, 204, y, 15, jobCanTry() ? UI.gold : UI.dim, 'left');
     else text('3차 전직까지 마쳤다', 204, y, 15, UI.gold, 'left');
     ctx.fillStyle = UI.frame; ctx.fillRect(200, y + 16, 488, 1);
@@ -5165,6 +5226,7 @@ function step() {
   if (!A.READY && scene === 'title' && params.get('manual') !== '1') { hit.clear(); return; } // 그림이 다 구워지기 전엔 시작하지 않는다
   if (pressed('KeyM')) { setMuted(!muted); hit.delete('KeyM'); }
   if (scene === 'play' && state && state.hitstop > 0) { state.hitstop -= STEP; return; } // 맞힘 멈춤: 누른 키는 남겨 둔다
+  if (roaming() || (nav && hit.size && !hit.has(nav.code))) nav = null;
   scenes[scene].update(STEP); hit.clear();
 }
 let last, acc = 0, ALPHA = 1; // ALPHA: how far the frame is between the last two steps
@@ -5209,5 +5271,6 @@ last = clock.now();
 if (params.get('manual') === '1') drawFrame();
 else { requestAnimationFrame(frame); setInterval(timer, 50); }
 </script>
+<script src="save-code.js"></script>
 </body>
 </html>

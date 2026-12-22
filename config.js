@@ -10,6 +10,11 @@ window.CONFIG = {
   amb_volume: { value: 0.5, min: 0, max: 1, step: 0.05 },       // 지역 바탕 소리(바람·물·굴 물방울) 크기 (전체 소리 크기에 곱해짐)
   heart_cut: { value: 0.25, min: 0, max: 0.6, step: 0.05 },       // 체력이 이 비율 아래면 심장 소리
 
+  // ---- 창의 목록 ----
+  nav_delay: { value: 0.35, min: 0.15, max: 1, step: 0.05 },    // 위아래를 누르고 있을 때 이어서 움직이기 시작할 때까지, 초
+  nav_every: { value: 0.09, min: 0.03, max: 0.4, step: 0.01 },  // 이어서 움직일 때 한 칸마다, 초
+  nav_page: { value: 0.4, min: 0.1, max: 1, step: 0.05 },       // 도감에서 누르고 있을 때 한 쪽마다, 초
+
   // ---- 움직임 ----
   walk_speed: { value: 230, min: 100, max: 400, step: 10 },     // 사냥꾼 걷는 속도, 픽셀/초
   roll_speed: { value: 560, min: 300, max: 900, step: 20 },     // 구르기 속도, 픽셀/초
@@ -399,6 +404,12 @@ window.CONFIG = {
   forge_crit: { value: 0.015, min: 0, max: 0.1, step: 0.005 },   // 노리개 한 단계: 치명 +
   forge_shard_from: { value: 3, min: 0, max: 10, step: 1 },      // 이 단계부터는 강화에 쇳조각도 든다 (+4부터)
   forge_shard: { value: 4, min: 0, max: 40, step: 1 },           // 그때 드는 쇳조각 = 이 값 × (지금 단계 − 앞 값 + 1)
+  forge_rate_1: { value: 0.9, min: 0, max: 1, step: 0.05 },      // +1로 올릴 때 성공 확률 (장비와 동료 장신구가 같이 쓴다). 실패하면 낸 엽전과 쇳조각은 사라진다
+  forge_rate_2: { value: 0.8, min: 0, max: 1, step: 0.05 },      // +2로 올릴 때
+  forge_rate_3: { value: 0.65, min: 0, max: 1, step: 0.05 },     // +3으로 올릴 때
+  forge_rate_4: { value: 0.5, min: 0, max: 1, step: 0.05 },      // +4로 올릴 때
+  forge_rate_5: { value: 0.3, min: 0, max: 1, step: 0.05 },      // +5로 올릴 때 (최대 단계를 늘리면 그 위도 이 값)
+  forge_fall_from: { value: 3, min: 1, max: 10, step: 1 },       // 지금 단계가 이 값 이상이면 실패했을 때 한 단계 떨어진다 (+4 도전부터). 10이면 안 떨어진다
   salvage_shard: { value: 1, min: 0, max: 10, step: 1 },         // 장비 하나 녹이면 얻는 쇳조각 = 이 값 × 2^등급 (낡은 1 · 단단한 2 · 푸른 4 · 보라 8)
   craft_shard: { value: 12, min: 0, max: 100, step: 1 },         // 대장간에서 푸른 장비 하나 만드는 쇳조각
   craft_gold: { value: 120, min: 0, max: 1000, step: 10 },       // 그때 드는 엽전
@@ -413,9 +424,9 @@ window.CONFIG = {
   scroll_seal: { value: 0.12, min: 0, max: 0.5, step: 0.01 },    // 봉인 비법: 봉인 확률 +
 
   // ---- 전직 · 재주 · 합동 필살기 (V 비기, F 합동기) ----
-  job1_lv: { value: 6, min: 1, max: 40, step: 1 },              // 1차 전직 레벨 (구미호도 물리쳐야 함)
-  job2_lv: { value: 12, min: 1, max: 40, step: 1 },             // 2차 전직 레벨 (이무기도 물리쳐야 함)
-  job3_lv: { value: 18, min: 1, max: 40, step: 1 },             // 3차 전직 레벨 (산군도 물리쳐야 함)
+  job1_lv: { value: 10, min: 1, max: 100, step: 1 },            // 1차 전직 레벨 (구미호도 물리쳐야 함)
+  job2_lv: { value: 25, min: 1, max: 100, step: 1 },            // 2차 전직 레벨 (이무기도 물리쳐야 함)
+  job3_lv: { value: 50, min: 1, max: 100, step: 1 },            // 3차 전직 레벨 (산군도 물리쳐야 함)
   job_hp: { value: 0.09, min: 0, max: 0.3, step: 0.01 },        // 전직 한 번마다 최대 체력 +
   job_atk: { value: 0.06, min: 0, max: 0.3, step: 0.01 },       // 전직 한 번마다 공격 +
   sword_mult: { value: 0.25, min: 0, max: 1, step: 0.05 },      // 칼 계열: 전직 한 번마다 칼날 피해 +
@@ -642,7 +653,7 @@ window.QUESTS = [
   { id: 'bamboo12', title: '어둑시니 쫓기', text: '대숲의 요괴를 12마리 물리치세요', kind: 'kill', zone: '대숲', n: 12, at: [19, 56], xp: 260, gold: 90, gear: 2 },
   { id: 'jangsanboss', title: '목소리를 훔친 범', text: '사람 목소리를 흉내 내는 장산범 우두머리 물리치기', kind: 'boss', target: 'jangsan', n: 1, at: [54, 50], xp: 280, gold: 100, potions: 2 },
   { id: 'eodukboss', title: '그림자가 자라는 숲', text: '대숲 남쪽에서 커져 가는 어둑시니 우두머리 물리치기', kind: 'boss', target: 'eoduk', n: 1, at: [22, 76], xp: 300, gold: 110, gear: 2 },
-  { id: 'bul', title: '불가사리 토벌', text: '쇠부리터의 불가사리를 물리치세요 (훈장 어른의 이야기를 따라가면 금줄이 풀려요 · 레벨 9 권장)', kind: 'raid2', n: 1, at: [32, 58], xp: 0, gold: 0 },
+  { id: 'bul', title: '불가사리 토벌', text: '쇠부리터의 불가사리를 물리치세요 (훈장 어른의 이야기를 따라가면 금줄이 풀려요 · 레벨 10에 1차 전직을 해야 열려요)', kind: 'raid2', n: 1, at: [32, 58], xp: 0, gold: 0 },
   { id: 'yeongno1', title: '용소 계곡의 영노', text: '연못가 동쪽 길 너머 용소 계곡에서 영노 한 마리를 봉인하세요', kind: 'seal', target: 'yeongno', n: 1, at: [68, 35], xp: 320, gold: 110, seals: 3 },
   { id: 'valley12', title: '두억시니 몰아내기', text: '용소 계곡의 요괴를 12마리 물리치세요', kind: 'kill', zone: '용소 계곡', n: 12, at: [74, 45], xp: 380, gold: 130, gear: 2 },
   { id: 'dueokboss', title: '다리를 부순 주먹', text: '용소 계곡 다리를 부순 두억시니 우두머리 물리치기', kind: 'boss', target: 'dueok', n: 1, at: [82, 56], xp: 400, gold: 140, potions: 2 },
@@ -714,7 +725,9 @@ window.JOBS = {
   // 전직 전의 X·C: 속성 없는 칼 기술. xd·cd는 사냥꾼 창에 보이는 설명
   first: { x: '힘껏 베기', c: '밀어 베기', xd: '한 발 내디디며 크게 벤다', cd: '앞을 베며 멀리 밀어낸다' },
   boss: [null, { flag: 'won', name: '구미호' }, { flag: 'won3', name: '이무기' }, { flag: 'won4', name: '산군' }],
-  trial: [null, { zone: '대숲', n: 12 }, { zone: '용소 계곡', n: 14 }, { zone: '설령', n: 16 }],
+  // 시험: land는 다른 지역일 때만 적는다. soon: 시험을 볼 마을이 아직 없다 (3차는 50레벨 새 마을에서 연다. 생기면 zone과 land를 적고 soon을 지운다)
+  trial: [null, { zone: '대숲', n: 12 }, { zone: '안개 벌', land: '도깨비 장', n: 14 }, { zone: '설령', n: 16, soon: true }],
+  oldZone: [null, '대숲', '용소 계곡', '설령'], // 6·12·18레벨 때 받은 시험(저장에 zone이 없다)은 받은 곳에서 그대로 끝낸다
   lines: {
     sword: { name: '칼의 길', tag: 'slash', how: '칼 기술(Z·X·C)이나 비기로', col: '#9cd0ff',
       names: ['환도객', '별운검', '검선'],
@@ -748,7 +761,7 @@ window.JOBS = {
   },
   // 2차·3차 시험을 받을 때 훈장 어른이 하는 말
   next: [null, null,
-    ['한 고비를 넘었구나. 이번엔 용소 계곡이다.', '계곡의 요괴를 네 길의 방식으로 쓰러뜨리고 오너라.'],
+    ['바다와 눈밭을 다 돌고 왔구나. 이번엔 도깨비 장 둘레의 안개 벌이다.', '안개 속에서는 눈이 너를 속인다. 네 길의 방식으로 요괴를 쓰러뜨리고 오너라.'],
     ['이제 마지막 고비다. 설령의 눈보라 속에서 네 길을 증명하거라.', '거기서 돌아오면 더 가르칠 것이 없다.']],
 };
 
