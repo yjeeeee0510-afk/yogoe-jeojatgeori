@@ -31,7 +31,7 @@
       return { label: '사슴 가죽 끈 대기', fn: () => { R.bare = tune.geum_bare; R.thick = 0.6; f.dizzy = Math.max(f.dizzy, tune.geum_strap); sfx.sealed(); sfx.strong(); state.shake = 14; burst(f.x, f.y - 60, '#ffe08a', 60, 420); state.fx.push({ k: 'ring', x: f.x, y: f.y - 50, r: 320, col: [255, 220, 120], t: 0, life: 0.7 }); pop(f.x, f.y - TOP - 40, '갑옷이 벗겨졌다!', UI.gold, 32); toast('금빛 갑옷이 벗겨졌다! 지금 때리세요', UI.gold, 3); } };
     },
     hit() { const R = state.raid; return bare(R) ? tune.geum_weak : 1 - (1 - tune.geum_armor) * R.thick; },
-    crash(R, g) { const f = R.boss; f.dizzy = tune.geum_dizzy; R.chain = 0; sfx.strong(); state.shake = 14; burst(g.x, g.y - 40, '#ffd860', 50, 380); pop(f.x, f.y - TOP - 40, '쿵! 멍해졌다', UI.gold, 28); if (!bare(R)) toast(`금돼지가 멍해졌다! 등 뒤로 가서 ${KEYN()}`, UI.gold, 3); },
+    crash(R, g) { const f = R.boss; f.dizzy = tune.geum_dizzy; R.chain = 0; sfx.strong(); state.shake = 14; burst(g.x, g.y - 40, '#ffd860', 50, 380); if (AFX) fxAdd(AFX.make('b_crash', g.x, g.y)); pop(f.x, f.y - TOP - 40, '쿵! 멍해졌다', UI.gold, 28); if (!bare(R)) toast(`금돼지가 멍해졌다! 등 뒤로 가서 ${KEYN()}`, UI.gold, 3); },
     update(R, dt) {
       const f = R.boss, p = state.p; f.hurt = Math.max(0, f.hurt - dt); f.act = Math.max(0, f.act - dt); f.t += dt; f.ghost = Math.max(f.hp, f.ghost - f.hpMax * dt * 0.25);
       if (R.bare > 0) { R.bare -= dt; if (R.bare <= 0) { R.bare = 0; pop(f.x, f.y - TOP - 30, '갑옷을 다시 둘렀다', '#ffe08a', 20); sfx.broke(); } }
@@ -57,10 +57,10 @@
     charge(R, dur) { const f = R.boss, L = friends(), t = state.p.dead || rng() < 0.25 ? L[Math.floor(rng() * L.length)] : state.p; if (!t) return; const d = dist(f, t) || 1, dx = (t.x - f.x) / d, dy = (t.y - f.y) / d; f.face = dx > 0 ? 1 : -1; bossTele(f, '돌진', 'rush', [{ shape: 'line', x: f.x, y: f.y, dx, dy, len: 680, w: 120 }], { dx, dy, chained: dur < 1 }, dur); },
     pull(f, dt) { for (const x of friends()) { const d = dist(f, x) || 1; if (d < 60 || d > 640 || shelter(f, x) || (x === state.p && x.roll > 0)) continue; const s = tune.geum_pull * dt; move(x, (f.x - x.x) / d * s, (f.y - x.y) / d * s, 14, 'p'); } },
     resolve(R) {
-      const f = R.boss, T = f.tele; f.tele = null; state.tele = state.tele.filter(tl => !T.list.includes(tl)); f.act = 0.45; sfx.hit(); state.shake = Math.max(state.shake, 7);
+      const f = R.boss, T = f.tele; f.tele = null; state.tele = state.tele.filter(tl => !T.list.includes(tl)); f.act = 0.45; sfx.hit(); state.shake = Math.max(state.shake, 7); bossFx('geumdwaeji', T.kind, T.list);
       if (T.kind === 'rush') { // 곧게 달린다. 금 무더기에 부딪히면 거기서 멈추고, 그 뒤에 선 사람은 다치지 않는다
         const tl = T.list[0], all = friends().filter(x => inTele(tl, x)), got = new Set(); let g = null, n = 0;
-        for (; n < tl.len; n += 14) { g = hoards().find(h => Math.hypot(h.x - (f.x + T.dx * 14), (h.y - (f.y + T.dy * 14)) * 1.15) < 82); if (g || blocked(f.x + T.dx * 14, f.y + T.dy * 14, 24, 'geumdwaeji')) break; f.x += T.dx * 14; f.y += T.dy * 14; if (n % 56 === 0) burst(f.x, f.y - 10, '#c8a060', 6, 160);
+        for (; n < tl.len; n += 14) { g = hoards().find(h => Math.hypot(h.x - (f.x + T.dx * 14), (h.y - (f.y + T.dy * 14)) * 1.15) < 82); if (g || blocked(f.x + T.dx * 14, f.y + T.dy * 14, 24, 'geumdwaeji')) break; f.x += T.dx * 14; f.y += T.dy * 14; if (n % 56 === 0) burst(f.x, f.y - 10, '#c8a060', 6, 160); trailFx(f, 'e_dust');
           for (const x of all) if (!got.has(x) && Math.hypot(x.x - f.x, x.y - f.y) < 90) { got.add(x); hurtFriend(x, f.atk, '불', T.chained ? 1.5 : 1.9); } }
         if (g) B.crash(R, g); else f.stun = R.chain > 0 ? 0.25 : 0.8; return;
       }

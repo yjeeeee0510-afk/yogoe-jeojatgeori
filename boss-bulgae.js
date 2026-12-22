@@ -28,7 +28,7 @@
     douse(R) { // 웅덩이를 밟았다: 불이 꺼진다
       const f = R.boss, w = R.puddles.find(w => Math.hypot(w.x - f.x, w.y - f.y) < w.r + 12); if (!w || cold(f)) return false;
       R.puddles = R.puddles.filter(q => q !== w); f.cold = tune.bul2_cold; f.stun = tune.bul2_stun; R.rush = 0; if (f.tele) { const T = f.tele; f.tele = null; state.tele = state.tele.filter(tl => !T.list.includes(tl)); }
-      sfx.strong(); state.shake = 12; burst(f.x, f.y - 40, '#ffffff', 50, 380); pop(f.x, f.y - TOP - 40, '치이익! 불이 꺼졌다', '#9cd8ff', 28); toast('불개의 불이 꺼졌다! 지금 때리세요', UI.gold, 2.5); if (R.sun > 0) B.spit(R, true); return true;
+      sfx.strong(); state.shake = 12; burst(f.x, f.y - 40, '#ffffff', 50, 380); if (AFX) fxAdd(AFX.make('b_burst', f.x, f.y)); pop(f.x, f.y - TOP - 40, '치이익! 불이 꺼졌다', '#9cd8ff', 28); toast('불개의 불이 꺼졌다! 지금 때리세요', UI.gold, 2.5); if (R.sun > 0) B.spit(R, true); return true;
     },
     spit(R, say) { if (!(R.sun > 0)) return; const f = R.boss; R.sun = 0; R.sunCd = tune.bul2_sun_cd; f.stun = Math.max(f.stun, tune.bul2_spit); if (say) { sfx.victory && sfx.quest(); state.shake = 10; burst(f.x + f.face * 60, f.y - 80, '#ffe08a', 50, 420); state.fx.push({ k: 'ring', x: f.x, y: f.y - 60, r: 460, col: [255, 220, 120], t: 0, life: 0.8 }); pop(f.x, f.y - TOP - 40, '해를 뱉었다!', UI.gold, 30); } },
     update(R, dt) {
@@ -53,16 +53,17 @@
     },
     rush(R) { const f = R.boss, L = friends(), t = state.p.dead || rng() < 0.35 ? L[Math.floor(rng() * L.length)] : state.p; if (!t) return; const d = dist(f, t) || 1, dx = (t.x - f.x) / d, dy = (t.y - f.y) / d; f.face = dx > 0 ? 1 : -1; bossTele(f, '날뛰기', 'rush', [{ shape: 'line', x: f.x, y: f.y, dx, dy, len: 560, w: 110 }], { dx, dy }, 0.75); },
     resolve(R) {
-      const f = R.boss, T = f.tele; f.tele = null; state.tele = state.tele.filter(tl => !T.list.includes(tl)); f.act = 0.45; sfx.hit(); state.shake = Math.max(state.shake, 6);
+      const f = R.boss, T = f.tele; f.tele = null; state.tele = state.tele.filter(tl => !T.list.includes(tl)); f.act = 0.45; sfx.hit(); state.shake = Math.max(state.shake, 6); if (T.kind !== 'fire') bossFx('bulgae', T.kind, T.list);
       const mult = { bite: 1.8, fire: 1.7, spark: 1.3, breath: 2.4, rush: 1.6 }[T.kind] * (cold(f) ? tune.bul2_calm : 1), hit = friends().filter(x => T.list.some(tl => inTele(tl, x)));
       if (T.kind === 'fire') { // 기둥이 막아 준다: 불길에 든 기둥은 녹고, 그 뒤에 선 사람은 괜찮다
         const tl = T.list[0], on = posts().filter(g => !(R.ice[g.i] > 0) && inTele(tl, g)), far = o => (o.x - tl.x) * tl.dx + (o.y - tl.y) * tl.dy, first = Math.min(1e9, ...on.map(far)); sfx.fire();
         for (const x of hit) if (far(x) < first + 20) hurtFriend(x, f.atk, '불', mult); else pop(x.x, x.y - 90, '기둥이 막아 주었다', '#9cd8ff', 16);
         for (const g of on) if (far(g) <= first + 1) B.melt(R, g);
+        bossFx('bulgae', 'fire', [{ ...tl, len: Math.min(tl.len, first + 30) }]); // 불길은 기둥 앞에서 끊긴다
         for (let i = 1; i < 11; i++) if (i * 60 < first + 30) burst(tl.x + tl.dx * i * 60, tl.y + tl.dy * i * 60 - 20, i % 2 ? '#ff9a40' : '#ffe08a', 7, 180); return;
       }
       for (const x of hit) hurtFriend(x, f.atk, '불', mult);
-      if (T.kind === 'rush') { for (let i = 0; i < 560; i += 14) { if (blocked(f.x + T.dx * 14, f.y + T.dy * 14, 24, 'bulgae')) break; f.x += T.dx * 14; f.y += T.dy * 14; if (i % 56 === 0) burst(f.x, f.y - 20, '#ff9a40', 6, 160); if (B.douse(R)) return; } return; }
+      if (T.kind === 'rush') { for (let i = 0; i < 560; i += 14) { if (blocked(f.x + T.dx * 14, f.y + T.dy * 14, 24, 'bulgae')) break; f.x += T.dx * 14; f.y += T.dy * 14; if (i % 56 === 0) burst(f.x, f.y - 20, '#ff9a40', 6, 160); trailFx(f, 'e_flame'); if (B.douse(R)) return; } return; }
       for (const tl of T.list) burst(tl.cx, tl.cy - 10, '#ff9a40', T.kind === 'breath' ? 60 : 12, T.kind === 'breath' ? 500 : 200);
     },
     down() {

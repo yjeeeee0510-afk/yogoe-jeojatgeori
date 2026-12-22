@@ -79,7 +79,7 @@
       if (R.split <= 0) { B.unsplit(R); toast('역신이 다시 하나로 모였다', UI.dim, 1.5); }
     },
     resolve(R) {
-      const f = R.boss, T = f.tele, weak = open(R) ? tune.yeok_calm : 1; f.tele = null; state.tele = state.tele.filter(tl => !T.list.includes(tl)); f.act = 0.45; sfx.hit(); state.shake = Math.max(state.shake, 6);
+      const f = R.boss, T = f.tele, weak = open(R) ? tune.yeok_calm : 1; f.tele = null; state.tele = state.tele.filter(tl => !T.list.includes(tl)); f.act = 0.45; sfx.hit(); state.shake = Math.max(state.shake, 6); bossFx('yeoksin', T.kind, T.list);
       const mult = { touch: 1.8, boil: 1.4, wind: 1.6, burst: 1.3 }[T.kind] * weak; for (const x of friends()) if (T.list.some(tl => inTele(tl, x))) hurtFriend(x, f.atk, '물', mult);
       for (const tl of T.list) if (tl.shape === 'line') for (let i = 1; i < 8; i++) burst(tl.x + tl.dx * i * 75, tl.y + tl.dy * i * 75 - 20, '#6a7a8a', 5, 160); else burst(tl.cx, tl.cy - 10, '#9ad08a', 12, 200);
     },
