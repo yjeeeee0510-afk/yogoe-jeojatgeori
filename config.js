@@ -381,6 +381,34 @@ window.CONFIG = {
   dun_gold: { value: 180, min: 0, max: 2000, step: 10 },         // 굴을 끝까지 비웠을 때 엽전
   week_kill_n: { value: 15, min: 1, max: 100, step: 1 },         // 주간 도전: 이번 주의 요괴를 이만큼 물리치기
   week_gold: { value: 600, min: 0, max: 5000, step: 50 },        // 주간 도전 보상 엽전
+  week_bonus_gold: { value: 300, min: 0, max: 3000, step: 50 },  // 주간 도전의 덤을 해냈을 때 엽전
+  week_bonus_seals: { value: 2, min: 0, max: 20, step: 1 },      // 그때 봉인부
+
+  // ---- 끝없는 도깨비 굴 (REPEAT-CONTENT-001) ----
+  cave_hp: { value: 0.08, min: 0, max: 0.3, step: 0.01 },        // 한 층마다 요괴 체력이 곱으로 느는 비율
+  cave_atk: { value: 0.05, min: 0, max: 0.3, step: 0.01 },       // 한 층마다 요괴 공격이 곱으로 느는 비율
+  cave_n: { value: 3, min: 1, max: 8, step: 1 },                 // 1층의 요괴 수 (다섯 층마다 하나씩 더)
+  cave_n_max: { value: 6, min: 1, max: 12, step: 1 },            // 한 층의 요괴 수 끝
+  cave_boss_every: { value: 5, min: 2, max: 20, step: 1 },       // 이만큼마다 우두머리 층
+  cave_boss_hp: { value: 2.2, min: 1, max: 10, step: 0.1 },      // 우두머리 체력 배율 (우두머리 위에 곱함)
+  cave_rest: { value: 0.2, min: 0, max: 1, step: 0.05 },         // 층을 비우면 되찾는 체력
+  cave_ally_rest: { value: 0.3, min: 0, max: 1, step: 0.05 },    // 그때 동료가 되찾는 체력
+  cave_potions: { value: 5, min: 0, max: 20, step: 1 },          // 굴에서 주는 약재
+  cave_boss_potions: { value: 2, min: 0, max: 10, step: 1 },     // 우두머리 층을 비우면 채워 주는 약재
+  cave_gold: { value: 6, min: 0, max: 200, step: 1 },            // 층마다 엽전
+  cave_xp: { value: 0.01, min: 0, max: 0.2, step: 0.005 },       // 층마다 경험치 = 지금 레벨에 필요한 경험치의 이만큼
+  cave_xp_floors: { value: 30, min: 1, max: 200, step: 1 },      // 경험치는 한 판에 이 층까지만
+  cave_bless_max: { value: 5, min: 1, max: 20, step: 1 },        // 같은 복을 쌓을 수 있는 수
+  cave_art_min: { value: 2, min: 0.5, max: 9, step: 0.5 },       // 비기 대기는 이보다 짧아지지 않는다, 초
+  cave_b_atk: { value: 0.1, min: 0, max: 1, step: 0.01 },        // 복 하나: 공격
+  cave_b_hp: { value: 0.1, min: 0, max: 1, step: 0.01 },         // 체력
+  cave_b_ally: { value: 0.12, min: 0, max: 1, step: 0.01 },      // 동료 체력·공격
+  cave_b_crit: { value: 0.04, min: 0, max: 0.5, step: 0.01 },    // 치명타
+  cave_b_roll: { value: 0.08, min: 0, max: 0.19, step: 0.01 },   // 구르기 대기
+  cave_b_art: { value: 0.5, min: 0, max: 2, step: 0.1 },         // 비기 대기, 초
+  cave_b_unite: { value: 0.12, min: 0, max: 1, step: 0.01 },     // 합동 게이지
+  cave_b_eat: { value: 0.02, min: 0, max: 0.2, step: 0.005 },    // 요괴를 쓰러뜨릴 때 되찾는 체력
+  cave_b_potion: { value: 2, min: 0, max: 10, step: 1 },         // 약초 주머니의 약재
 
   // ---- 동료 진화 · 동료 필살기 (S) ----
   evolve_lv: { value: 8, min: 2, max: 30, step: 1 },             // 동료가 이 레벨이 되면 진화한다
@@ -642,6 +670,31 @@ window.BOUNTIES = [
   { kind: 'dokgak', name: '성터의 독각귀', zone: '대숲', at: [0, 77], lv: 11 },
   { kind: 'gangcheol', name: '가뭄 든 강철이', zone: '용소 계곡', at: [74, 79], lv: 14 },
 ];
+
+// 네 마을의 수배: 그 마을에서 처음 나오는 요괴 셋씩. 주간 도전과 끝없는 굴도 가 본 마을의 요괴를 여기서 읽는다
+window.REGION_BOUNTIES = {
+  jangseung: [
+    { kind: 'inmyeon', name: '울음 많은 인면조', zone: '장승 고개', at: [107, 55], lv: 10 },
+    { kind: 'geuseun', name: '해를 가린 그슨대', zone: '솔숲', at: [46, 26], lv: 11 },
+    { kind: 'samjok', name: '숯불 문 삼족구', zone: '숯가마 골', at: [48, 88], lv: 12 },
+  ],
+  sogeum: [
+    { kind: 'datbal', name: '소금밭 닷발 괴조', zone: '염전', at: [31, 9], lv: 15 },
+    { kind: 'jangja', name: '뻘 속의 큰 장자마리', zone: '갯벌', at: [30, 72], lv: 17 },
+    { kind: 'ineo', name: '배를 부르는 인어', zone: '갯바위', at: [80, 71], lv: 18 },
+  ],
+  seolpi: [
+    { kind: 'yagwang', name: '짚신 백 켤레 야광귀', zone: '황태 덕장', at: [54, 80], lv: 20 },
+    { kind: 'dalgyal', name: '얼굴 없는 달걀귀', zone: '얼음 호수', at: [104, 64], lv: 21 },
+    { kind: 'palcheok', name: '눈보라 속 팔척귀', zone: '눈보라 봉우리', at: [30, 41], lv: 23 },
+  ],
+  dokjang: [
+    { kind: 'dungap', name: '장터 돌던 둔갑쥐', zone: '안개 벌', at: [26, 52], lv: 25 },
+    { kind: 'mongdal', name: '혼례 못 치른 몽달귀', zone: '버려진 절', at: [34, 30], lv: 27 },
+    { kind: 'geolgwi', name: '솥째 삼킨 걸귀', zone: '황금 굴', at: [91, 36], lv: 28 },
+  ],
+};
+window.DEX_LANTERNS = [[27, 38.4], [31, 38.4], [39, 38.4], [43, 38.4]]; // 도감을 다 모으면 청사초롱이 걸리는 자리 (칸)
 
 // 저장을 순번으로만 적던 때(iteration 22까지)의 퀘스트 순서. 예전 저장을 id로 옮길 때만 쓴다. 고치지 말 것
 window.OLD_QUEST_IDS = ['wisp1', 'field9', 'herb', 'club', 'jang', 'fox', 'jangsan1', 'bamboo12', 'bul', 'yeongno1', 'valley12', 'imugi', 'changgwi1', 'snow12', 'sangun', 'dokgak1', 'gangcheol'];
