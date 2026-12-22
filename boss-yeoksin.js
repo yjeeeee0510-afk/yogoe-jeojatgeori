@@ -59,7 +59,7 @@
       if (bossRoaring(f, dt)) return;
       // 독 안개: 문의 얼굴로 걷기 전에는 조금씩 아프다
       if (R.fog > 0) { R.fog -= dt; R.fogTick -= dt; if (R.fogTick <= 0) { R.fogTick = 1; for (const x of friends()) hurtFriend(x, f.atk, '물', tune.yeok_fog_mult); } }
-      else if (!open(R) && !(R.split > 0) && (R.fogCd -= dt) <= 0) { R.fog = tune.yeok_fog; R.fogTick = 1; R.fogCd = tune.yeok_fog_cd; sfx.wave(); toast(`독 안개가 자욱하다! 문에서 ${KEYN()}을 눌러 처용의 얼굴을 펼치세요`, '#c8f0b0', 3); }
+      else if (!open(R) && !(R.split > 0) && (R.fogCd -= dt) <= 0) { R.fog = tune.yeok_fog; R.fogTick = 1; R.fogCd = tune.yeok_fog_cd; sfx.wave(); toast(`독 안개가 자욱하다! 문에서 ${KEYN()} ${keyN('키를', '버튼을')} 눌러 처용의 얼굴을 펼치세요`, '#c8f0b0', 3); }
       if (f.tele) { f.tele.t += dt; if (f.tele.t >= f.tele.dur) B.resolve(R); if (!(R.split > 0)) return; }
       if (R.split > 0) { B.splitUpdate(R, dt); return; }
       if (f.stun > 0) { f.stun -= dt; return; }
@@ -86,7 +86,7 @@
     wet: (x, y) => { const R = state.raid; return R.water > 0.05 && zoneAt(x, y) === ZONE && y > waterY(R); },
     down() {
       const R = state.raid, f = R.boss, p = state.p, first = !state.bossWon.yeoksin; f.dead = true; f.hp = 0; R.fakes = []; R.split = 0; R.fog = 0; R.water = 0; sfx.sealed(); sfx.victory(); state.shake = 12;
-      gainXp(Math.round(xpNeed(D().lv) * D().xpF)); p.gold += D().gold; const it = makeGear(p.lv + 2, 3); p.bag.push(it); toast(`역신이 두고 간 ${it.name}! (Tab에서 끼기)`, GEAR.rarity_col[it.r], 5); sfx.rare(); if (first) p.potions += 3;
+      gainXp(Math.round(xpNeed(D().lv) * D().xpF)); p.gold += D().gold; const it = makeGear(p.lv + 2, 3); p.bag.push(it); toast(`역신이 두고 간 ${it.name}! (${EQN()}에서 끼기)`, GEAR.rarity_col[it.r], 5); sfx.rare(); if (first) p.potions += 3;
       state.bossWon.yeoksin = true; state.stats.timeYeoksin = state.t; state.lastBoss = 'yeoksin'; questAuto(); save(); events.push({ t: 'yeoksin_won' }); state.raidWin = 1.6;
     },
     // ---- 그림 ----

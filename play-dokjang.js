@@ -58,7 +58,7 @@
       if (W.rest > 0) { W.rest = Math.max(0, W.rest - dt); p.x = o.x - 60; p.y = o.y; p.face = 1; p.inv = Math.max(p.inv || 0, 0.2); if (!W.rest && W.next) Object.assign(W, { on: true, next: false, pos: 0, st: 'push', n: 0, len: 1.6 }); } // 이기면 삼세판이 바로 이어진다. 쉬는 동안에도 씨름판을 벗어나지 않는다
       if (!W.on) return; const lv = 1 + 0.15 * (wrestle.round() || 0);
       if (p.dead) { W.on = false; return; }
-      const push = down.has('ArrowRight') || down.has('KeyD') || touchMove.x > 0.3; W.n += dt;
+      const push = down.has('ArrowRight') || touchMove.x > 0.3; W.n += dt;
       W.pos = Math.min(1, W.pos + ((push ? tune.wrestle_push : 0) - (W.st === 'push' ? tune.wrestle_hold * lv : W.st === 'surge' ? tune.wrestle_surge * lv : 0)) * dt);
       if (W.n >= W.len) { W.n = 0; W.st = { push: 'surge', surge: 'tired', tired: 'push' }[W.st]; W.len = W.st === 'push' ? 1.2 + rng() * 1.2 : W.st === 'surge' ? 0.9 : tune.wrestle_tired; if (W.st === 'surge') { sfx.warn(); pop(o.x + 50, o.y - 140, '으랏차!', UI.red, 22); } if (W.st === 'tired') { sfx.ok(); pop(o.x + 50, o.y - 140, '헉헉…', UI.gold, 24); } }
       if (W.pos <= -1) { W.on = false; W.rest = 1; bump(0.08); state.shake = 10; pop(p.x, p.y - 120, '넘어졌다!', UI.red, 26); toast('도깨비에게 넘어갔다 · 다시 붙어 보세요', UI.dim, 3); return; }

@@ -1,7 +1,7 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 // 소금나루에서만 하는 퀘스트 놀이 다섯 (MAP-REGION-001, 소금나루 3단계). 자리는 region-sogeum.js의 WORK, 조절 값은 config.js.
 // index.html이 REGION.PLAY[퀘스트 종류]로 부른다. 안의 state·tune·sfx 같은 것은 모두 index.html의 것이고, 부를 때에만 쓴다.
-//   start(W) 시작 상태 · update(W, dt) 한 걸음 · use(W) Enter로 할 일 · target(W) 화살표 · ground(W, t) 바닥 그림
+//   start(W) 시작 상태 · update(W, dt) 한 걸음 · use(W) F로 할 일 · target(W) 화살표 · ground(W, t) 바닥 그림
 //   sprites(W, L, t, near) 세워 그리는 것 · after(L, t, near) 보고까지 마친 뒤에도 남는 그림 · hud(W) 안내 창 · first 사람보다 먼저 누르기
 (() => {
   const at = o => workAt(o), D = () => REGION.WORK, me = () => state.p;
