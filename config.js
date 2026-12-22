@@ -22,6 +22,7 @@ window.CONFIG = {
   atk_base: { value: 14, min: 5, max: 40, step: 1 },            // 레벨 1 공격력
   atk_per_lv: { value: 4, min: 1, max: 10, step: 0.5 },         // 레벨마다 공격력
   def_per_lv: { value: 1.5, min: 0, max: 5, step: 0.5 },          // 레벨마다 방어
+  hit_top: { value: 1, min: 0, max: 1, step: 0.05 },          // 내 공격과 동료 공격이 맞는 높이: 0이면 발밑만, 1이면 머리끝까지
   slash_range: { value: 78, min: 40, max: 140, step: 2 },       // Z 칼날이 닿는 거리, 픽셀
   slash_cd: { value: 0.3, min: 0.15, max: 0.8, step: 0.01 },    // Z 사이 간격, 초
   auto_aim: { value: 150, min: 60, max: 300, step: 10 },        // 이 안의 가장 가까운 적 쪽으로 돌아서 친다, 픽셀
@@ -75,7 +76,11 @@ window.CONFIG = {
   sight_xp: { value: 30, min: 0, max: 300, step: 5 },           // 명소를 처음 찾았을 때 경험치 (레벨 4마다 1배씩 늘어남)       // 무리가 다시 나타나기까지, 초 (사냥꾼이 멀 때)
 
   // ---- 성장과 보상 ----
-  xp_base: { value: 34, min: 10, max: 100, step: 1 },           // 레벨 n→n+1 필요 경험치 = xp_base × n^1.25
+  xp_base: { value: 55, min: 10, max: 200, step: 1 },           // 사냥꾼 레벨 n→n+1 필요 경험치 = xp_base × n^xp_pow
+  xp_pow: { value: 1.65, min: 1, max: 2.5, step: 0.05 },        // 클수록 뒤 레벨이 천천히 오른다
+  ally_xp_base: { value: 27.2, min: 5, max: 200, step: 0.1 },   // 동료 레벨 n→n+1 필요 경험치 = ally_xp_base × n^1.2 (사냥꾼 표와 따로 둠)
+  bounty_xp: { value: 0.25, min: 0, max: 1, step: 0.05 },       // 수배 보상 경험치 = 지금 레벨에 필요한 경험치의 이만큼
+  dun_xp: { value: 0.3, min: 0, max: 1, step: 0.05 },           // 도깨비 굴 보상 경험치 = 지금 레벨에 필요한 경험치의 이만큼
   gear_drop: { value: 0.22, min: 0, max: 1, step: 0.01 },       // 졸개가 장비를 떨굴 확률 (우두머리는 항상)
   ally_gear_drop: { value: 0.05, min: 0, max: 0.5, step: 0.01 }, // 요괴가 동료 장신구를 떨굴 확률 (우두머리는 세 배)
   ally_gear_base: { value: 0.1, min: 0, max: 0.5, step: 0.01 },  // 동료 장신구가 올려 주는 비율 (낡은 것)
@@ -89,12 +94,25 @@ window.CONFIG = {
   bot_dps: { value: 6, min: 0, max: 30, step: 1 },              // 들판에서 싸우는 봇의 초당 피해
 
   // ---- 구미호 레이드 ----
-  fox_hp: { value: 3600, min: 500, max: 10000, step: 100 },
-  fox_atk: { value: 26, min: 5, max: 80, step: 1 },
+  fox_hp: { value: 12000, min: 500, max: 40000, step: 100 },
+  fox_atk: { value: 20, min: 5, max: 80, step: 1 },
   fox_volley_cd: { value: 2.4, min: 0.8, max: 6, step: 0.1 },   // 여우불 부채꼴 간격, 초
   fox_heavy_cd: { value: 5, min: 2, max: 12, step: 0.25 },      // 큰 공격 간격, 초
   fox_tail_haste: { value: 0.05, min: 0, max: 0.1, step: 0.01 },// 잃은 꼬리 하나당 예고 시간과 간격이 줄어드는 비율
-  fox_rain_tails: { value: 6, min: 0, max: 9, step: 1 },        // 꼬리가 이만큼 이하면 여우비(범위 여럿)
+  fox_ring_cd: { value: 6, min: 2, max: 20, step: 0.5 },        // 3단계: 사방으로 퍼지는 여우불 간격, 초
+  fox_ring_n: { value: 14, min: 6, max: 30, step: 1 },          // 한 겹의 여우불 수 (두 겹이 엇갈려 퍼진다)
+
+  // ---- 보스 단계 (네 보스 모두) ----
+  phase2_cut: { value: 0.666, min: 0.1, max: 0.95, step: 0.01 },// 체력이 이 비율에 닿으면 2단계
+  phase3_cut: { value: 0.333, min: 0.05, max: 0.9, step: 0.01 },// 체력이 이 비율에 닿으면 3단계
+  roar_time: { value: 1.5, min: 0, max: 5, step: 0.1 },         // 단계가 바뀔 때 포효하는 시간, 초 (그동안 피해를 안 받고 공격도 안 한다)
+  chain_gap: { value: 0.4, min: 0, max: 2, step: 0.05 },        // 3단계 연속 공격 사이의 틈, 초
+  chain_tele: { value: 0.75, min: 0.3, max: 1.5, step: 0.05 },  // 연속 공격 두 번째부터의 예고 시간 배율
+  leave_time: { value: 5, min: 0, max: 20, step: 0.5 },         // 싸움터를 벗어나도 이 안에 돌아오면 이어진다, 초
+
+  // ---- 들판 우두머리 ----
+  leader_hp: { value: 1.5, min: 1, max: 5, step: 0.1 },         // 들판 무리 우두머리 체력 배율 (수배·도깨비 굴에는 안 씀)
+  leader_heavy: { value: 0.4, min: 0, max: 5, step: 0.1 },      // 들판 우두머리가 나타난 뒤 첫 '흉'까지, 초
   tank_taunt: { value: 0.45, min: 0, max: 1, step: 0.05 },      // 포졸 봇이 구미호를 끌어가는 비율
   healer_cd: { value: 3.5, min: 1, max: 10, step: 0.25 },       // 무녀 봇 치유 간격, 초
   healer_amount: { value: 0.16, min: 0, max: 0.5, step: 0.01 }, // 무녀 봇 한 번 치유, 최대 체력의 몇 할
@@ -103,6 +121,211 @@ window.CONFIG = {
   event_gap: { value: 26, min: 8, max: 120, step: 1 },         // 사건이 끝나고 다음 사건까지, 초
   event_life: { value: 55, min: 15, max: 180, step: 5 },        // 손대지 않은 사건이 사라지기까지, 초
   chest_trap: { value: 0.2, min: 0, max: 1, step: 0.05 },       // 궤짝이 요괴로 변할 확률
+  horse_price: { value: 30, min: 0, max: 300, step: 5 },        // 역참 말: 가 본 마을로 한 번 타는 값, 엽전
+  charm_home_price: { value: 40, min: 0, max: 300, step: 5 },   // 귀환 부적 한 장 값, 엽전
+    geuseun_near: { value: 260, min: 80, max: 500, step: 10 },     // 이 거리 안으로 들어오면 그슨대가 커지기 시작한다, px
+    geuseun_big: { value: 1.6, min: 1, max: 2.5, step: 0.1 },      // 바로 앞에서 몸 크기 배율 (그림만 커지고 맞는 범위는 그대로)
+    samjok_back: { value: 0.8, min: 0, max: 2, step: 0.1 },        // 삼족구가 한 번 물고 물러나는 시간, 초
+    ogong_hp: { value: 21000, min: 2000, max: 90000, step: 500 },  // 싸움이 다른 보스(약 60~80초)와 비슷하게. 28000이면 80~113초였다
+    ogong_atk: { value: 32, min: 5, max: 90, step: 1 },
+    ogong_bite_cd: { value: 3.2, min: 1, max: 12, step: 0.1 },     // 독니 물기 간격
+    ogong_sweep_cd: { value: 6, min: 2, max: 15, step: 0.25 },     // 백 개의 발 간격
+    ogong_dive_cd: { value: 9, min: 3, max: 20, step: 0.5 },       // 땅파기 간격
+    ogong_dive_time: { value: 1.6, min: 0.8, max: 4, step: 0.1 },  // 땅속에 있는 시간 (솟을 자리가 보이는 시간)
+    ogong_dive_n: { value: 3, min: 1, max: 5, step: 1 },           // 3단계에서 땅파기를 잇달아 하는 횟수
+    ogong_pool_cd: { value: 7, min: 3, max: 20, step: 0.25 },      // 독 웅덩이 간격 (2단계부터)
+    ogong_pool_time: { value: 5, min: 1, max: 12, step: 0.5 },     // 독 웅덩이가 남는 시간
+    ogong_stuck_r: { value: 130, min: 40, max: 260, step: 10 },    // 솟은 자리에서 이만큼 안에 장승이 있으면 걸린다, px
+    ogong_stuck_time: { value: 3.5, min: 1, max: 10, step: 0.5 },  // 장승에 걸려 못 움직이는 시간
+    ogong_stuck_mult: { value: 1.5, min: 1, max: 3, step: 0.1 },   // 걸려 있을 때 받는 피해 배율
+  carry_speed: { value: 0.6, min: 0.2, max: 1, step: 0.05 },    // 장승을 메고 걷는 빠르기 배율
+  lamp_r: { value: 210, min: 80, max: 400, step: 10 },          // 등불 빛이 닿는 거리, px
+  lamp_foes: { value: 3, min: 1, max: 6, step: 1 },             // 등불을 켜면 몰려오는 그슨대 수
+  lamp_weak: { value: 1.6, min: 1, max: 4, step: 0.1 },         // 빛 안에서 그슨대가 받는 피해 배율
+  lamp_dark: { value: 0.4, min: 0.1, max: 1, step: 0.05 },      // 등불을 보고 온 그슨대가 빛 밖에서 받는 피해 배율
+  lamp_calm: { value: 0.6, min: 0.1, max: 1, step: 0.05 },      // 빛 안에서 그슨대가 주는 피해 배율
+  kiln_time: { value: 90, min: 20, max: 240, step: 5 },         // 숯가마 불을 지키는 시간, 초
+  kiln_cool: { value: 3.6, min: 0.5, max: 15, step: 0.1 },      // 불기운이 1초에 식는 양 (처음 100)
+  kiln_steal: { value: 1.5, min: 0, max: 10, step: 0.1 },       // 가마 곁의 요괴 하나가 1초에 더 식히는 양
+  kiln_wood: { value: 30, min: 5, max: 100, step: 5 },          // 장작 한 단에 오르는 불기운
+  kiln_wave: { value: 15, min: 4, max: 60, step: 1 },           // 요괴가 몰려오는 간격, 초
+  kiln_max: { value: 4, min: 1, max: 12, step: 1 },             // 한꺼번에 몰려 있는 요괴 수
+  rock_hits: { value: 2, min: 1, max: 5, step: 1 },             // 바위 하나를 깨는 데 드는 내리찍기 수
+  rock_call: { value: 5, min: 1, max: 30, step: 1 },            // 바위 곁에 독각귀가 없으면 하나가 다가오기까지, 초
+  rock_tough: { value: 3, min: 1, max: 10, step: 0.5 },         // 바위 곁으로 다가온 독각귀의 체력 배율 (바위를 깨기 전에 쓰러지지 않게)
+  rock_leap: { value: 2.6, min: 1, max: 10, step: 0.1 },        // 그 독각귀가 내리찍는 간격, 초
+  follow_speed: { value: 78, min: 30, max: 200, step: 2 },      // 걸어가는 장승의 빠르기, px/초
+  follow_near: { value: 130, min: 40, max: 300, step: 10 },     // 이보다 가까우면 장승이 멈춰 선다
+  follow_far: { value: 460, min: 250, max: 900, step: 10 },     // 이보다 멀면 놓치기 시작한다
+  follow_lost: { value: 5, min: 1, max: 20, step: 0.5 },        // 멀어진 채 이만큼 지나면 놓친다, 초
+  moving_every: { value: 120, min: 20, max: 600, step: 10 },    // 움직이는 장승: 자리를 옮기는 간격, 초
+  moving_gold: { value: 30, min: 0, max: 200, step: 5 },        // 자리를 옮긴 장승을 찾았을 때 엽전
+  sam_price: { value: 60, min: 5, max: 300, step: 5 },          // 산삼 달인 물 값, 엽전
+  sam_hp: { value: 0.2, min: 0, max: 1, step: 0.05 },           // 산삼 달인 물: 최대 체력 증가
+  charm_price: { value: 60, min: 5, max: 300, step: 5 },        // 장승 부적 값, 엽전
+  charm_def: { value: 0.15, min: 0, max: 0.6, step: 0.05 },     // 장승 부적: 받는 피해 줄이기
+  // ---- 소금나루 ----
+  tide_every: { value: 150, min: 40, max: 600, step: 10 },      // 밀물이 드는 간격, 초
+  tide_time: { value: 30, min: 10, max: 120, step: 5 },         // 물이 들어와 있는 시간 (차고 빠지는 시간까지), 초
+  tide_ramp: { value: 6, min: 1, max: 20, step: 1 },            // 물이 다 차거나 빠지는 데 걸리는 시간, 초
+  tide_warn: { value: 10, min: 0, max: 30, step: 1 },           // 북소리가 물보다 이만큼 먼저 울린다, 초
+  tide_slow: { value: 0.7, min: 0.3, max: 1, step: 0.05 },      // 밀물 속 걸음 배율
+  tide_atk: { value: 1.2, min: 1, max: 2, step: 0.05 },         // 밀물 속 물 요괴의 공격 배율
+  boat_price: { value: 20, min: 0, max: 200, step: 5 },         // 나룻배 한 번 타는 값, 엽전
+  boat_time: { value: 20, min: 6, max: 60, step: 1 },           // 배를 타고 있는 시간, 초
+  boat_walk: { value: 0.9, min: 0.3, max: 1.5, step: 0.05 },    // 배 위 걸음 배율
+  boat_fish_gap: { value: 1.3, min: 0.4, max: 4, step: 0.1 },   // 물고기가 뛰어오르는 간격, 초
+  boat_fish_gold: { value: 4, min: 0, max: 50, step: 1 },       // 물고기 한 마리 값, 엽전
+  boat_catch: { value: 78, min: 30, max: 160, step: 2 },        // 이만큼 가까우면 물고기를 받는다, px
+  boat_ghost_gap: { value: 2.6, min: 0.8, max: 8, step: 0.1 },  // 물귀신이 배에 오르는 간격, 초
+  boat_ghost_hold: { value: 5, min: 1.5, max: 12, step: 0.5 },  // 이만큼 두면 물귀신이 배를 붙잡는다, 초
+  boat_ghost_xp: { value: 0.004, min: 0, max: 0.05, step: 0.001 }, // 물리친 물귀신 하나의 경험치 (그 레벨 필요 경험치의 몇 배)
+  boat_heavy: { value: 3, min: 0, max: 10, step: 0.5 },         // 붙잡힌 배가 느려지는 시간, 초
+  boat_reach: { value: 125, min: 60, max: 240, step: 5 },       // 배 위에서 칼이 닿는 거리, px
+  yeok_hp: { value: 42000, min: 5000, max: 200000, step: 1000 }, // 역신의 체력 (싸움이 약 60초)
+  yeok_atk: { value: 46, min: 5, max: 140, step: 1 }, // 역신의 공격
+  yeok_touch_cd: { value: 3.4, min: 1, max: 12, step: 0.1 }, // 병 옮기기 간격, 초
+  yeok_boil_cd: { value: 5.5, min: 2, max: 20, step: 0.5 }, // 부스럼 뿌리기 간격, 초
+  yeok_wind_cd: { value: 7, min: 2, max: 20, step: 0.5 }, // 검은 바람 간격, 초
+  yeok_fog_cd: { value: 14, min: 4, max: 60, step: 1 }, // 독 안개가 다시 끼기까지, 초
+  yeok_fog: { value: 9, min: 2, max: 40, step: 1 }, // 독 안개가 이어지는 시간, 초
+  yeok_fog_mult: { value: 0.35, min: 0, max: 2, step: 0.05 }, // 독 안개가 1초마다 주는 피해 (공격의 배수)
+  yeok_mask: { value: 8, min: 2, max: 30, step: 1 }, // 처용의 얼굴이 펼쳐진 시간, 초
+  yeok_rest: { value: 20, min: 3, max: 90, step: 1 }, // 쓴 문이 쉬는 시간, 초
+  yeok_weak: { value: 1.4, min: 1, max: 4, step: 0.1 }, // 얼굴 앞에서, 진짜를 찾았을 때 받는 피해 배율
+  yeok_calm: { value: 0.7, min: 0.1, max: 1, step: 0.05 }, // 얼굴 앞에서 역신이 주는 피해 배율
+  yeok_split: { value: 12, min: 4, max: 40, step: 1 }, // 넷으로 갈라져 있는 시간, 초
+  yeok_split_cd: { value: 12, min: 3, max: 60, step: 1 }, // 다시 갈라지기까지, 초
+  yeok_found: { value: 3, min: 0.5, max: 10, step: 0.5 }, // 진짜를 찾으면 멈춰 있는 시간, 초
+  yeok_shot_gap: { value: 1.1, min: 0.3, max: 5, step: 0.1 }, // 갈라져 있을 때 쏘는 간격, 초
+  yeok_tide_in: { value: 10, min: 2, max: 40, step: 1 }, // 3단계: 물이 들어와 있는 시간, 초
+  yeok_tide_out: { value: 6, min: 1, max: 40, step: 1 }, // 3단계: 물이 빠져 있는 시간, 초
+  yeok_tide_part: { value: 0.45, min: 0.1, max: 0.8, step: 0.05 }, // 3단계: 물에 잠기는 싸움터의 비율
+  // ---- 설피마을 ----
+  storm_every: { value: 150, min: 40, max: 600, step: 10 },     // 눈보라가 부는 간격, 초
+  storm_time: { value: 25, min: 5, max: 120, step: 5 },         // 눈보라가 부는 시간, 초
+  storm_ramp: { value: 3, min: 0.5, max: 10, step: 0.5 },       // 눈보라가 다 거세지거나 잦아드는 데 걸리는 시간, 초
+  storm_warn: { value: 10, min: 0, max: 30, step: 1 },          // 바람 소리가 눈보라보다 이만큼 먼저 들린다, 초
+  storm_slow: { value: 0.8, min: 0.3, max: 1, step: 0.05 },     // 눈보라 속 걸음 배율
+  storm_view: { value: 250, min: 100, max: 600, step: 10 },     // 눈보라 속에서 또렷이 보이는 거리, px
+  storm_haze: { value: 0.82, min: 0, max: 1, step: 0.02 },      // 그 너머가 가려지는 정도
+  storm_calm: { value: 230, min: 60, max: 600, step: 10 },      // 모닥불이 눈보라를 막아 주는 거리, px
+  ice_grip: { value: 3.2, min: 0.5, max: 20, step: 0.1 },       // 얼음 위에서 걸음이 바뀌는 빠르기 (클수록 덜 미끄럽다)
+  spring_heal: { value: 0.04, min: 0, max: 0.3, step: 0.01 },   // 온천에서 1초에 차는 체력의 몫
+  fog_thick: { value: 0.3, min: 0, max: 1, step: 0.05 }, // 안개 벌의 안개 짙기
+  mart_time: { value: 900, min: 60, max: 3600, step: 30 }, // 도깨비 상회의 물건이 바뀌는 간격, 초
+  hood_time: { value: 180, min: 20, max: 900, step: 10 }, // 도깨비 감투가 이어지는 시간, 초
+  hood_price: { value: 260, min: 10, max: 2000, step: 10 }, // 도깨비 감투 값, 엽전
+  mart_gear_price: { value: 1100, min: 100, max: 5000, step: 50 }, // 도깨비 상회의 푸른 장비 값, 엽전
+  mart_pack_price: { value: 240, min: 20, max: 2000, step: 10 }, // 사냥꾼 보따리 값, 엽전
+  mart_food: { value: 1.2, min: 0.5, max: 3, step: 0.05 }, // 다른 마을 음식 값 배율
+  bapsang_price: { value: 180, min: 5, max: 900, step: 5 }, // 우렁각시 밥상 값, 엽전
+  bapsang_regen: { value: 0.005, min: 0, max: 0.05, step: 0.001 }, // 밥상: 1초마다 차는 체력 (최대 체력의 몇 배)
+  bapsang_atk: { value: 0.1, min: 0, max: 0.6, step: 0.01 }, // 밥상: 공격 더하기
+  guise_stun: { value: 2.2, min: 0.2, max: 8, step: 0.1 }, // 둔갑한 쥐를 먼저 쳤을 때 멍해지는 시간, 초
+  bind_time: { value: 2.5, min: 0.3, max: 8, step: 0.1 }, // 몽달귀 옷고름에 묶이는 시간, 초
+  bind_slow: { value: 0.12, min: 0, max: 1, step: 0.02 }, // 묶였을 때 걸음 배율
+  glut_max: { value: 12, min: 0, max: 60, step: 1 }, // 걸귀 하나가 삼키는 엽전 수
+  glut_r: { value: 220, min: 40, max: 600, step: 10 }, // 걸귀가 엽전을 알아보는 거리, px
+  feast_time: { value: 90, min: 10, max: 300, step: 5 }, // 잔치가 이어지는 시간, 초
+  cat_every: { value: 1.1, min: 0.4, max: 4, step: 0.1 }, // 가짜 장꾼이 몸을 떠는 간격, 초
+  cat_shake: { value: 0.4, min: 0.1, max: 2, step: 0.05 }, // 한 번 떠는 시간, 초
+  wrestle_push: { value: 0.5, min: 0.1, max: 2, step: 0.05 }, // 씨름: 1초에 미는 힘
+  wrestle_hold: { value: 0.4, min: 0, max: 2, step: 0.05 }, // 씨름: 도깨비가 버티는 힘
+  wrestle_surge: { value: 0.95, min: 0.1, max: 3, step: 0.05 }, // 씨름: 도깨비가 힘껏 미는 힘
+  wrestle_tired: { value: 1.1, min: 0.3, max: 4, step: 0.1 }, // 씨름: 도깨비가 지쳐 있는 시간, 초
+  wrestle_slip: { value: 0.25, min: 0, max: 1, step: 0.05 }, // 씨름: 때를 놓쳤을 때 밀리는 만큼
+  jelly_slow: { value: 0.85, min: 0.3, max: 1, step: 0.05 }, // 묵 소반을 들었을 때 걸음 배율
+  jelly_wave: { value: 9, min: 3, max: 40, step: 1 }, // 새 걸귀가 쫓아오는 간격, 초
+  jelly_safe: { value: 1.2, min: 0.2, max: 5, step: 0.1 }, // 묵을 떨어뜨린 뒤 봐주는 시간, 초
+  goldrun_time: { value: 65, min: 15, max: 180, step: 5 }, // 황금 굴이 무너지기까지, 초
+  goldrun_heavy: { value: 0.07, min: 0, max: 0.18, step: 0.01 }, // 보물 하나가 늦추는 걸음
+  goldrun_gap: { value: 1.1, min: 0.3, max: 5, step: 0.1 }, // 돌이 떨어지는 간격, 초
+  goldrun_fall: { value: 0.95, min: 0.3, max: 3, step: 0.05 }, // 그림자가 보이고 돌이 떨어지기까지, 초
+  geum_hp: { value: 60000, min: 1000, max: 200000, step: 500 }, // 금돼지 체력
+  geum_atk: { value: 62, min: 5, max: 200, step: 1 }, // 금돼지 공격
+  geum_armor: { value: 0.45, min: 0.05, max: 1, step: 0.05 }, // 갑옷이 가장 두꺼울 때 받는 피해 배율
+  geum_weak: { value: 1.45, min: 1, max: 4, step: 0.05 }, // 갑옷이 벗겨졌을 때 받는 피해 배율
+  geum_bare: { value: 12, min: 2, max: 40, step: 0.5 }, // 갑옷이 벗겨져 있는 시간, 초
+  geum_dizzy: { value: 4.5, min: 1, max: 12, step: 0.5 }, // 금 무더기에 부딪혀 멍한 시간, 초
+  geum_strap: { value: 2.5, min: 0, max: 10, step: 0.5 }, // 가죽 끈을 댄 뒤 멍한 시간, 초
+  geum_thin: { value: 0.08, min: 0, max: 0.5, step: 0.01 }, // 엽전 하나가 얇게 하는 갑옷
+  geum_coin_time: { value: 6, min: 1, max: 20, step: 0.5 }, // 금돼지가 엽전을 도로 빨아들이기까지, 초
+  geum_coin_gold: { value: 4, min: 0, max: 50, step: 1 }, // 주운 엽전 하나의 값
+  geum_coin_max: { value: 100, min: 0, max: 1000, step: 10 }, // 한 싸움에서 엽전으로 얻는 돈의 끝
+  geum_gore_cd: { value: 3.4, min: 1, max: 12, step: 0.1 }, // 엄니 치받기 간격, 초
+  geum_rush_cd: { value: 7, min: 2, max: 20, step: 0.25 }, // 돌진 간격, 초
+  geum_toss_cd: { value: 11, min: 3, max: 40, step: 0.5 }, // 엽전 뿌리기 간격, 초
+  geum_suck_cd: { value: 15, min: 4, max: 60, step: 0.5 }, // 보물 삼키기 간격, 초
+  geum_pull: { value: 150, min: 20, max: 500, step: 10 }, // 보물 삼키기가 끌어당기는 빠르기, 1초에 px
+  dawn: { value: 0.5, min: 0, max: 1, step: 0.05 }, // 설피마을의 새벽빛 짙기 (불개를 이기면 사라진다)
+  thief_gold: { value: 50, min: 0, max: 500, step: 5 }, // 야광귀가 채 가는 엽전, 많아야
+  thief_speed: { value: 196, min: 60, max: 400, step: 2 }, // 엽전을 채 간 야광귀의 빠르기, px/초
+  thief_time: { value: 9, min: 2, max: 40, step: 1 }, // 이만큼 지나면 야광귀를 놓친다, 초
+  egg_stun: { value: 2.6, min: 0, max: 10, step: 0.2 }, // 달걀귀가 바위에 부딪혀 멍한 시간, 초
+  hwangtae_price: { value: 140, min: 5, max: 800, step: 5 }, // 황태국 값, 엽전
+  hwangtae_hp: { value: 0.18, min: 0, max: 1, step: 0.02 }, // 황태국: 최대 체력 증가
+  shoes_price: { value: 900, min: 10, max: 5000, step: 10 }, // 설피 값, 엽전
+  sieve_scare: { value: 170, min: 60, max: 500, step: 10 }, // 체로 오는 야광귀가 놀라 달아나는 거리, px
+  sieve_count: { value: 2, min: 0.5, max: 8, step: 0.1 }, // 야광귀가 구멍을 세는 시간, 초
+  sieve_look: { value: 1.1, min: 0.3, max: 5, step: 0.1 }, // 야광귀가 두리번거리는 시간, 초
+  sieve_react: { value: 0.55, min: 0, max: 2, step: 0.05 }, // 두리번거릴 때 이만큼은 움직여도 봐준다, 초
+  sieve_tries: { value: 5, min: 1, max: 20, step: 1 }, // 이만큼 두리번거린 뒤에는 가 버린다
+  thin_break: { value: 1.1, min: 0.3, max: 5, step: 0.1 }, // 얇은 얼음 한 칸이 버티는 시간, 초
+  thin_hurt: { value: 0.12, min: 0, max: 0.9, step: 0.02 }, // 물에 빠졌을 때 잃는 체력의 몫
+  bell_far: { value: 1900, min: 400, max: 6000, step: 100 }, // 종소리가 거의 안 들리는 거리, px
+  bell_gap: { value: 1.5, min: 0.4, max: 6, step: 0.1 }, // 종소리 간격, 초
+  bell_haze: { value: 0.85, min: 0, max: 1, step: 0.05 }, // 종소리를 찾는 동안 눈보라가 가리는 정도
+  snow_big: { value: 42, min: 24, max: 64, step: 2 }, // 다 큰 눈덩이의 반지름, px
+  snow_grow: { value: 0.05, min: 0.005, max: 0.5, step: 0.005 }, // 1px 굴릴 때 커지는 반지름, px
+  snow_aim: { value: 0.35, min: 0, max: 1.5, step: 0.05 }, // 이만큼 비껴 겨눠도 팔척귀 쪽으로 맞춰 준다, 라디안
+  snow_speed: { value: 560, min: 200, max: 1200, step: 20 }, // 굴린 눈덩이의 빠르기, px/초
+  snow_roll: { value: 1.6, min: 0.4, max: 5, step: 0.1 }, // 굴러가는 시간, 초
+  torch_time: { value: 14, min: 3, max: 60, step: 1 }, // 횃불이 타는 시간, 초
+  torch_hit: { value: 1.5, min: 0, max: 10, step: 0.5 }, // 맞았을 때 줄어드는 횃불, 초
+  torch_storm: { value: 1.4, min: 1, max: 5, step: 0.1 }, // 눈보라 속에서 횃불이 빨리 타는 배율
+  bul2_hp: { value: 44000, min: 5000, max: 400000, step: 1000 }, // 불개의 체력 (싸움이 약 60초)
+  bul2_atk: { value: 58, min: 5, max: 200, step: 1 }, // 불개의 공격
+  bul2_bite_cd: { value: 3.2, min: 1, max: 12, step: 0.1 }, // 물어뜯기 간격, 초
+  bul2_spark_cd: { value: 6.5, min: 2, max: 20, step: 0.5 }, // 불똥 털기 간격, 초
+  bul2_fire_cd: { value: 5.5, min: 2, max: 20, step: 0.5 }, // 불 뿜기 간격, 초
+  bul2_freeze: { value: 22, min: 4, max: 90, step: 1 }, // 녹은 기둥이 다시 얼기까지, 초
+  bul2_puddle: { value: 14, min: 3, max: 60, step: 1 }, // 웅덩이가 남아 있는 시간, 초
+  bul2_cold: { value: 7, min: 1, max: 30, step: 0.5 }, // 불이 꺼져 있는 시간, 초
+  bul2_stun: { value: 2, min: 0, max: 8, step: 0.5 }, // 불이 꺼질 때 멈춰 있는 시간, 초
+  bul2_weak: { value: 1.45, min: 1, max: 4, step: 0.05 }, // 불이 꺼졌을 때 받는 피해 배율
+  bul2_calm: { value: 0.7, min: 0.1, max: 1, step: 0.05 }, // 불이 꺼졌을 때 주는 피해 배율
+  bul2_sun: { value: 12, min: 4, max: 40, step: 1 }, // 해를 물고 있는 시간, 초
+  bul2_sun_part: { value: 0.07, min: 0.01, max: 0.4, step: 0.01 }, // 해를 뱉게 하는 피해 (최대 체력의 몫)
+  bul2_sun_cd: { value: 9, min: 2, max: 60, step: 1 }, // 다시 해를 물기까지, 초
+  bul2_spit: { value: 2.5, min: 0, max: 10, step: 0.5 }, // 해를 뱉고 멈춰 있는 시간, 초
+  bul2_dark: { value: 0.8, min: 0, max: 1, step: 0.05 }, // 해를 물었을 때 어두운 정도
+  bul2_rush_cd: { value: 9, min: 2, max: 40, step: 0.5 }, // 날뛰기 간격, 초
+  yeok_fast: { value: 1.3, min: 1, max: 3, step: 0.05 }, // 3단계: 빨라지는 배율
+  over_xp: { value: 0.25, min: 0, max: 1, step: 0.05 },         // 소금나루에서 레벨 19부터 받는 경험치 배율
+  jangja_near: { value: 0.6, min: 0.2, max: 1, step: 0.05 },    // 뻘에 숨은 장자마리가 알아채는 거리 배율
+  salt_n: { value: 12, min: 3, max: 40, step: 1 },              // 소금 굽기: 걷어야 하는 거품 수
+  salt_fast: { value: 4.5, min: 1.5, max: 15, step: 0.5 },      // 거품이 가장 빨리 넘치는 시간, 초
+  salt_slow: { value: 8, min: 2, max: 30, step: 0.5 },          // 거품이 가장 늦게 넘치는 시간, 초
+  salt_ready: { value: 0.45, min: 0.1, max: 0.9, step: 0.05 },  // 거품이 이만큼 올라야 걷을 수 있다
+  salt_spill: { value: 4, min: 1, max: 12, step: 1 },           // 이만큼 넘치면 처음부터
+  clam_dig: { value: 1.2, min: 0.2, max: 5, step: 0.1 },        // 조개 하나를 캐는 시간, 초
+  clam_foe: { value: 0.3, min: 0, max: 1, step: 0.05 },         // 캔 자리에서 장자마리가 튀어나올 확률
+  lure_song: { value: 7, min: 2, max: 30, step: 0.5 },          // 노래가 들려오는 간격, 초
+  lure_sing: { value: 3, min: 0.5, max: 10, step: 0.5 },        // 노래가 이어지는 시간, 초
+  lure_hold: { value: 130, min: 40, max: 300, step: 10 },       // 이만큼 가까이 있으면 뱃사람이 버틴다, px
+  lure_lost: { value: 560, min: 250, max: 1200, step: 10 },     // 이보다 멀어지면 바다로 돌아가 버린다, px
+  ferry_time: { value: 26, min: 8, max: 90, step: 1 },          // 약 실은 나룻배를 타고 있는 시간, 초
+  ferry_lives: { value: 3, min: 1, max: 10, step: 1 },          // 물귀신을 이만큼 놓치면 다시 해야 한다
+  mask_speed: { value: 0.75, min: 0.2, max: 3, step: 0.05 },    // 붓끝이 움직이는 빠르기 (1초에 막대의 몇 배)
+  mask_w: { value: 0.1, min: 0.03, max: 0.4, step: 0.01 },      // 붉은 칸 너비의 절반
+  eojuk_price: { value: 90, min: 5, max: 500, step: 5 },        // 어죽 값, 엽전
+  eojuk_regen: { value: 0.006, min: 0, max: 0.05, step: 0.001 }, // 어죽: 1초마다 차는 체력 (최대 체력의 몇 배)
+  salt_price: { value: 50, min: 5, max: 500, step: 5 },         // 귀신 쫓는 소금 한 봉지 값, 엽전
+  salt_at: { value: 0.35, min: 0.05, max: 0.9, step: 0.05 },    // 체력이 이 비율 아래면 소금이 저절로 뿌려진다
+  salt_stun: { value: 3, min: 0.5, max: 10, step: 0.5 },        // 소금에 요괴가 굳는 시간, 초
+  salt_r: { value: 240, min: 80, max: 600, step: 10 },          // 소금이 닿는 거리, px
+  travel_fade: { value: 0.45, min: 0.1, max: 1.5, step: 0.05 }, // 지역을 옮길 때 어두워지고 밝아지는 시간(각각), 초
   peddler_price: { value: 40, min: 0, max: 200, step: 5 },      // 보부상 꾸러미(봉인부 3 · 약재 1) 값, 엽전
   child_gold: { value: 60, min: 0, max: 300, step: 5 },         // 길 잃은 아이를 마을에 데려다주면 받는 엽전
   ambush_n: { value: 3, min: 1, max: 6, step: 1 },              // 매복 요괴 수
@@ -117,24 +340,24 @@ window.CONFIG = {
   bounty_gold: { value: 120, min: 0, max: 800, step: 10 },       // 수배 보상 엽전 (한 바퀴 돌 때마다 1.5배씩)
 
   // ---- 이무기 (세 번째 보스, 동쪽 용소 계곡) ----
-  imu_hp: { value: 7200, min: 800, max: 20000, step: 100 },
+  imu_hp: { value: 32000, min: 800, max: 80000, step: 100 },
   imu_atk: { value: 34, min: 5, max: 100, step: 1 },
   imu_pillar_cd: { value: 5.5, min: 2, max: 15, step: 0.25 },    // 물기둥 간격, 초 (사람마다 발밑에)
   imu_tail_cd: { value: 4.5, min: 2, max: 12, step: 0.25 },      // 꼬리 휘두르기 간격, 초 (가까이 있을 때)
   imu_dive_cd: { value: 9, min: 3, max: 25, step: 0.5 },         // 잠수 간격, 초 (물에 숨었다 발밑에서 솟구친다)
   imu_dive_time: { value: 1.6, min: 0.5, max: 4, step: 0.1 },    // 물속에 숨어 있는 시간, 초 (그동안은 칠 수 없다)
-  imu_cannon_cd: { value: 6, min: 2, max: 15, step: 0.25 },      // 물대포 간격, 초 (체력 50% 아래부터)
-  imu_heal_cut: { value: 0.5, min: 0.1, max: 0.9, step: 0.05 },  // 물대포가 시작되는 체력 비율
+  imu_cannon_cd: { value: 6, min: 2, max: 15, step: 0.25 },      // 물대포 간격, 초 (2단계부터)
+  imu_dive_n: { value: 2, min: 1, max: 5, step: 1 },             // 3단계에서 잠수를 잇달아 하는 횟수
 
   // ---- 산군 (네 번째 보스, 동쪽 설령의 범바위. 흰 범) ----
-  san_hp: { value: 9800, min: 800, max: 30000, step: 100 },
+  san_hp: { value: 49000, min: 800, max: 120000, step: 100 },
   san_atk: { value: 40, min: 5, max: 120, step: 1 },
   san_pounce_cd: { value: 6.5, min: 2, max: 20, step: 0.25 },    // 덮치기 간격, 초 (대상 자리로 뛰어든다)
   san_claw_cd: { value: 3.8, min: 1.5, max: 12, step: 0.25 },    // 앞발 할퀴기 간격, 초 (가까이 있을 때)
   san_roar_cd: { value: 11, min: 4, max: 30, step: 0.5 },        // 포효 간격, 초 (둘레 모두를 밀어낸다)
   san_call_cd: { value: 12, min: 4, max: 40, step: 0.5 },        // 성난 뒤 창귀를 부르는 간격, 초
   san_call_max: { value: 4, min: 0, max: 10, step: 1 },          // 한꺼번에 곁에 둘 수 있는 창귀 수
-  san_mad_cut: { value: 0.5, min: 0.1, max: 0.9, step: 0.05 },   // 창귀를 부르기 시작하는 체력 비율
+  san_pounce_n: { value: 3, min: 1, max: 6, step: 1 },           // 3단계에서 덮치기를 잇달아 하는 횟수
 
   // ---- 파티 던전 '도깨비 굴' (봇 둘과 함께 방 셋을 차례로 비운다) · 주간 도전 ----
   dun_min_lv: { value: 5, min: 1, max: 30, step: 1 },            // 굴에 들어갈 수 있는 레벨
@@ -207,17 +430,18 @@ window.CONFIG = {
   tal_max: { value: 5, min: 1, max: 10, step: 1 },              // 재주 하나를 올릴 수 있는 횟수
 
   // ---- 불가사리 (두 번째 보스) ----
-  bul_hp: { value: 5200, min: 500, max: 15000, step: 100 },
+  bul_hp: { value: 24000, min: 500, max: 60000, step: 100 },
   bul_atk: { value: 30, min: 5, max: 90, step: 1 },
   bul_armor: { value: 100, min: 10, max: 400, step: 10 },       // 쇠 껍질. 불 공격이 깎고, 다 깎이면 녹아내린다
   bul_fire_strip: { value: 14, min: 1, max: 60, step: 1 },      // 불 공격 한 번이 깎는 쇠 껍질
   bul_armor_mult: { value: 0.25, min: 0.05, max: 1, step: 0.05 },// 쇠 껍질이 남아 있을 때 불 아닌 공격의 피해 배율
-  bul_melt_time: { value: 7, min: 2, max: 20, step: 0.5 },      // 녹아내린 채로 있는 시간, 초
+  bul_melt_time: { value: 5, min: 2, max: 20, step: 0.5 },      // 녹아내린 채로 있는 시간, 초
   bul_melt_mult: { value: 1.5, min: 1, max: 3, step: 0.1 },     // 녹아내렸을 때 받는 피해 배율
   bul_eat_time: { value: 2.5, min: 0.5, max: 6, step: 0.25 },   // 쇠더미를 삼켜 껍질을 되찾는 데 걸리는 시간, 초
   bul_charge_cd: { value: 6.5, min: 2, max: 15, step: 0.25 },   // 돌진 간격, 초
+  bul_charge_n: { value: 2, min: 1, max: 5, step: 1 },          // 3단계에서 돌진을 잇달아 하는 횟수
   bul_spray_cd: { value: 4.2, min: 1.5, max: 12, step: 0.1 },   // 쇳조각 뿌리기 간격, 초
-  bul_pool_cd: { value: 7.5, min: 3, max: 20, step: 0.25 },     // 쇳물 웅덩이 간격, 초 (체력 60% 아래부터)
+  bul_pool_cd: { value: 7.5, min: 3, max: 20, step: 0.25 },     // 쇳물 웅덩이 간격, 초 (2단계부터)
   bul_pool_time: { value: 5, min: 1, max: 12, step: 0.5 },      // 쇳물 웅덩이가 남는 시간, 초
 };
 
@@ -281,6 +505,8 @@ window.DUNGEON = { name: '도깨비 굴', sets: [
   { title: '장승 무덤', kinds: ['jang', 'jangsan', 'dueok'], boss: 'dueok' },
   { title: '불씨 동굴', kinds: ['wisp', 'yeongno', 'sammokgu'], boss: 'yeongno' },
   { title: '창귀 얼음굴', kinds: ['changgwi', 'eoduk', 'water'], boss: 'changgwi' },
+  { title: '외다리 성터굴', kinds: ['dokgak', 'jangsan', 'club'], boss: 'dokgak' },
+  { title: '가뭄 든 용굴', kinds: ['gangcheol', 'yeongno', 'wisp'], boss: 'gangcheol' },
 ] };
 window.STARTERS = ['wisp', 'water', 'jang'];
 
@@ -364,25 +590,39 @@ window.BOUNTIES = [
   { kind: 'dueok', name: '바위 같은 두억시니', zone: '용소 계곡', at: [74, 58], lv: 11 },
   { kind: 'changgwi', name: '이름을 부르는 창귀', zone: '설령', at: [95, 45], lv: 14 },
   { kind: 'sammokgu', name: '세 눈이 타는 삼목구', zone: '설령', at: [106, 56], lv: 15 },
+  { kind: 'dokgak', name: '성터의 독각귀', zone: '대숲', at: [0, 77], lv: 11 },
+  { kind: 'gangcheol', name: '가뭄 든 강철이', zone: '용소 계곡', at: [74, 79], lv: 14 },
 ];
 
-// 퀘스트 게시판: 하나 끝내면 다음이 붙는다.
+// 저장을 순번으로만 적던 때(iteration 22까지)의 퀘스트 순서. 예전 저장을 id로 옮길 때만 쓴다. 고치지 말 것
+window.OLD_QUEST_IDS = ['wisp1', 'field9', 'herb', 'club', 'jang', 'fox', 'jangsan1', 'bamboo12', 'bul', 'yeongno1', 'valley12', 'imugi', 'changgwi1', 'snow12', 'sangun', 'dokgak1', 'gangcheol'];
+// 퀘스트 게시판: 하나 끝내면 다음이 붙는다. 저장은 id로 기억하니 사이에 끼워 넣어도 되지만, 있는 id는 바꾸지 말 것.
 window.QUESTS = [
-  { title: '들판의 도깨비불', text: '도깨비불 한 마리를 봉인해 오세요', kind: 'seal', target: 'wisp', n: 1, at: [31, 27], xp: 30, gold: 20, seals: 3 },
-  { title: '들판 정리', text: '들판의 요괴를 6마리 물리치세요', kind: 'kill', zone: '들판', n: 6, at: [30, 22], xp: 60, gold: 30, gear: 1 },
-  { title: '연못가 약초', text: '연못가에서 반짝이는 약초 4개를 모으세요', kind: 'herb', n: 4, at: [55, 30], xp: 70, gold: 30, potions: 3 },
-  { title: '몽둥이 도깨비 우두머리', text: '들판 안쪽 몽둥이 도깨비 우두머리를 물리치세요', kind: 'boss', target: 'club', n: 1, at: [31, 18], xp: 110, gold: 50, gear: 2 },
-  { title: '고갯길의 장승', lv: 6, text: '고갯길 장승 귀신 우두머리를 물리치면 법당 봉인이 풀립니다', kind: 'boss', target: 'jang', n: 1, at: [9, 15], xp: 160, gold: 80, unlock: true },
-  { title: '구미호 레이드', text: '봇 파티와 법당의 구미호를 물리치세요 (레벨 6 권장)', kind: 'raid', n: 1, at: [32, 7], xp: 0, gold: 0 },
-  { title: '대숲의 장산범', text: '마을 남쪽 대숲에서 장산범 한 마리를 봉인하세요', kind: 'seal', target: 'jangsan', n: 1, at: [12, 50], xp: 220, gold: 80, seals: 3 },
-  { title: '어둑시니 쫓기', text: '대숲의 요괴를 8마리 물리치세요', kind: 'kill', zone: '대숲', n: 8, at: [19, 56], xp: 260, gold: 90, gear: 2 },
-  { title: '불가사리 토벌', text: '쇠부리터의 불가사리를 물리치세요 (훈장 어른의 이야기를 따라가면 금줄이 풀려요 · 레벨 9 권장)', kind: 'raid2', n: 1, at: [32, 58], xp: 0, gold: 0 },
-  { title: '용소 계곡의 영노', text: '연못가 동쪽 길 너머 용소 계곡에서 영노 한 마리를 봉인하세요', kind: 'seal', target: 'yeongno', n: 1, at: [68, 35], xp: 320, gold: 110, seals: 3 },
-  { title: '두억시니 몰아내기', text: '용소 계곡의 요괴를 8마리 물리치세요', kind: 'kill', zone: '용소 계곡', n: 8, at: [74, 45], xp: 380, gold: 130, gear: 2 },
-  { title: '이무기 토벌', text: '용소의 이무기를 물리치세요 (훈장 어른의 이야기를 따라가면 금줄이 풀려요 · 나무 공격이 잘 들어요 · 레벨 12 권장)', kind: 'raid3', n: 1, at: [71.5, 24], xp: 0, gold: 0 },
-  { title: '설령의 창귀', text: '용소 계곡 동쪽 길 너머 눈 덮인 설령에서 창귀 한 마리를 봉인하세요', kind: 'seal', target: 'changgwi', n: 1, at: [90, 32], xp: 460, gold: 150, seals: 3 },
-  { title: '삼목구 몰아내기', text: '설령의 요괴를 8마리 물리치세요', kind: 'kill', zone: '설령', n: 8, at: [100, 45], xp: 520, gold: 170, gear: 2 },
-  { title: '산군 토벌', text: '범바위의 산군을 물리치세요 (훈장 어른의 이야기를 따라가면 금줄이 풀려요 · 불 공격이 잘 들어요 · 레벨 15 권장)', kind: 'raid4', n: 1, at: [97.5, 16], xp: 0, gold: 0 },
+  { id: 'wisp1', title: '들판의 도깨비불', text: '도깨비불 한 마리를 봉인해 오세요', kind: 'seal', target: 'wisp', n: 1, at: [31, 27], xp: 30, gold: 20, seals: 3 },
+  { id: 'field9', title: '들판 정리', text: '들판의 요괴를 9마리 물리치세요', kind: 'kill', zone: '들판', n: 9, at: [30, 22], xp: 60, gold: 30, gear: 1 },
+  { id: 'herb', title: '연못가 약초', text: '연못가에서 반짝이는 약초 4개를 모으세요', kind: 'herb', n: 4, at: [55, 30], xp: 70, gold: 30, potions: 3 },
+  { id: 'club', title: '몽둥이 도깨비 우두머리', text: '들판 안쪽 몽둥이 도깨비 우두머리를 물리치세요', kind: 'boss', target: 'club', n: 1, at: [31, 18], xp: 110, gold: 50, gear: 2 },
+  { id: 'waterboss', title: '물귀신이 끄는 밤', text: '사람을 끌어당기는 연못가 물귀신 우두머리 물리치기', kind: 'boss', target: 'water', n: 1, at: [57, 18], xp: 150, gold: 60, potions: 2 },
+  { id: 'pass10', title: '막힌 고갯길', text: '장꾼들이 넘도록 고갯길의 요괴 10마리 물리치기', kind: 'kill', zone: '고갯길', n: 10, at: [8, 26], xp: 170, gold: 70, seals: 3 },
+  { id: 'jang', title: '고갯길의 장승', lv: 6, text: '고갯길 장승 귀신 우두머리를 물리치면 법당 봉인이 풀립니다', kind: 'boss', target: 'jang', n: 1, at: [9, 15], xp: 160, gold: 80, unlock: true },
+  { id: 'fox', title: '구미호 레이드', text: '봇 파티와 법당의 구미호를 물리치세요 (레벨 6 권장)', kind: 'raid', n: 1, at: [32, 7], xp: 0, gold: 0 },
+  { id: 'jangsan1', title: '대숲의 장산범', text: '마을 남쪽 대숲에서 장산범 한 마리를 봉인하세요', kind: 'seal', target: 'jangsan', n: 1, at: [12, 50], xp: 220, gold: 80, seals: 3 },
+  { id: 'bamboo12', title: '어둑시니 쫓기', text: '대숲의 요괴를 12마리 물리치세요', kind: 'kill', zone: '대숲', n: 12, at: [19, 56], xp: 260, gold: 90, gear: 2 },
+  { id: 'jangsanboss', title: '목소리를 훔친 범', text: '사람 목소리를 흉내 내는 장산범 우두머리 물리치기', kind: 'boss', target: 'jangsan', n: 1, at: [54, 50], xp: 280, gold: 100, potions: 2 },
+  { id: 'eodukboss', title: '그림자가 자라는 숲', text: '대숲 남쪽에서 커져 가는 어둑시니 우두머리 물리치기', kind: 'boss', target: 'eoduk', n: 1, at: [22, 76], xp: 300, gold: 110, gear: 2 },
+  { id: 'bul', title: '불가사리 토벌', text: '쇠부리터의 불가사리를 물리치세요 (훈장 어른의 이야기를 따라가면 금줄이 풀려요 · 레벨 9 권장)', kind: 'raid2', n: 1, at: [32, 58], xp: 0, gold: 0 },
+  { id: 'yeongno1', title: '용소 계곡의 영노', text: '연못가 동쪽 길 너머 용소 계곡에서 영노 한 마리를 봉인하세요', kind: 'seal', target: 'yeongno', n: 1, at: [68, 35], xp: 320, gold: 110, seals: 3 },
+  { id: 'valley12', title: '두억시니 몰아내기', text: '용소 계곡의 요괴를 12마리 물리치세요', kind: 'kill', zone: '용소 계곡', n: 12, at: [74, 45], xp: 380, gold: 130, gear: 2 },
+  { id: 'dueokboss', title: '다리를 부순 주먹', text: '용소 계곡 다리를 부순 두억시니 우두머리 물리치기', kind: 'boss', target: 'dueok', n: 1, at: [82, 56], xp: 400, gold: 140, potions: 2 },
+  { id: 'yeongnoboss', title: '하늘을 태우는 부리', text: '용소 계곡 남쪽, 불을 뿜는 영노 우두머리 물리치기', kind: 'boss', target: 'yeongno', n: 1, at: [73, 85], xp: 420, gold: 150, gear: 2 },
+  { id: 'imugi', title: '이무기 토벌', text: '용소의 이무기를 물리치세요 (훈장 어른의 이야기를 따라가면 금줄이 풀려요 · 나무 공격이 잘 들어요 · 레벨 12 권장)', kind: 'raid3', n: 1, at: [71.5, 24], xp: 0, gold: 0 },
+  { id: 'changgwi1', title: '설령의 창귀', text: '용소 계곡 동쪽 길 너머 눈 덮인 설령에서 창귀 한 마리를 봉인하세요', kind: 'seal', target: 'changgwi', n: 1, at: [90, 32], xp: 460, gold: 150, seals: 3 },
+  { id: 'snow12', title: '삼목구 몰아내기', text: '설령의 요괴를 12마리 물리치세요', kind: 'kill', zone: '설령', n: 12, at: [100, 45], xp: 520, gold: 170, gear: 2 },
+  { id: 'sammokboss', title: '눈밭의 세 눈', text: '설령에서 봇짐을 물어 가는 삼목구 우두머리 물리치기', kind: 'boss', target: 'sammokgu', n: 1, at: [100, 61], xp: 560, gold: 190, potions: 3 },
+  { id: 'changgwiboss', title: '범의 길잡이', text: '사람을 산군에게 데려가는 창귀 우두머리 물리치기', kind: 'boss', target: 'changgwi', n: 1, at: [114, 58], xp: 600, gold: 200, gear: 2 },
+  { id: 'sangun', title: '산군 토벌', text: '범바위의 산군을 물리치세요 (훈장 어른의 이야기를 따라가면 금줄이 풀려요 · 불 공격이 잘 들어요 · 레벨 15 권장)', kind: 'raid4', n: 1, at: [97.5, 16], xp: 0, gold: 0 },
+  { id: 'dokgak1', title: '옛 성터의 독각귀', text: '대숲 남쪽 옛 성터에서 독각귀 한 마리를 봉인하세요', kind: 'seal', target: 'dokgak', n: 1, at: [4, 80], xp: 560, gold: 190, seals: 3 },
+  { id: 'gangcheol', title: '가뭄을 부르는 강철이', text: '용소 계곡 남쪽의 강철이 우두머리를 물리치세요', kind: 'boss', target: 'gangcheol', n: 1, at: [77, 76], xp: 640, gold: 220, gear: 3 },
 ];
 
 // 이야기: 마을 사람에게 말을 걸면 이어진다. 한 마디가 끝나면 goal을 채워야 다음 사람이 말을 건다.
@@ -499,7 +739,7 @@ window.ERRANDS = {
       choice: [
         { name: '보부상에게 돌려준다', desc: '보상: 보부상의 감사 (봉인부 6, 약재 3)', reply: '역시 자네는 바른 사람이군. 보부상이 꼭 갚겠다더군.', reward: { seals: 6, potions: 3, xp: 150 }, flag: 'honest' },
         { name: '나라에 바친다', desc: '보상: 관아 포상금 (엽전 300)', reply: '관아에 넣겠네. 포상금은 자네 몫이야.', reward: { gold: 300, xp: 150 } }] },
-    { title: '고갯길의 장승', lines: ['고갯길 장승이 밤마다 자리를 옮긴다는 소문이 있어. 장꾼들이 길을 잃는다네.', '장승 귀신 5마리를 잡아 주게. 그러면 길이 다시 곧아질 게야.'],
+    { title: '고갯길의 장승', lv: 6, lines: ['고갯길 장승이 밤마다 자리를 옮긴다는 소문이 있어. 장꾼들이 길을 잃는다네.', '장승 귀신 5마리를 잡아 주게. 그러면 길이 다시 곧아질 게야.'],
       goal: { kind: 'kind', k: 'jang', n: 5 }, hint: '장승 귀신 5마리', done: '길이 곧아졌다고 장꾼들이 난리야! 이건 관아에서 내린 칼이네.', reward: { gold: 200, xp: 400, gear: 2 } },
   ] },
   seonbi: { name: '선비', steps: [

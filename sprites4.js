@@ -442,6 +442,10 @@ const FACES = {
         ART.SPR[k] = { idle: idles[0], idles, act: acts[2], acts, walk: idles[2] };
         if (fl) ART.SPR[k].float = fl;
       }
+      const Y11 = window.YO11 || {}; // 구미호 150칸판 (yo11.js): 남은 꼬리 수(1~9)마다 서기·여우불(atk)·할퀴기(claw) 4장씩. 108장이라 처음 쓸 때 만든다
+      if (Y11.fox2) { const B = Y11.fox2, memo = {};
+        const get = (k, n, i) => memo[k + n + '_' + i] || (memo[k + n + '_' + i] = rle(B, B.frames[k][n][i]));
+        ART.SPR.fox = { v6: true, idle: get('idle', 9, 0), get, near: B.near }; }
       const Y10 = window.YO10 || {}; // 넓힌 땅의 강철이·독각귀 (yo10.js)
       for (const k of ['gangcheol', 'dokgak']) if (Y10[k]) {
         const idles = fr(Y10[k], 'idle'), acts = fr(Y10[k], 'atk');
@@ -449,9 +453,27 @@ const FACES = {
       }
       if (Y9.sangun) { const idles = fr(Y9.sangun, 'idle'), acts = fr(Y9.sangun, 'atk'), roars = fr(Y9.sangun, 'roar');
         ART.SPR.sangun = { idle: idles[0], idles, act: acts[2], acts, roars, walk: idles[2] }; }
+      const Y12 = window.YO12 || {}; // 새 요괴 16종 (yo12.js, 코덱스 원화에서 만든 그림): 위의 옛 그림을 덮어쓴다. 떠 있는 높이(float)는 옛 그림 값을 그대로 쓴다
+      for (const [k, key] of [['wisp', 'wisp'], ['toad', 'toad'], ['dok', 'club'], ['jang', 'jang'], ['jangsan', 'jangsan'], ['eoduk', 'eoduk'], ['dokgak', 'dokgak'], ['yeongno', 'yeongno'],
+        ['dueok', 'dueok'], ['gangcheol', 'gangcheol'], ['changgwi', 'changgwi'], ['sammokgu', 'sammokgu'], ['mul', 'water'], ['imugi', 'imugi'], ['sangun', 'sangun']]) if (Y12[k]) {
+        const idles = fr(Y12[k], 'idle'), acts = fr(Y12[k], 'atk'), old = ART.SPR[key] || {};
+        const s = { idle: idles[0], idles, act: acts[key === 'water' ? 1 : 2], acts, walk: idles[2] };
+        if (old.float) s.float = old.float;
+        if (k === 'imugi') s.dives = Y12.imugi.frames.dive ? fr(Y12.imugi, 'dive') : acts; // 솟구치기
+        if (k === 'sangun') s.roars = Y12.sangun.frames.roar ? fr(Y12.sangun, 'roar') : acts; // 포효
+        ART.SPR[key] = s;
+      }
+      if (Y12.bul) { const idles = fr(Y12.bul, 'idle'), atks = fr(Y12.bul, 'atk'), walks = fr(Y12.bul, 'walk'); // 불가사리: 공격 그림은 돌진 예고·들이받기(옛 포효 자리), 걷기 4장
+        ART.SPR.bul = { idle: idles[0], idles, act: atks[3], roars: atks, walk: walks[1], walks }; }
     }
     // 그림이 아직 없으면 비슷한 요괴 그림으로 버틴다
     for (const [k, base] of [['yeongno', 'wisp'], ['dueok', 'jang'], ['imugi', 'water'], ['changgwi', 'water'], ['sammokgu', 'jangsan'], ['sangun', 'jangsan'], ['gangcheol', 'sammokgu'], ['dokgak', 'dueok']]) if (!ART.SPR[k] && ART.SPR[base]) ART.SPR[k] = ART.SPR[base];
+    // 장승골 요괴 임시 그림 (placeholder): 새 그림이 ART.SPR에 먼저 들어와 있으면 쓰지 않는다
+    const dyed = (set, col) => { const memo = new Map(), one = sp => { if (memo.has(sp)) return memo.get(sp); const c = document.createElement('canvas'); c.width = sp.w; c.height = sp.h; const g = c.getContext('2d'); g.drawImage(sp.c, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = col; g.fillRect(0, 0, sp.w, sp.h); const o = { ...sp, c }; memo.set(sp, o); return o; };
+      return Object.fromEntries(Object.entries(set).map(([k, v]) => [k, Array.isArray(v) ? v.map(x => x && x.c ? one(x) : x) : v && v.c ? one(v) : v])); };
+    for (const [k, base, col, add] of [['geuseun', 'eoduk', 'rgba(16,40,34,0.55)'], ['inmyeon', 'yeongno', 'rgba(190,70,120,0.5)', { float: 8 }], ['samjok', 'sammokgu', 'rgba(226,64,24,0.5)'],
+      ['jangja', 'toad', 'rgba(96,84,40,0.6)'], ['datbal', 'dokgak', 'rgba(196,120,40,0.5)'], ['ineo', 'water', 'rgba(40,190,180,0.45)'], ['yagwang', 'club', 'rgba(255,170,40,0.5)'], ['dalgyal', 'water', 'rgba(250,244,228,0.8)'], ['palcheok', 'jang', 'rgba(228,232,244,0.6)'],
+      ['dungap', 'sammokgu', 'rgba(120,104,92,0.6)'], ['mongdal', 'changgwi', 'rgba(70,96,180,0.5)'], ['geolgwi', 'toad', 'rgba(214,150,96,0.6)']]) if (!ART.SPR[k] && ART.SPR[base]) ART.SPR[k] = { ...dyed(ART.SPR[base], col), ...add, placeholder: true };
     ART.HEAD_BOX = [8, 6, 28, 28]; // 사냥꾼 그림에서 얼굴 부분 (창의 초상화용)
     if (window.PPL6) { // 사람 다섯 네 방향 애니풍 (people6.js, siaan15·16 시안에서 뽑음): 방향마다 서기·걷기·동작 4장
       const P6 = window.PPL6, rgbH = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
@@ -473,8 +495,9 @@ const FACES = {
         return { c, white: wc, w: B.W, h, by: B.by }; };
       const build = (B, pal) => { const dirs = {};
         for (const d of ['down', 'up', 'left', 'right']) { dirs[d] = {}; for (const k of ['idle', 'walk', 'atk']) dirs[d][k] = B.frames[d][k].map(t => mk(B, pal, t)); }
-        return { v6: true, dirs, idle: dirs.down.idle[0], idles: dirs.down.idle, walk: dirs.down.walk[1], act: dirs.down.atk[1], bw: B.bw, th: B.H - B.by }; };
-      for (const k of ['pojol', 'seonbi', 'mudang', 'jumo', 'hunjang', 'smith', 'peddler', 'child']) if (P6[k]) ART.SPR[k] = build(P6[k], P6[k].pal);
+        return { v6: true, dirs, idle: dirs.down.idle[0], idles: dirs.down.idle, walk: dirs.down.walk[1], act: dirs.down.atk[1], bw: B.bw, th: B.th || B.H - B.by }; };
+      const N8 = window.NPC8 || {}; // 새 NPC 8명 (npc8.js). 이 파일을 빼면 people6.js의 옛 그림으로 돌아간다
+      for (const k of ['pojol', 'seonbi', 'mudang', 'jumo', 'hunjang', 'smith', 'peddler', 'child']) { const B = N8[k] || P6[k]; if (B) ART.SPR[k] = build(B, B.pal); }
       if (P6.hunter) { const HB = P6.hunter, cache6 = {}, J0 = '#5c94de', S0 = '#b4c2dc';
         ART.hunter = colors => { const key = JSON.stringify(colors); if (cache6[key]) return cache6[key];
           const recA = colors.A && colors.A.toLowerCase() !== '#e8e2d0', recX = !!colors.X;
