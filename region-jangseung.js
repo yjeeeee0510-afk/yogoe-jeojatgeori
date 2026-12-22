@@ -27,11 +27,11 @@
     { x: 56, y: 52, w: 3, h: 3, roof: 'straw', name: '' },
   ];
   const BOARD = [58, 45], WELL = [64, 50], START = [60.5, 50.5], EXIT = { at: [144.5, 79.5], to: '저잣거리' };
-  // kind는 새 그림이 오기 전까지 세워 둘 임시 그림이다 (5단계에서 simmani·jangin·gapsa로)
+  // kind는 그림 이름이다 (심마니·장승장이·착호갑사는 npc13.js, 역참 포졸은 저잣거리 포졸과 같은 그림)
   const NPCS = [
-    { id: 'simmani', name: '심마니', kind: 'peddler', at: [54, 44.6], face: 1 },
-    { id: 'jangin', name: '장승장이', kind: 'smith', at: [65.5, 44.6], face: -1 },
-    { id: 'gapsa', name: '착호갑사', kind: 'pojol', at: [58.5, 56.2], face: 1 },
+    { id: 'simmani', name: '심마니', kind: 'simmani', at: [54, 44.6], face: 1 },
+    { id: 'jangin', name: '장승장이', kind: 'jangin', at: [65.5, 44.6], face: -1 },
+    { id: 'gapsa', name: '착호갑사', kind: 'gapsa', at: [58.5, 56.2], face: 1 },
     { id: 'post', name: '역참 포졸', kind: 'pojol', at: [67, 56.2], face: -1 },
   ];
   const HEALER = [52.5, 56.2];

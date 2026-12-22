@@ -463,6 +463,14 @@ const FACES = {
         if (k === 'sangun') s.roars = Y12.sangun.frames.roar ? fr(Y12.sangun, 'roar') : acts; // 포효
         ART.SPR[key] = s;
       }
+      // 새 지역 요괴 (yo13.js, 코덱스 원화에서 만든 그림): 들어 있는 것만 끼우고, 없는 것은 아래 임시 그림으로 버틴다
+      const HIT13 = { geuseun: 74, inmyeon: 80, samjok: 64, jangja: 50, ineo: 76, datbal: 84 }; // 임시 그림일 때의 키: 맞는 높이가 바뀌지 않게 남긴다
+      const FLOAT13 = { geuseun: 2, inmyeon: 8, ineo: 2 }; // 떠 있는 높이도 임시 그림 때 값 그대로
+      for (const [k, B] of Object.entries(window.YO13 || {})) { const fr13 = n => B.frames[n].map(t => rle(B, t)), idles = fr13('idle'), acts = fr13('atk');
+        ART.SPR[k] = { idle: idles[0], idles, act: acts[2], acts, walk: idles[2] };
+        if (FLOAT13[k]) ART.SPR[k].float = FLOAT13[k];
+        ART.SPR[k].hitH = HIT13[k];
+        if (B.frames.dive) ART.SPR[k].dives = fr13('dive'); }
       if (Y12.bul) { const idles = fr(Y12.bul, 'idle'), atks = fr(Y12.bul, 'atk'), walks = fr(Y12.bul, 'walk'); // 불가사리: 공격 그림은 돌진 예고·들이받기(옛 포효 자리), 걷기 4장
         ART.SPR.bul = { idle: idles[0], idles, act: atks[3], roars: atks, walk: walks[1], walks }; }
     }
@@ -498,11 +506,13 @@ const FACES = {
         return { v6: true, dirs, idle: dirs.down.idle[0], idles: dirs.down.idle, walk: dirs.down.walk[1], act: dirs.down.atk[1], bw: B.bw, th: B.th || B.H - B.by }; };
       const N8 = window.NPC8 || {}; // 새 NPC 8명 (npc8.js). 이 파일을 빼면 people6.js의 옛 그림으로 돌아간다
       for (const k of ['pojol', 'seonbi', 'mudang', 'jumo', 'hunjang', 'smith', 'peddler', 'child']) { const B = N8[k] || P6[k]; if (B) ART.SPR[k] = build(B, B.pal); }
-      if (P6.hunter) { const HB = P6.hunter, cache6 = {}, J0 = '#5c94de', S0 = '#b4c2dc';
-        ART.hunter = colors => { const key = JSON.stringify(colors); if (cache6[key]) return cache6[key];
+      for (const [k, B] of Object.entries(window.NPC13 || {})) ART.SPR[k] = build(B, B.pal); // 새 지역 NPC (npc13.js)
+      if (P6.hunter) { const LK = window.HUNTER_LOOKS || {}, cache6 = {}, J0 = '#5c94de', S0 = '#b4c2dc';
+        ART.hunter = colors => { // 전직 모습(hunter-looks.js)과 장비 색으로 굽는다. 아직 그림이 없는 전직은 견습 사냥꾼, 파일을 빼면 people6.js의 옛 그림
+          const look = LK[colors.look] ? colors.look : 'hunter', HB = LK[look] || P6.hunter, key = JSON.stringify({ ...colors, look }); if (cache6[key]) return cache6[key];
           const recA = colors.A && colors.A.toLowerCase() !== '#e8e2d0', recX = !!colors.X;
           const pal = HB.pal.map((c, i) => HB.grp[i] === 'j' && recA ? tint(c, J0, colors.A) : HB.grp[i] === 'S' && recX ? tint(c, S0, colors.X) : c);
-          return cache6[key] = build(HB, pal); };
+          return cache6[key] = Object.assign(build(HB, pal), { head: HB.head }); };
         ART.HEAD_BOX = [17, 4, 30, 30]; }
     }
     ART.V4 = true; ART.READY = true; void old;
