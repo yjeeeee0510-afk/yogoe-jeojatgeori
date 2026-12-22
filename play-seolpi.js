@@ -20,7 +20,7 @@
         return { label: '야광귀 붙잡기', fn: () => { const i = W.i, g = W.g; W.i = -1; W.g = null; sfx.sealed(); burst(g.x, g.y - 40, '#ffd070', 24, 240); pop(g.x, g.y - 110, '잡았다!', UI.gold, 26); workDone(i, '신발을 되찾았다 · 다음 집에 체를 거세요'); } };
       }
       const o = left(D().sieve).find(o => gap(o, 70)); if (!o) return null;
-      return { label: '문에 체 걸기', fn: () => { const s = o.i % 2 ? 1 : -1; W.i = o.i; W.g = { x: o.x + s * 300, y: o.y + 90, st: 'come', t: 0, n: 0, walk: 0, face: -s }; sfx.ok(); toast('물러나서 기다리세요 · 야광귀가 구멍을 셀 때만 다가가기', '#ffd070', 4); } };
+      return { label: '문에 체 걸기', fn: () => { const s = o.i % 2 ? 1 : -1, H = REGION.yard.homes.find(h => h.house.x * TS < o.x && (h.house.x + h.house.w) * TS > o.x && Math.abs(h.house.y + 3.5 - o.y / TS) < 1), G0 = H.gates[0], out = [[0, 5], [3, 5], [-3, 5], [4, 3], [-4, 3], [0, 3]].map(([a, b]) => ({ x: (G0 ? (G0[0] + H.gates.length / 2) * TS : o.x) + a * TS, y: (G0 ? (G0[1] + 1.5) * TS : o.y) + b * TS })).find(q => !blocked(q.x, q.y, 16, 'p')) || o, from = out; /* 담이 있으면 문 바깥, 없으면 마당 앞에서 온다. 물러날 틈이 있게 멀찍이서 */ W.i = o.i; W.g = { ...from, path: walkRoute(from, o.x, o.y + 12),  st: 'come', t: 0, n: 0, walk: 0, face: -s }; sfx.ok(); toast('물러나서 기다리세요 · 야광귀가 구멍을 셀 때만 다가가기', '#ffd070', 4); } };
     },
     flee(W, say) { const g = W.g; burst(g.x, g.y - 30, '#ff9a6a', 14, 200); W.i = -1; W.g = null; sfx.broke(); toast(say, UI.dim, 3); },
     update(W, dt) {
@@ -28,9 +28,10 @@
       const g = W.g, o = at(D().sieve[W.i]); g.t += dt;
       if (p.dead || !gap(o, 900)) { sieve.flee(W, '야광귀가 가 버렸다 · 다시 체를 걸어 보세요'); return; }
       if (g.st === 'come') {
-        const dx = o.x - g.x, dy = o.y + 12 - g.y, d = Math.hypot(dx, dy);
+        if (g.path.length > 1 && Math.hypot(g.path[0][0] - g.x, g.path[0][1] - g.y) < 4) g.path.shift(); // 문을 지나 마당으로 들어온다
+        const [px, py] = g.path[0] || [o.x, o.y + 12], dx = px - g.x, dy = py - g.y, d = Math.hypot(dx, dy);
         if (g.t > 1 && gap(g, tune.sieve_scare)) { sieve.flee(W, '너무 가까워 야광귀가 달아났다 · 더 물러나 보세요'); return; }
-        if (d < 8) { g.st = 'count'; g.t = 0; g.len = tune.sieve_count; } else { const s = Math.min(d, 110 * dt); g.x += dx / d * s; g.y += dy / d * s; g.walk += dt * 8; } return;
+        if (d < 8 && g.path.length < 2) { g.st = 'count'; g.t = 0; g.len = tune.sieve_count; } else { const s = Math.min(d, 110 * dt); g.x += dx / d * s; g.y += dy / d * s; g.walk += dt * 8; } return;
       }
       if (g.st === 'count') {
         if (Math.floor(g.t / 0.55) !== Math.floor((g.t - dt) / 0.55)) { g.n++; pop(g.x, g.y - 100, ['하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉', '열'][(g.n - 1) % 10], '#ffd070', 18); sfx.ok(); }

@@ -3,9 +3,9 @@
 // 자리는 모두 이 지역만의 칸 좌표다: 왼쪽 위가 (0, 0), 크기 146×102. 놀이는 play-dokjang.js, 보스 금돼지는 boss-geumdwaeji.js.
 (() => {
   const T = { GRASS: 0, PATH: 1, DIRT: 2, WATER: 3, TREE: 4, WALL: 5, HOUSE: 6, FENCE: 7, STONE: 8, ROCK: 9, BOARD: 11, WELL: 12, TENT: 13, ROPE: 14 }; // index.html의 TL과 같은 번호
-  const W = 146, H = 102, TOWN = { x0: 49, y0: 38, x1: 74, y1: 58 }, LAIR = { x0: 102, y0: 8, x1: 126, y1: 27 }, SPLIT = 46, CAVE = 66; // CAVE: 여기부터 동쪽 위는 바위 속 굴
+  const W = 146, H = 102, LAIR = { x0: 102, y0: 8, x1: 126, y1: 27 }, SPLIT = 46, CAVE = 66; // CAVE: 여기부터 동쪽 위는 바위 속 굴
   const inR = (R, x, y) => x >= R.x0 && x <= R.x1 && y >= R.y0 && y <= R.y1;
-  const zoneOf = (x, y) => inR(TOWN, x, y) ? '도깨비 장' : inR(LAIR, x, y) ? '금돼지 터' : y > SPLIT ? (x < 62 ? '안개 벌' : '메밀밭') : (x < 62 ? '버려진 절' : '황금 굴');
+  const zoneOf = (x, y) => YARD.inside(x, y) ? '도깨비 장' : inR(LAIR, x, y) ? '금돼지 터' : y > SPLIT ? (x < 62 ? '안개 벌' : '메밀밭') : (x < 62 ? '버려진 절' : '황금 굴');
 
   // 큰길: [x0, y0, x1, y1] 폭 2칸. 서쪽 끝에서 들어와 마을 문 넷에서 네 땅으로 나간다
   const ROADS = [
@@ -19,43 +19,58 @@
     [76, 14, 77, 30], [76, 14, 94, 15], [93, 14, 94, 30],
   ];
   const HALLS = [[77, 31, 8, 5], [94, 34, 8, 6], [114, 38, 10, 4.6], [131, 33, 9, 7], [132, 14, 8, 8], [92, 15, 8, 6.5], [76, 14, 7, 6]]; // 굴속의 너른 방 [가운데 x, y, 반지름 x, y]
+  // art: 새로 그린 집의 생김새 (towns-art.js). 도깨비 상회는 두 층 누각이고, 집마다 처마에 도깨비불이 어린다
   const HOUSES = [
-    { x: 51, y: 40, w: 6, h: 3, roof: 'tile', name: '도깨비 상회', kind: 'store' },
-    { x: 66, y: 40, w: 5, h: 3, roof: 'straw', name: '우렁각시 집', kind: 'sea' },
-    { x: 51, y: 52, w: 5, h: 3, roof: 'tile', name: '차사 쉼터' },
-    { x: 67, y: 52, w: 5, h: 3, roof: 'tile', name: '역참', kind: 'post' },
+    { x: 43, y: 40, w: 6, h: 3, roof: 'tile', name: '도깨비 상회', kind: 'store', art: 'pavilion' },
+    { x: 75, y: 40, w: 5, h: 3, roof: 'straw', name: '우렁각시 집', kind: 'sea', art: { roof: 'thatch', wall: 'mud', tint: 'plum', deco: ['gourd', 'smoke'] } },
+    { x: 43, y: 60, w: 5, h: 3, roof: 'tile', name: '차사 쉼터', art: { roof: 'tile', wall: 'plank', tint: 'ink', glow: '#8ad8ff', deco: ['white'] } },
+    { x: 75, y: 60, w: 5, h: 3, roof: 'tile', name: '역참', kind: 'post', art: { roof: 'tile', wall: 'plaster', tint: 'dusk', deco: ['post'] } },
     { x: 37, y: 22, w: 7, h: 3, roof: 'tile', name: '빈 법당' },
   ];
-  const STALLS = [[53, 46], [56, 46], [66, 46], [69, 46], [53, 51], [58, 53], [64, 53], [64, 43], [59, 41]]; // 장터 좌판
-  const BOARD = [59, 45], WELL = [65, 51], START = [61.5, 50.5], EXIT = { at: [2.5, 49], to: '소금나루' };
+  // 마을 터 (makeTown은 towns.js). 등불이 주렁주렁 달린 큰 나무를 박석 길이 둥글게 돌고, 길 바깥으로 천막이 둘러선다. 담은 없다. 빈 법당은 마을 밖 폐사지라 예전 그림 그대로 둔다
+  const RING = [61.5, 51, 9.2, 7.6];
+  const YARD = makeTown({ box: [41, 36, 81, 69], land: 'dusk', style: 3, houses: HOUSES.slice(0, 4),
+    roads: [{ ring: RING, w: 1.7 }, { at: [[62, 34], [61.6, 38], [61.5, 43]], w: 1.15 }, { at: [[61.5, 59], [61.6, 65], [62, 71]], w: 1.15 }, { at: [[39, 49], [45, 49.4], [52, 50.4]], w: 1.15 }, { at: [[71, 50.4], [77, 49.4], [83, 49]], w: 1.15 },
+      { at: [[46, 44.6], [50.6, 47.4], [54, 48]], w: 0.9 }, { at: [[77, 44.4], [73, 47.6], [69, 48]], w: 0.9 }, { at: [[46, 64], [51.4, 59.6], [55, 56]], w: 0.9 }, { at: [[77, 64], [72, 60], [68, 56]], w: 0.9 }],
+    dirt: [[46.4, 44.6, 4.4, 1.9], [77.2, 44.8, 4, 1.9], [45.8, 64.8, 4, 1.9], [77.4, 64.8, 4, 1.9], [54.6, 41.8, 3.4, 1.5], [68.4, 41.8, 3.4, 1.5], [54, 64.8, 3.4, 1.5], [69, 64.8, 3.4, 1.5]],
+    walls: [['stone', 81, 36, 81, 46]],
+    open: [[0, [42, 43, 50, 47]], [1, [73, 43, 80, 47]], [2, [42, 63, 49, 67]], [3, [74, 63, 80, 67]]],
+    marks: [['lanterntree', 0, 61.5, 53.6, 3, 1.1], ['tent', 0, 55, 41.6, 4.4, 0.9], ['tent', 1, 68, 41.6, 4.4, 0.9], ['tent', 3, 49.6, 54.6, 4.4, 0.9], ['tent', 2, 73.6, 54.6, 4.4, 0.9], ['tent', 4, 54.2, 64.8, 4.4, 0.9], ['tent', 0, 69, 64.8, 4.4, 0.9],
+      ['lantern', 0, 59.6, 38, 0.4, 0.3], ['lantern', 1, 63.6, 38, 0.4, 0.3], ['lantern', 2, 42.6, 47.6, 0.4, 0.3], ['lantern', 0, 42.6, 52, 0.4, 0.3], ['lantern', 1, 80.4, 47.4, 0.4, 0.3], ['lantern', 2, 80.4, 51.8, 0.4, 0.3], ['lantern', 0, 59.6, 67.8, 0.4, 0.3], ['lantern', 2, 63.6, 67.8, 0.4, 0.3],
+      ['lantern', 0, 56.6, 51.6, 0.4, 0.3], ['lantern', 1, 66.2, 51.6, 0.4, 0.3], ['lantern', 2, 57.6, 54.6, 0.4, 0.3], ['lantern', 0, 65.4, 54.6, 0.4, 0.3]],
+    props: [['goods', 50, 44, 1.9, 0.45], ['goods', 58.4, 42.2, 1.9, 0.45], ['bundles', 51.8, 42.4, 1, 0.4], ['crates', 71, 42.6, 1, 0.4], ['jars3', 74.4, 45.8, 1.7, 0.45], ['tub', 80.6, 44.4, 0.6, 0.3],
+      ['books', 43.4, 65.6], ['candles', 48.6, 65, 0.5, 0.25], ['flowers', 48, 67], ['goods', 46.2, 55.2, 1.9, 0.45], ['bundles', 76.8, 55.2, 1, 0.4], ['horse', 80, 66.8, 1.5, 0.35], ['haystack', 74.4, 66.6, 1.3, 0.4], ['bench', 58.6, 53.8, 1.1, 0.4], ['bench', 64.4, 53.8, 1.1, 0.4]],
+    grove: ['duskpine', 'maple', 'ginkgo'], thick: (x, y) => { const d = Math.hypot((x - 61.5) / 1.15, y - 52); return d > 15 ? 0.4 : d > 12.6 ? 0.1 : 0; }, clear: [[59, 41], [65, 65], [79, 46]] });
+  const STALLS = []; // 천막은 이제 마을 그림(YARD.marks)이 세운다
+  const BOARD = [59, 40], WELL = [65, 65], START = [61.5, 57.6], EXIT = { at: [2.5, 49], to: '소금나루' };
   // kind는 새 그림이 오기 전까지 세워 둘 임시 그림이다
   const NPCS = [
-    { id: 'sangin', name: '도깨비 상인', kind: 'peddler', at: [55, 44.6], face: 1 },
-    { id: 'ureong', polite: true, name: '우렁각시', kind: 'jumo', at: [67.5, 44.6], face: -1 },
-    { id: 'chasa', name: '저승 차사', kind: 'seonbi', at: [53.5, 56.4], face: 1 },
-    { id: 'post', name: '역참 포졸', kind: 'pojol', at: [69, 56.4], face: -1 },
+    { id: 'sangin', name: '도깨비 상인', kind: 'peddler', at: [46.4, 44.8], face: 1 },
+    { id: 'ureong', polite: true, name: '우렁각시', kind: 'jumo', at: [76.6, 44.8], face: -1 },
+    { id: 'chasa', name: '저승 차사', kind: 'seonbi', at: [45.6, 64.8], face: 1 },
+    { id: 'post', name: '역참 포졸', kind: 'pojol', at: [77.4, 64.8], face: -1 },
   ];
-  const HEALER = [72.4, 44.6]; // 우렁각시의 밥상 마루
+  const HEALER = [79, 46.2]; // 우렁각시의 밥상 마루
 
   // 명소 여덟. 새로 그리는 것: lamps 등불 무리 · tower 무너진 탑 · buddha 돌부처 · gold 금빛 우물과 보물 무덤 · mill 연자방아
   const SIGHTS = [
-    { n: '도깨비 등불 무리', x: 9, y: 66, k: 'lamps' }, { n: '안개 못', x: 40, y: 66, k: 'pond' },
+    { n: '도깨비 등불 무리', x: 9, y: 66, k: 'lamps' }, { n: '안개 못', x: 35, y: 66, k: 'pond' },
     { n: '메밀 연자방아', x: 105, y: 56, k: 'mill' }, { n: '무너진 메밀 곳간', x: 136, y: 72, k: 'ruin' },
     { n: '무너진 탑', x: 47, y: 30, k: 'tower' }, { n: '이끼 낀 돌부처', x: 9, y: 28, k: 'buddha' },
     { n: '금빛 우물', x: 90, y: 11, k: 'gold' }, { n: '보물 무덤', x: 133, y: 9, k: 'gold' },
   ];
   // 놀이 자리. 하는 방법은 play-dokjang.js
   const WORK = {
-    cat: [63, 55], men: [[51, 49], [56, 50], [60, 57], [66, 56], [67, 49], [72, 50], [64, 40], [59, 39]],
+    cat: [62, 61], men: [[53, 47], [54, 55], [58, 59], [66, 58], [69, 54], [69, 47], [65, 44], [57, 44]],
     wrestle: [88, 58], kettle: [111, 68], tables: [[86, 70], [119, 54], [96, 81]],
-    ghosts: [[27, 21], [33, 19], [49, 19], [54, 24], [52, 36], [42, 37], [33, 33], [27, 31], [38, 28]],
+    ghosts: [[27, 21], [33, 19], [49, 19], [54, 24], [53, 33], [43, 33], [33, 33], [27, 31], [38, 28]],
     gold: [[134, 36], [127, 30], [134, 28], [119, 40], [109, 36]], mouth: [113, 46],
   };
   const WORK_AT = Object.values(WORK).flatMap(v => typeof v[0] === 'number' ? [v] : v);
-  const BITS = [[12, 53], [30, 60], [14, 77], [46, 58], [50, 79]];                 // 금빛 털
-  const SAMS = [[36, 71], [46, 71], [30, 80], [9, 87], [54, 66], [28, 54]];         // 우렁이 껍데기 (우렁각시 부탁)
-  const PAGES = [[26, 25], [33, 38], [55, 30], [11, 19], [47, 40]];                 // 흩어진 명부 쪽 (차사 부탁)
-  const PONDS = [[40, 66, 4.2, 2.6], [11, 82, 4, 2.4], [33, 77, 3.4, 2], [51, 73, 3, 2.2], [30, 67, 2.6, 1.8], [8, 57, 2.8, 1.8]];
+  const BITS = [[12, 53], [30, 60], [14, 77], [38, 60], [50, 79]];                 // 금빛 털
+  const SAMS = [[36, 71], [46, 73], [30, 80], [9, 87], [56, 72], [28, 54]];         // 우렁이 껍데기 (우렁각시 부탁)
+  const PAGES = [[26, 25], [33, 38], [55, 30], [11, 19], [38, 43]];                 // 흩어진 명부 쪽 (차사 부탁)
+  const PONDS = [[35, 66, 4.2, 2.6], [11, 82, 4, 2.4], [33, 77, 3.4, 2], [51, 73, 3, 2.2], [26, 67, 2.2, 1.8], [8, 57, 2.8, 1.8]];
   const FIELDS = [[78, 52, 20, 12], [100, 60, 20, 6], [78, 72, 22, 10], [103, 72, 18, 10], [130, 52, 12, 14], [66, 90, 34, 8], [104, 90, 34, 8]]; // 메밀꽃이 핀 밭 [x, y, 너비, 높이]
   const TRAVELERS = [ // 길에서 만나는 진짜 장꾼 (꼬리가 없다)
     { at: [30, 50.4], face: 1, say: ['장에 가는 길이오? 안개가 걷히기 전에 서두르시오.', '아, 장꾼이라고 다 장꾼은 아니오. 옷자락 밑을 잘 보시오.'] },
@@ -64,11 +79,11 @@
     { at: [63.4, 26], face: -1, say: ['절에서 신랑 옷을 입은 귀신을 봤소. 옷고름에 묶이거든 냅다 구르시오.'] },
   ];
   // 도깨비 등불: 큰길을 따라 열두 칸마다. 장터 문 앞에도 하나씩
-  const LAMPS = []; for (const [a, b, c, d] of ROADS.slice(0, 10)) { const flat = c - a > d - b; for (let k = 5; k < (flat ? c - a : d - b); k += 12) { const x = flat ? a + k : a - 1, y = flat ? b - 1 : b + k; if (!inR(TOWN, x, y)) LAMPS.push([x, y]); } }
+  const LAMPS = []; for (const [a, b, c, d] of ROADS.slice(0, 10)) { const flat = c - a > d - b; for (let k = 5; k < (flat ? c - a : d - b); k += 12) { const x = flat ? a + k : a - 1, y = flat ? b - 1 : b + k; if (!YARD.inside(x, y)) LAMPS.push([x, y]); } }
 
   const wob = a => 1 + 0.07 * Math.sin(a * 3 + 1) + 0.05 * Math.sin(a * 5 + 2.4);
   const inEll = (x, y, cx, cy, rx, ry) => { const dx = (x - cx) / rx, dy = (y - cy) / ry; return Math.hypot(dx, dy) / wob(Math.atan2(dy, dx)); }; // 1보다 작으면 안쪽
-  const cave = (x, y) => x >= CAVE && y <= SPLIT && !inR(TOWN, x, y);
+  const cave = (x, y) => x >= CAVE && y <= SPLIT && !YARD.inside(x, y);
 
   function build(G, hash) { // 칸 지도 G(W×H)를 채운다
     const set = (x, y, c) => { if (x >= 0 && y >= 0 && x < W && y < H) G[y * W + x] = c; }, get = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? T.TREE : G[y * W + x];
@@ -87,9 +102,7 @@
     for (let y = 18; y <= 35; y++) for (let x = 30; x <= 51; x++) { // 버려진 절: 돌 깐 마당과 군데군데 무너진 담
       const edge = x === 30 || x === 51 || y === 18 || y === 35, gate = (y === 18 && x >= 38 && x <= 41) || (y === 35 && x >= 38 && x <= 42) || ((x === 30 || x === 51) && y >= 25 && y <= 28);
       set(x, y, edge ? (!gate && hash(x + 3, y + 40) < 0.72 ? T.WALL : T.GRASS) : hash(x, y + 60) < 0.86 ? T.STONE : T.GRASS); }
-    for (let y = TOWN.y0; y <= TOWN.y1; y++) for (let x = TOWN.x0; x <= TOWN.x1; x++) set(x, y, x === TOWN.x0 || x === TOWN.x1 || y === TOWN.y0 || y === TOWN.y1 ? T.FENCE : T.DIRT);
-    for (let y = TOWN.y0; y <= TOWN.y1; y++) { set(61, y, T.PATH); set(62, y, T.PATH); }
-    for (let x = TOWN.x0; x <= TOWN.x1; x++) { set(x, 48, T.PATH); set(x, 49, T.PATH); }
+    YARD.place(set);
     for (const h of HOUSES) for (let y = h.y; y < h.y + h.h; y++) for (let x = h.x; x < h.x + h.w; x++) set(x, y, T.HOUSE);
     for (const [x, y] of STALLS) set(x, y, T.TENT);
     set(BOARD[0], BOARD[1], T.BOARD); set(WELL[0], WELL[1], T.WELL);
@@ -155,7 +168,7 @@
     const q = pen(x, y); shadowAt(x, y, 120); q(INK, -54, -36, 108, 36); q('#8e683c', -51, -33, 102, 21); q('#b88e58', -51, -33, 102, 6); q('#5a3c1e', -51, -12, 102, 9); q(INK, -27, -57, 54, 27); q('#a8342e', -24, -54, 48, 9); q('#7a241e', -24, -45, 48, 6);
     q('#f4eee6', -18, -63, 15, 9); q('#f4eee6', 3, -63, 15, 9); q('#6aa050', 6, -66, 9, 3); for (let k = 0; k < 2; k++) { const u = (t * 0.6 + k * 0.5) % 1; ctx.globalAlpha = 0.6 * (1 - u); q('#ffffff', -15 + k * 6, -72 - Math.round(u * 9) * 3, 6, 6); ctx.globalAlpha = 1; }
   }
-  const FEAST = [['jumo', 58.2, 46.7, '주모'], ['smith', 60, 47.4, '대장장이'], ['hunjang', 57, 48.6, '훈장 어른'], ['smith', 64.6, 47.2, '장승 장인'], ['hunjang', 66.4, 48.4, '심마니'], ['hunjang', 58.4, 51.2, '뱃사공'], ['jumo', 60, 52, '해녀'], ['peddler', 63.4, 52.2, '소금 장수'], ['jumo', 65.6, 53.4, '덕장 할멈'], ['smith', 67, 50.6, '봉수꾼'], ['child', 62.6, 47.6, '아이']];
+  const FEAST = [['jumo', 55, 57.4, '주모'], ['smith', 57, 58.8, '대장장이'], ['hunjang', 58.4, 60.4, '훈장 어른'], ['smith', 59.2, 58, '장승 장인'], ['hunjang', 64.2, 58, '심마니'], ['hunjang', 66, 58.8, '뱃사공'], ['jumo', 67.8, 57.4, '해녀'], ['peddler', 56.6, 61.2, '소금 장수'], ['jumo', 60, 61.6, '덕장 할멈'], ['smith', 63.2, 61.6, '봉수꾼'], ['child', 66, 61, '아이']];
   const partying = () => !!state.feast && state.feast.t > 0;
   function scenery(L, t, near) {
     LAMPS.forEach((P, i) => { const [x, y] = lampAt(P); if (near(x, y)) L.push({ y, d: () => drawLamp(x, y, t, i) }); });
@@ -163,7 +176,7 @@
       const d = { tower: drawTower, buddha: drawBuddha, mill: drawMill, gold: drawHoard }[S.k]; if (d) L.push({ y, d: () => d(x, y, t) });
       if (S.k === 'lamps') [[0, 0], [-2, -1], [2, -1], [-1, 1.4], [1.4, 1.2]].forEach(([a, b], i) => L.push({ y: y + b * 48, d: () => drawLamp(x + a * 48, y + b * 48, t, i + 40) })); }
     for (const V of TRAVELERS) { const x = V.at[0] * 48, y = V.at[1] * 48; if (near(x, y)) L.push({ y, d: () => { const h = drawActor(V.o = V.o || { walk: 0, face: V.face }, 'peddler', x, y, CPX); nameTag('장꾼', x, y - h - 12, '#d8d0c0'); } }); }
-    if (state.bossWon.geumdwaeji && near(61.5 * 48, 48 * 48)) for (const [a, b] of [[56.5, 43.6], [64.5, 45.4], [57, 52.6], [66, 51.6]]) L.push({ y: b * 48, d: () => drawLamp(a * 48, b * 48, t, a) }); // 다시 선 장에는 등불이 더 걸린다
+    if (state.bossWon.geumdwaeji && near(61.5 * 48, 54 * 48)) for (const [a, b] of [[54.4, 52.8], [68.6, 52.8], [58, 61.6], [65, 61.6]]) L.push({ y: b * 48, d: () => drawLamp(a * 48, b * 48, t, a) }); // 다시 선 장에는 등불이 더 걸린다
     if (partying()) FEAST.forEach(([k, a, b, n], i) => { const o = FEAST[i].o = FEAST[i].o || { walk: 0, face: a < 61.5 ? 1 : -1 }, x = a * 48, y = b * 48, hop = Math.max(0, Math.sin(t * 5 + i * 1.3)) * 12; L.push({ y, d: () => { const h = drawActor(o, k, x, y - Math.round(hop / 3) * 3, CPX); nameTag(n, x, y - h - 14, '#ffe0a0'); } }); });
   }
   const lights = (Ls, fl) => { LAMPS.forEach((P, i) => { const [x, y] = lampAt(P); Ls.push([x + 25, y - 72, 130 * fl(i), [110, 200, 255], 0.5]); });
@@ -182,15 +195,15 @@
   // 무리: [영역, 우두머리 or null, 졸개 목록, 레벨, 칸 x, 칸 y]. dungap 둔갑쥐 · mongdal 몽달귀 · geolgwi 걸귀
   const dr = 'dungap', md = 'mongdal', gg = 'geolgwi', ws = 'wisp', cl = 'club', dk = 'dokgak', ed = 'eoduk';
   const PACKS = [
-    ['안개 벌', null, [dr, ws], 24, 42, 52], ['안개 벌', null, [dr, ed], 24, 26, 52], ['안개 벌', null, [ws, ed], 24, 34, 61], ['안개 벌', null, [dr, ws], 24, 56, 76], ['안개 벌', null, [dr, ed], 24, 16, 60],
+    ['안개 벌', null, [dr, ws], 24, 37, 52], ['안개 벌', null, [dr, ed], 24, 26, 52], ['안개 벌', null, [ws, ed], 24, 34, 61], ['안개 벌', null, [dr, ws], 24, 56, 76], ['안개 벌', null, [dr, ed], 24, 16, 60],
     ['안개 벌', null, [ws, ed], 24, 45, 80], ['안개 벌', null, [dr, ws], 24, 11, 74], ['안개 벌', null, [dr, dr], 24, 5, 52], ['안개 벌', null, [ws, ed], 25, 28, 73], ['안개 벌', dr, [ed, ws], 25, 27, 92], ['안개 벌', null, [dr, ws], 25, 44, 93],
-    ['안개 벌', null, [ed, ed], 25, 13, 93], ['안개 벌', null, [ws, ed], 24, 53, 62], ['안개 벌', null, [dr, dr, ed], 24, 56, 94],
-    ['메밀밭', null, [dr, cl], 25, 80, 54], ['메밀밭', null, [gg, dk], 25, 72, 64], ['메밀밭', null, [dr, dr], 25, 100, 52], ['메밀밭', null, [gg, cl], 25, 98, 64], ['메밀밭', null, [dk, cl], 25, 80, 78], ['메밀밭', gg, [gg, dk], 25, 108, 79],
+    ['안개 벌', null, [ed, ed], 25, 13, 93], ['안개 벌', null, [ws, ed], 24, 43, 74], ['안개 벌', null, [dr, dr, ed], 24, 56, 94],
+    ['메밀밭', null, [dr, cl], 25, 87, 55], ['메밀밭', null, [gg, dk], 25, 76, 74], ['메밀밭', null, [dr, dr], 25, 100, 52], ['메밀밭', null, [gg, cl], 25, 98, 64], ['메밀밭', null, [dk, cl], 25, 80, 78], ['메밀밭', gg, [gg, dk], 25, 108, 79],
     ['메밀밭', null, [gg, dr], 25, 120, 62], ['메밀밭', null, [gg, cl], 26, 134, 56], ['메밀밭', null, [dk, dr], 25, 88, 74], ['메밀밭', null, [gg, dk], 26, 134, 84], ['메밀밭', null, [dr, cl], 26, 116, 74],
     ['메밀밭', null, [gg, gg], 26, 72, 92], ['메밀밭', null, [dr, dk], 26, 90, 93], ['메밀밭', null, [cl, gg], 26, 108, 94], ['메밀밭', null, [dr, dr, dk], 26, 126, 94], ['메밀밭', null, [cl, dk], 25, 69, 76], ['메밀밭', null, [cl, cl], 26, 132, 65],
-    ['버려진 절', null, [md, ws], 26, 46, 44], ['버려진 절', null, [md, md], 26, 34, 30], ['버려진 절', null, [md, ed], 27, 46, 24], ['버려진 절', md, [md, ws], 27, 41, 32], ['버려진 절', null, [md, ed], 27, 26, 38], ['버려진 절', null, [md, md], 27, 54, 18],
-    ['버려진 절', null, [md, ws], 27, 12, 38], ['버려진 절', null, [md, ed], 27, 14, 23], ['버려진 절', null, [md, md], 27, 28, 9], ['버려진 절', null, [md, ed], 28, 42, 8], ['버려진 절', null, [md, ws], 28, 12, 10], ['버려진 절', null, [md, md], 28, 56, 8], ['버려진 절', null, [md, ed], 27, 40, 42], ['버려진 절', null, [ws, ws], 27, 8, 44], ['버려진 절', null, [md, md], 27, 57, 24],
-    ['황금 굴', null, [gg, cl], 28, 77, 33], ['황금 굴', null, [gg, dk], 28, 91, 36], ['황금 굴', null, [cl, dk], 28, 97, 32], ['황금 굴', null, [gg, dk], 28, 108, 40], ['황금 굴', cl, [gg], 29, 120, 37], ['황금 굴', null, [gg, cl], 29, 128, 35], ['황금 굴', null, [gg, dk], 29, 135, 31],
+    ['버려진 절', null, [md, ws], 26, 35, 43], ['버려진 절', null, [md, md], 26, 34, 30], ['버려진 절', null, [md, ed], 27, 46, 24], ['버려진 절', md, [md, ws], 27, 41, 32], ['버려진 절', null, [md, ed], 27, 26, 38], ['버려진 절', null, [md, md], 27, 54, 18],
+    ['버려진 절', null, [md, ws], 27, 12, 38], ['버려진 절', null, [md, ed], 27, 14, 23], ['버려진 절', null, [md, md], 27, 28, 9], ['버려진 절', null, [md, ed], 28, 42, 8], ['버려진 절', null, [md, ws], 28, 12, 10], ['버려진 절', null, [md, md], 28, 56, 8], ['버려진 절', null, [md, ed], 27, 28, 44], ['버려진 절', null, [ws, ws], 27, 8, 44], ['버려진 절', null, [md, md], 27, 57, 24],
+    ['황금 굴', null, [gg, cl], 28, 79, 30], ['황금 굴', null, [gg, dk], 28, 91, 36], ['황금 굴', null, [cl, dk], 28, 97, 32], ['황금 굴', null, [gg, dk], 28, 108, 40], ['황금 굴', cl, [gg], 29, 120, 37], ['황금 굴', null, [gg, cl], 29, 128, 35], ['황금 굴', null, [gg, dk], 29, 135, 31],
     ['황금 굴', null, [gg, dk], 29, 130, 18], ['황금 굴', null, [gg, cl], 29, 136, 14], ['황금 굴', null, [dk, gg], 28, 88, 17], ['황금 굴', null, [gg, cl], 28, 96, 12], ['황금 굴', null, [dk], 28, 76, 14],
   ];
   const SMALLTALK = {
@@ -212,7 +225,7 @@
     geolgwi: { name: '배부른 걸귀', skill: '통째로 꿀꺽', shape: 'leap', r: 110, at: 'target', mult: 1.3 },
   };
   const QUESTS = [
-    { id: 'dungap1', title: '꼬리 달린 장꾼', lv: 24, text: '안개 벌에서 둔갑쥐 한 마리를 봉인하세요 (꼬리 달린 장꾼을 먼저 치면 멍해져요)', kind: 'seal', target: 'dungap', n: 1, at: [42, 52], xpF: 0.06, gold: 320, seals: 4 },
+    { id: 'dungap1', title: '꼬리 달린 장꾼', lv: 24, text: '안개 벌에서 둔갑쥐 한 마리를 봉인하세요 (꼬리 달린 장꾼을 먼저 치면 멍해져요)', kind: 'seal', target: 'dungap', n: 1, at: [37, 52], xpF: 0.06, gold: 320, seals: 4 },
     { id: 'fog9', title: '장 가는 길 열기', lv: 24, text: '안개 벌의 요괴를 9마리 물리치세요', kind: 'kill', zone: '안개 벌', n: 9, at: [34, 61], xpF: 0.06, gold: 330, potions: 3 },
     { id: 'cat4', title: '진짜 장꾼 찾기', lv: 24, text: '고양이를 안고 다가가, 움찔하는 가짜 장꾼 넷을 찾으세요', kind: 'cat', n: 4, at: WORK.cat, xpF: 0.05, gold: 340, seals: 3 },
     { id: 'wrestle3', title: '도깨비 씨름', lv: 25, text: '밀고 버티다가 도깨비의 힘이 빠질 때 넘기세요', kind: 'wrestle', n: 3, at: WORK.wrestle, xpF: 0.05, gold: 350, potions: 3 },
@@ -319,13 +332,13 @@
     [{ name: '덕장 할멈', kind: 'jumo' }, ['황태를 스무 마리나 가져왔지. 해장은 걱정 말게.']],
     [{ name: '도깨비 상인', kind: 'peddler' }, ['다섯 마을이 한자리에 모인 건 삼백 년 만일세.', '자, 오늘 물건값은 모두… 아니, 그건 안 되지. 대신 실컷 놀다 가게!']],
   ];
-  function feast() { const p = state.p; state.feast = { t: tune.feast_time, next: 0 }; p.x = 61.5 * 48; p.y = 49.8 * 48; for (const a of state.allies) { a.x = p.x - 40; a.y = p.y + 20; } sfx.victory(); const say = i => { if (GUESTS[i]) startTalk(GUESTS[i][0], GUESTS[i][1], () => say(i + 1)); }; say(0); }
+  function feast() { const p = state.p; state.feast = { t: tune.feast_time, next: 0 }; p.x = 61.5 * 48; p.y = 59.4 * 48; for (const a of state.allies) { a.x = p.x - 40; a.y = p.y + 20; } sfx.victory(); const say = i => { if (GUESTS[i]) startTalk(GUESTS[i][0], GUESTS[i][1], () => say(i + 1)); }; say(0); }
   function tick(dt) {
     if (!state.mart || state.mart.t <= 0) stock();
     const F = state.feast; if (!F) return; F.t -= dt; F.next -= dt; if (F.t <= 0) { state.feast = null; toast('손님들이 저마다 마을로 돌아갔다', '#ffe0a0', 3); return; }
     if (F.next <= 0) { F.next = 0.5 + rng() * 0.6; burst((56 + rng() * 12) * 48, (43 + rng() * 5) * 48, ['#ff7a6a', '#ffe08a', '#8ad8ff', '#b0ffa0', '#e0a0ff'][Math.floor(rng() * 5)], 26, 260); }
   }
-  const region = { id: 'dokjang', town: '도깨비 장', OX: 0, OY: 0, MW: W, MH: H, START: px(START), HOUSES, BOARD, WELL, TENTS: STALLS, HEALER: px(HEALER), NPCS: NPCS.map(n => ({ ...n, ...px(n.at) })), SIGHTS, HERB_SPOTS: [], BUL_PILES: [], PROPS: [], PACKS, bots: false, view: [61, 48], plain: true, xpCap: 30, drawFind, drawHoard, PAGES, BOSS, LAIR, LAIR_GATES, bossKey: 'geumdwaeji', PLAY: window.PLAY_DOKJANG, shops, tick, feast, drawGuise,
+  const region = { id: 'dokjang', town: '도깨비 장', OX: 0, OY: 0, MW: W, MH: H, START: px(START), HOUSES, yard: YARD, BOARD, WELL, TENTS: STALLS, HEALER: px(HEALER), NPCS: NPCS.map(n => ({ ...n, ...px(n.at) })), SIGHTS, HERB_SPOTS: [], BUL_PILES: [], PROPS: [], PACKS, bots: false, view: [61, 52], plain: true, xpCap: 30, drawFind, drawHoard, PAGES, BOSS, LAIR, LAIR_GATES, bossKey: 'geumdwaeji', PLAY: window.PLAY_DOKJANG, shops, tick, feast, drawGuise,
     healer: { name: '밥상 마루 · 치유', say: '우렁각시의 따뜻한 밥에 기운이 돌아왔다 (동료도 회복, 약재 2개까지 채움)', draw: drawMaru },
     boost: { wisp: [4.4, 2.6, 88], eoduk: [2, 1.4, 92], club: [2.6, 1.4, 92], dokgak: [1.6, 1.1, 96] }, // 저잣거리 요괴를 이 지역에 맞게: [체력 배율, 공격 배율, 경험치]
     lair: { zone: '금돼지 터', open: '금돼지 터의 금줄이 풀렸다', chat: '금돼지 터의 금줄이 풀렸습니다! 황금 굴 안쪽으로 가세요' }, goalAt: { '버려진 절': [40, 31, '버려진 절'], geumdwaeji: [114, 29, '금돼지 터'] },
@@ -334,6 +347,6 @@
     exits: [{ to: 'sogeum', hit: (x, y) => x < 1.6 && y > 45 && y < 52, at: [139.5, 49.2], how: '안개를 헤치고 나간다', tag: ['소금나루 가는 길', 5, 48.6] }],
     dirt: new Set(['도깨비 장']), pal: { '안개 벌': 'marsh', '메밀밭': 'buck', '버려진 절': 'moss', '황금 굴': 'gold', '금돼지 터': 'gold', '도깨비 장': 'marsh' },
     kinds: { '안개 벌': [dr, ws, ed], '메밀밭': [gg, cl, dk], '버려진 절': [md, ws, ed], '황금 굴': [gg, cl, dk] }, zoneLv: { '안개 벌': 24, '메밀밭': 25, '버려진 절': 27, '황금 굴': 29 },
-    box: { '도깨비 장': [46, 35, 78, 61], '안개 벌': [0, 45, 63, 102], '메밀밭': [60, 45, 146, 102], '황금 굴': [60, 0, 146, 48], '버려진 절': [0, 0, 63, 48], '금돼지 터': [99, 5, 129, 30] } };
-  window.REGION_DOKJANG = { region, id: 'dokjang', name: '도깨비 장', lv: [24, 30], w: W, h: H, T, TOWN, LAIR, ROADS: [...ROADS, ...TUNNELS], HOUSES, BOARD, WELL, START, EXIT, NPCS, HEALER, SIGHTS, FIRES: [...LAMPS, ...HALLS.map(h => [h[0], h[1]])], zoneOf, build, YOKAI, EVOLVE, QUESTS, STORY, ERRANDS, BITS, SAMS, PAGES, WORK, BOSS, LAIR_GATES, POSTS: [], LAIR_POSTS: [], SMALLTALK, PACKS };
+    box: { '도깨비 장': [38, 33, 84, 72], '안개 벌': [0, 45, 63, 102], '메밀밭': [60, 45, 146, 102], '황금 굴': [60, 0, 146, 48], '버려진 절': [0, 0, 63, 48], '금돼지 터': [99, 5, 129, 30] } };
+  window.REGION_DOKJANG = { region, id: 'dokjang', name: '도깨비 장', lv: [24, 30], w: W, h: H, T, TOWN: YARD.box, LAIR, ROADS: [...ROADS, ...TUNNELS], HOUSES, BOARD, WELL, START, EXIT, NPCS, HEALER, SIGHTS, FIRES: [...LAMPS, ...HALLS.map(h => [h[0], h[1]])], zoneOf, build, YOKAI, EVOLVE, QUESTS, STORY, ERRANDS, BITS, SAMS, PAGES, WORK, BOSS, LAIR_GATES, POSTS: [], LAIR_POSTS: [], SMALLTALK, PACKS };
 })();

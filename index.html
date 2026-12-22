@@ -39,6 +39,9 @@
 <div id="tc"><div class="zone"></div><div class="stick"><div class="knob"></div></div></div>
 <div id="rot"><div>휴대폰을 가로로 돌려 주세요<br><small style="color:#a8a090">가로 화면에서 왼쪽은 이동, 오른쪽은 기술 버튼이에요</small></div></div>
 <script src="config.js"></script>
+<script src="yards.js"></script>
+<script src="towns-art.js"></script>
+<script src="towns.js"></script>
 <script src="region-jangseung.js"></script>
 <script src="play-sogeum.js"></script>
 <script src="region-sogeum.js"></script>
@@ -440,58 +443,84 @@ function drawFox(x, y, px, face, t, tails, charge, flash, o) { // 구미호: 꼬
 let OX = 14, OY = 12; // 지도를 서쪽·북쪽으로 넓힌 만큼: 칸 좌표는 그대로 두고 음수 칸까지 쓴다
 const TS = 48, LP = 16, PX = 3, CPX = 2; let MW = 174, MH = 102; // CPX: 인물·요괴 도트 크기
 const TL = { GRASS: 0, PATH: 1, DIRT: 2, WATER: 3, TREE: 4, WALL: 5, HOUSE: 6, FENCE: 7, STONE: 8, ROCK: 9, GATE: 10, BOARD: 11, WELL: 12, TENT: 13, ROPE: 14, ROPE2: 15, ROPE3: 16, DOOR: 17 }; // ROPE: 쇠부리터 금줄 · ROPE2: 용소 금줄 · ROPE3: 범바위 금줄
-const SOLID = new Set([3, 4, 5, 6, 7, 9, 11, 12, 13]);
+const SOLID = new Set([3, 4, 5, 6, 7, 9, 11, 12, 13, 18, 19, 20, 21]); // 18~21: 싸리·돌·흙담과 생울타리 (yards.js)
 let G = new Uint8Array(MW * MH);
 let X0 = -OX, X1 = MW - OX - 1, Y0 = -OY, Y1 = MH - OY - 1; // 지도 끝 칸 (세상 좌표)
 const inMap = (x, y) => x >= X0 && y >= Y0 && x <= X1 && y <= Y1, gI = (x, y) => (y + OY) * MW + x + OX;
 // 아래 표들은 처음엔 저잣거리의 것이고, setRegion이 지금 지역의 것으로 바꿔 끼운다 (REGIONS)
 let HOUSES = [
+  { x: 7, y: 28, w: 4, h: 3, roof: 'straw', name: '역참', kind: 'post' },
+  { x: 16, y: 26, w: 4, h: 3, roof: 'straw', name: '무당집', kind: 'shrine' },
   { x: 24, y: 27, w: 5, h: 3, roof: 'tile', name: '서당', kind: 'school' },
-  { x: 35, y: 27, w: 7, h: 3, roof: 'tile', name: '관아', kind: 'office' },
-  { x: 24, y: 32, w: 4, h: 3, roof: 'straw', name: '' },
-  { x: 36, y: 32, w: 5, h: 3, roof: 'straw', name: '객주', kind: 'inn' },
-  { x: 42, y: 31, w: 4, h: 3, roof: 'straw', name: '무당집', kind: 'shrine' },
-  { x: 24, y: 42, w: 4, h: 3, roof: 'tile', name: '대장간' },
-  { x: 37, y: 42, w: 4, h: 3, roof: 'straw', name: '주막' },
-  { x: 42, y: 42, w: 4, h: 3, roof: 'straw', name: '역참', kind: 'post' },
+  { x: 38, y: 26, w: 7, h: 3, roof: 'tile', name: '관아', kind: 'office' },
+  { x: 7, y: 43, w: 3, h: 3, roof: 'straw', name: '' },
+  { x: 14, y: 44, w: 5, h: 3, roof: 'straw', name: '객주', kind: 'inn' },
+  { x: 25, y: 43, w: 4, h: 3, roof: 'tile', name: '대장간' },
+  { x: 39, y: 44, w: 4, h: 3, roof: 'straw', name: '주막' },
   { x: 28, y: 2, w: 9, h: 3, roof: 'tile', name: '법당', temple: true },
 ];
-let BOARD = [34, 30], WELL = [35, 44], TENTS = [[24, 37], [26, 37], [28, 37], [36, 37], [38, 37], [40, 37]];
-let HEALER = { x: 43.6 * TS, y: 34.9 * TS };
-// 이야기를 들려주는 마을 사람 (봇이 아니다)
-let NPCS = [{ id: 'jumo', name: '주모', kind: 'jumo', x: 38.6 * TS, y: 45.5 * TS, face: -1 }, { id: 'smith', name: '대장장이', kind: 'smith', x: 27.4 * TS, y: 45.5 * TS, face: 1 },
-  { id: 'hunjang', name: '훈장 어른', kind: 'hunjang', x: 26.5 * TS, y: 30.7 * TS, face: 1 },
+// 저잣거리의 울타리와 집집의 마당 (makeYard는 yards.js). 큰 울타리 하나 안에 집마다 담과 문이 따로 있다
+const JEOJAT_YARD = makeYard({ houses: HOUSES,
+  outer: [[3, 24, 47, 51], [7, 22, 47, 51], [35, 22, 50, 34], [3, 41, 21, 53], [43, 41, 50, 51]],
+  roads: [[31, 22, 33, 53], [3, 39, 50, 40]], bare: [[30, 22, 34, 53], [3, 36, 50, 41]],
+  yards: [ // [집, 담(5 기와 · 18 싸리 · 19 돌담 · 20 흙담), 마당, 문]
+    [0, 18, [[5, 26, 12, 36]], [[8, 36], [9, 36]]],
+    [1, 19, [[14, 24, 21, 34], [14, 24, 19, 35]], [[16, 35], [17, 35]]],
+    [2, 5, [[23, 25, 30, 36]], [[26, 36], [27, 36]]],
+    [3, 5, [[35, 24, 48, 32], [37, 24, 45, 35]], [[41, 35], [42, 35]]],
+    [4, 19, [[5, 41, 10, 51]], [[6, 41]]],
+    [5, 18, [[12, 42, 19, 50], [14, 42, 19, 51]], [[13, 42]]],
+    [6, 20, [[21, 41, 30, 49]], [[23, 41], [24, 41]]],
+    [7, 18, [[35, 42, 48, 48], [35, 42, 43, 49]], [[36, 42], [37, 42]]],
+  ],
+  props: [ // [그림, x, y, 막는 너비, 막는 깊이]
+    ['horse', 10.8, 33.3, 1.5, 0.35], ['trough', 10.9, 34.4, 1.2, 0.3], ['haystack', 6.85, 35.65, 1.4, 0.5],
+    ['altar', 20.25, 30.2, 0.8, 0.35], ['candles', 15.5, 30.9, 0.5, 0.25], ['sotdae', 15.45, 34.4, 0.3, 0.2], ['jars1', 20.5, 28.7, 0.7, 0.35],
+    ['books', 25.3, 34.9], ['bench', 29, 35.4, 1.1, 0.4], ['flowers', 29.05, 31.35],
+    ['drum', 46.4, 29.6, 0.8, 0.35], ['spears', 36.9, 29.9, 1.1, 0.3], ['jars2', 46.3, 31, 1.1, 0.4], ['bench', 38.9, 34.6, 1.1, 0.4],
+    ['line', 8.3, 47.75], ['veg', 7.35, 50.65], ['jars1', 9.5, 50.1, 0.7, 0.35], ['wood', 9.35, 50.85, 1, 0.3], ['hen', 7.1, 49], ['hen2', 8.2, 48.6],
+    ['cart', 17.75, 48.6, 1.9, 0.45], ['bundles', 18.25, 50.75, 1, 0.4], ['crates', 17.05, 50.75, 1, 0.4],
+    ['charcoal', 22.7, 48.75, 0.9, 0.4], ['anvil', 27.7, 47.5, 0.7, 0.3], ['tub', 29.3, 46.7, 0.6, 0.3], ['wood', 29.3, 48.85, 0.9, 0.3], ['wood', 22.6, 44.7, 1, 0.35], ['jars1', 22.5, 46, 0.7, 0.3],
+    ['jars3', 46.6, 44.7, 1.7, 0.45], ['table', 45, 47, 1.8, 0.5], ['pepper', 40.5, 48.7], ['wood', 47.35, 47.7, 1, 0.35], ['jars1', 44.2, 44.6, 0.7, 0.35],
+  ],
+  trees: [['autumn', 0, 13.4, 27.6], ['autumn', 1, 20.5, 27.9], ['blossom', 0, 24.6, 33.3], ['pine', 1, 46.9, 28.4], ['pine', 2, 20.6, 50.3], ['autumn', 2, 49.5, 45.6], ['autumn', 0, 11.4, 50.9], ['pine', 2, 22.3, 33.6], ['autumn', 1, 46.7, 34]],
+});
+let BOARD = [34, 30], WELL = [36, 47], TENTS = [[11, 37], [13, 37], [19, 37], [21, 37], [23, 37], [29, 37], [36, 37], [38, 37], [44, 37], [46, 37]];
+let HEALER = { x: 18 * TS, y: 30.1 * TS };
+// 이야기를 들려주는 마을 사람 (봇이 아니다). 저마다 제 마당 안을 돌아다닌다 (npcUpdate)
+let NPCS = [{ id: 'jumo', name: '주모', kind: 'jumo', x: 40 * TS, y: 48.2 * TS, face: -1 }, { id: 'smith', name: '대장장이', kind: 'smith', x: 26.5 * TS, y: 47.3 * TS, face: 1 },
+  { id: 'hunjang', name: '훈장 어른', kind: 'hunjang', x: 26 * TS, y: 31.6 * TS, face: 1 },
   // 부탁을 하는 마을 사람 (ERRANDS)
-  { id: 'pojol', name: '포졸', kind: 'pojol', x: 37.0 * TS, y: 30.8 * TS, face: -1 }, { id: 'seonbi', name: '선비', kind: 'seonbi', x: 28.8 * TS, y: 30.9 * TS, face: -1 },
-  { id: 'peddler', name: '보부상', kind: 'peddler', x: 38.5 * TS, y: 35.6 * TS, face: 1 },
-  { id: 'post', name: '역참 포졸', kind: 'pojol', x: 44.6 * TS, y: 45.5 * TS, face: -1 }]; // 역참 말과 귀환 부적 (SHOPS.post)
-const IRON_SPOTS = [[9, 56], [16, 49], [26, 50], [42, 49], [52, 56], [57, 61]]; // 이야기의 쇳조각 (대숲)
+  { id: 'pojol', name: '포졸', kind: 'pojol', x: 43.6 * TS, y: 30.5 * TS, face: -1 }, { id: 'seonbi', name: '선비', kind: 'seonbi', x: 28.3 * TS, y: 32.6 * TS, face: -1 },
+  { id: 'peddler', name: '보부상', kind: 'peddler', x: 15.2 * TS, y: 48.6 * TS, face: 1 },
+  { id: 'post', name: '역참 포졸', kind: 'pojol', x: 9.6 * TS, y: 32.4 * TS, face: -1 }]; // 역참 말과 귀환 부적 (SHOPS.post)
+const IRON_SPOTS = [[9, 56], [5, 57], [23, 56], [43, 55], [52, 56], [57, 61]]; // 이야기의 쇳조각 (대숲)
 let BUL_PILES = [[26.8, 56.8], [38.2, 56.8], [26.8, 63.2], [38.2, 63.2]]; // 쇠부리터 쇠더미: 불가사리가 삼켜 껍질을 되찾는다
 let START = { x: 32.5 * TS, y: 38.2 * TS };
 // 명소: 넓힌 땅의 볼거리. 처음 가까이 가면 발견 보상 (k: cairn 돌무더기 고리, pond 작은 못, ruin 무너진 담)
 let SIGHTS = [{ n: '서낭당 고개', x: -6, y: 12, k: 'cairn' }, { n: '버들 못', x: 47, y: 3, k: 'pond' }, { n: '물안개 늪', x: 60, y: -9, k: 'pond' }, { n: '옛 성터', x: -2, y: 78, k: 'ruin' },
   { n: '돌탑 무리', x: 16, y: 79, k: 'cairn' }, { n: '용소 아랫소', x: 71, y: 77, k: 'pond' }, { n: '설령 못', x: 112, y: 48, k: 'pond' }, { n: '범 발자국 바위', x: 122, y: 10, k: 'cairn' }];
-let HERB_SPOTS = [[30, -9, '들판'], [48, -8, '들판'], [55, -1, '연못가'], [61, 4, '연못가'], [54, 22, '연못가'], [62, 21, '연못가'], [53, 31, '연못가'], [60, 34, '연못가'], [55, 44, '연못가'], [61, 43, '연못가'], [26, 21, '들판'], [41, 22, '들판'], [45, 16, '들판']];
-let PROPS = [['lantern', 30.4, 26.6], ['lantern', 34.6, 26.6], ['lantern', 30.4, 37.4], ['lantern', 34.6, 37.4], ['lantern', 30.4, 45.6], ['lantern', 34.6, 45.6], ['lantern', 23.6, 37.6], ['lantern', 45.4, 37.6],
+let HERB_SPOTS = [[30, -9, '들판'], [48, -8, '들판'], [55, -1, '연못가'], [61, 4, '연못가'], [54, 22, '연못가'], [62, 21, '연못가'], [53, 31, '연못가'], [60, 34, '연못가'], [55, 44, '연못가'], [61, 43, '연못가'], [23, 17, '들판'], [49, 15, '들판'], [45, 16, '들판']];
+let PROPS = [['lantern', 30.4, 23.6], ['lantern', 34.6, 23.6], ['lantern', 30.4, 37.4], ['lantern', 34.6, 37.4], ['lantern', 30.4, 50.6], ['lantern', 34.6, 50.6], ['lantern', 4.6, 37.6], ['lantern', 45.6, 37.6],
   ['pagoda', 28.5, 7.5], ['pagoda', 36.5, 7.5], ['lantern', 30, 12.3], ['lantern', 35, 12.3], ['lantern', 26.6, 5.8], ['lantern', 38.4, 5.8]];
 function jeojatZone(tx, ty) {
+  if (JEOJAT_YARD.inside(tx, ty)) return '저잣거리';
   if (tx >= 132) return '도깨비 굴'; // 맨 동쪽: 굴 입구로만 들어가는 파티 던전 (바깥과 이어진 길이 없다)
   if (tx >= 86) return ty <= 19 && tx <= 111 ? '범바위' : '설령'; // 용소 계곡 동쪽 너머 눈 덮인 설령, 그 북쪽 끝 바위가 산군(흰 범)의 자리
   if (tx >= 64) return ty <= 26 ? '용소' : '용소 계곡'; // 연못가 동쪽: 용소 계곡, 그 북쪽 끝 소(沼)가 이무기의 자리
   if (ty >= 47) return (tx >= 25 && tx <= 39 && ty >= 55 && ty <= 64) ? '쇠부리터' : '대숲';
   if (ty <= 13 && ty >= 1 && tx >= 24 && tx <= 40) return '법당';
-  if (tx >= 22 && tx <= 46 && ty >= 25) return '저잣거리';
   if (tx >= 51) return '연못가';
   if (tx <= 21) return '고갯길';
   return '들판';
 }
 // ---- 지역: 한 번에 하나만 펼친다. 옮겨 가면 setRegion이 그 지역의 표를 끼우고 지도를 다시 굽는다 ----
 // OX·OY는 (0, 0) 칸 왼쪽·위에 더 있는 칸 수, box는 작은 지도에 보일 범위, safe는 요괴가 못 들어오는 곳, dirt는 바닥이 흙인 곳
-const REGIONS = { jeojat: { id: 'jeojat', town: '저잣거리', OX, OY, MW, MH, START, HOUSES, BOARD, WELL, TENTS, HEALER, NPCS, SIGHTS, HERB_SPOTS, BUL_PILES, PROPS, PACKS, bots: true, view: [32, 40.2],
+const REGIONS = { jeojat: { id: 'jeojat', town: '저잣거리', OX, OY, MW, MH, START, HOUSES, BOARD, WELL, TENTS, HEALER, NPCS, SIGHTS, HERB_SPOTS, BUL_PILES, PROPS, PACKS, yard: JEOJAT_YARD, bots: true, view: [32, 40.2],
   zoneOf: jeojatZone, build: jeojatBuild, safe: new Set(['저잣거리', '법당', '쇠부리터', '용소']), dirt: new Set(['저잣거리', '쇠부리터', '도깨비 굴']),
   kinds: { '들판': ['wisp', 'toad', 'club'], '연못가': ['water', 'toad'], '고갯길': ['jang', 'club', 'wisp'], '대숲': ['jangsan', 'eoduk', 'dokgak'], '용소 계곡': ['yeongno', 'dueok', 'gangcheol'], '설령': ['changgwi', 'sammokgu'] },
   zoneLv: { '들판': 2, '연못가': 3, '고갯길': 4, '대숲': 7, '용소 계곡': 10, '설령': 13 },
-  box: { '고갯길': [-13, -11, 22, 47], '들판': [21, -11, 52, 25], '법당': [21, -11, 52, 25], '저잣거리': [20, 23, 49, 48], '연못가': [50, -11, 64, 47],
+  box: { '고갯길': [-13, -11, 22, 47], '들판': [21, -11, 52, 24], '법당': [21, -11, 52, 25], '저잣거리': [1, 20, 53, 55], '연못가': [50, -11, 64, 47],
     '용소': [63, -11, 86, 28], '용소 계곡': [63, 27, 86, 90], '범바위': [85, -11, 112, 22], '설령': [85, -11, 132, 90], '대숲': [-13, 46, 64, 90], '쇠부리터': [22, 52, 43, 67], '도깨비 굴': [135, 3, 157, 64] },
   // exits: 걸어서 넘어가는 길 끝. hit(칸 x, 칸 y)에 서면 to 지역의 at으로 나온다. need가 참이 아니면 막혀 있다
   exits: [{ to: 'jangseung', hit: (x, y) => y < (state.won ? -10.2 : -8.9) && x > -4 && x < 2, stop: -8.9, at: [140.5, 79.5], need: () => state.won, why: '길이 금줄로 막혀 있다. 구미호를 물리치면 열린다', tag: ['장승골 가는 길', -1, -7.4] },
@@ -526,20 +555,15 @@ function jeojatBuild() {
   }
   for (let y = 1; y <= 13; y++) for (let x = 24; x <= 40; x++) set(x, y, (x === 24 || x === 40 || y === 1 || y === 13) ? TL.WALL : TL.STONE);
   for (let x = 31; x <= 33; x++) set(x, 13, TL.GATE);
-  for (let y = 25; y <= 46; y++) for (let x = 22; x <= 46; x++) set(x, y, (y === 25 || y === 46 || x === 22 || x === 46) ? TL.FENCE : TL.DIRT);
-  for (let x = 31; x <= 33; x++) set(x, 25, TL.PATH);
-  for (let y = 39; y <= 40; y++) { set(22, y, TL.PATH); set(46, y, TL.PATH); }
   for (let y = 14; y <= 24; y++) for (let x = 31; x <= 33; x++) set(x, y, TL.PATH);
-  for (let y = 39; y <= 40; y++) { for (let x = X0 + 1; x <= 21; x++) set(x, y, TL.PATH); for (let x = 47; x <= 62; x++) set(x, y, TL.PATH); for (let x = 23; x <= 45; x++) set(x, y, TL.PATH); }
-  for (let y = 26; y <= 45; y++) for (let x = 31; x <= 33; x++) set(x, y, TL.PATH);
+  for (let y = 39; y <= 40; y++) { for (let x = X0 + 1; x <= 21; x++) set(x, y, TL.PATH); for (let x = 47; x <= 62; x++) set(x, y, TL.PATH); }
   for (let y = Y0; y <= 38; y++) for (let x = -2; x <= -1; x++) set(x, y, TL.PATH); // 고갯길 북쪽: 장승골로 넘어가는 길
-  for (let x = 23; x <= 30; x++) set(x, 31, TL.PATH); for (let x = 34; x <= 45; x++) set(x, 35, TL.PATH); // 서당 앞 골목 · 객주·무당집 앞 골목
   for (let y = 18; y <= 36; y++) for (let x = 52; x <= 62; x++) if (((x - 57.5) / 4.6) ** 2 + ((y - 27) / 6.8) ** 2 < 1) set(x, y, TL.WATER);
   // 남쪽 대숲: 마을 남문 → 큰길 → 동서로 난 길 → 금줄 너머 쇠부리터
-  for (let x = 31; x <= 33; x++) set(x, 46, TL.PATH);
-  for (let x = X0 + 1; x < X1; x++) set(x, 47, x >= 31 && x <= 33 ? TL.PATH : x >= 22 && x <= 46 ? TL.GRASS : TL.TREE); // 마을 앞은 울타리가 벽
-  for (let y = 47; y <= 53; y++) for (let x = 31; x <= 33; x++) set(x, y, TL.PATH);
-  for (let y = 51; y <= 52; y++) for (let x = 4; x <= 59; x++) set(x, y, TL.PATH);
+  for (let x = X0 + 1; x < X1; x++) set(x, 47, TL.TREE); // 마을 앞은 울타리가 벽
+  for (let x = 31; x <= 33; x++) { set(x, 52, TL.PATH); set(x, 53, TL.PATH); }
+  for (let y = 52; y <= 53; y++) for (let x = 22; x <= 59; x++) set(x, y, TL.PATH);
+  for (let y = 54; y <= 55; y++) for (let x = 4; x <= 23; x++) set(x, y, TL.PATH); // 서쪽은 마을 울타리를 돌아 두 칸 아래로
   for (let y = 53; y <= 59; y++) { set(11, y, TL.PATH); set(12, y, TL.PATH); set(47, y, TL.PATH); set(48, y, TL.PATH); }
   for (let y = 54; y <= 65; y++) for (let x = 24; x <= 40; x++) set(x, y, (x === 24 || x === 40 || y === 54 || y === 65) ? TL.TREE : TL.DIRT);
   // 넓힌 남쪽 대숲: 세로 길 둘을 더 내리고 맨 아래에 동서로 잇는 길
@@ -574,7 +598,9 @@ function jeojatBuild() {
   for (const R of [{ y0: 47, y1: 62 }, { y0: 27, y1: 42 }, { y0: 5, y1: 22 }]) for (let y = R.y0; y <= R.y1; y++) for (let x = 137; x <= 154; x++) {
     const cx = (x - 145.5) / 9.6, cy = (y - (R.y0 + R.y1) / 2) / ((R.y1 - R.y0) / 2 + 0.9); if (cx * cx + cy * cy < 1.05) set(x, y, TL.DIRT); }
   for (const gy of [43, 44, 45, 46, 23, 24, 25, 26]) for (let x = 145; x <= 146; x++) set(x, gy, gy === 44 || gy === 24 ? TL.DOOR : TL.DIRT);
-  for (let x = 47; x <= 50; x++) set(x, 36, TL.ROCK);
+  for (let x = 48; x <= 50; x++) set(x, 36, TL.ROCK);
+  for (let y = 22; y <= 46; y++) if (y < 38 || y > 41) set(2, y, TL.TREE); // 고갯길과 마을 사이
+  JEOJAT_YARD.place(set);
   for (const h of HOUSES) for (let y = h.y; y < h.y + h.h; y++) for (let x = h.x; x < h.x + h.w; x++) set(x, y, TL.HOUSE);
   set(BOARD[0], BOARD[1], TL.BOARD); set(WELL[0], WELL[1], TL.WELL); for (const [x, y] of TENTS) set(x, y, TL.TENT);
   for (const S of SIGHTS) for (let y = S.y - 4; y <= S.y + 4; y++) for (let x = S.x - 4; x <= S.x + 4; x++) {
@@ -590,7 +616,7 @@ function jeojatBuild() {
     if (clear.some(([a, b]) => Math.abs(a - x) <= 2 && Math.abs(b - y) <= 2)) continue;
     if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => get(x + dx, y + dy) === TL.PATH)) continue;
     const z = zoneOfTile(x, y), h = hash(x, y);
-    if (z === '대숲') { if (h < 0.2 && !(y <= 49 && x >= 20 && x <= 48)) set(x, y, TL.TREE); } // 마을 바로 아래는 비워 둔다 (키 큰 대나무가 마을을 가리지 않게)
+    if (z === '대숲') { if (h < 0.2 && !(y <= 56 && x >= 1 && x <= 52)) set(x, y, TL.TREE); } // 마을 바로 아래는 비워 둔다 (키 큰 대나무가 마을을 가리지 않게)
     else if (z === '고갯길') { if (h < 0.07) set(x, y, TL.ROCK); else if (h < 0.12) set(x, y, TL.TREE); }
     else if (z === '연못가') { if (h < 0.07) set(x, y, TL.TREE); }
     else if (z === '용소 계곡') { if (h < 0.08) set(x, y, TL.ROCK); else if (h < 0.15) set(x, y, TL.TREE); }
@@ -648,6 +674,7 @@ function groundOf(tx, ty) {
   const c = G[gI(tx, ty)];
   if (c === TL.WATER) return GT.WATER;
   if (c === TL.PATH || c === TL.ROPE2 || c === TL.ROPE3) return GT.PATH;
+  if (REGION.yard && REGION.yard.dirtAt(tx, ty)) return REGION.yard.grassAt(tx, ty) ? GT.GRASS : GT.DIRT;
   if (c === TL.STONE || c === TL.GATE || c === TL.WALL || (c === TL.HOUSE && ty <= 13 && atHome())) return GT.STONE;
   if (REGION.dirt.has(zoneOfTile(tx, ty))) return GT.DIRT;
   return GT.GRASS;
@@ -667,7 +694,9 @@ function grassPal(tx, ty) {
 }
 // 나무·집·문은 지도에 굽지 않고 따로 세워 사람과 앞뒤가 맞게 그린다
 const OBJ = [];
-let WSPARK = [];
+let WSPARK = [], TOWN = null; // TOWN: 새로 그린 마을 땅 { c, x, y, w, h } (towns.js)
+const TOWNS = {}, inTown = (x, y) => !!REGION.yard && !!REGION.yard.art && REGION.yard.inside(x, y); // 새 그림으로 그리는 마을 안인가
+const townEdge = (x, y) => { const [a, b, c, d] = REGION.yard.box; return Math.max(a - x, x - c, b - y, y - d); }; // 마을 밖으로 몇 칸
 function renderMap() {
   const Wp = MW * LP, Hp = MH * LP, N = Wp * Hp;
   const gt = new Uint8Array(N);
@@ -689,7 +718,7 @@ function renderMap() {
   }
   // 세워 둘 것들과 그 그림자
   OBJ.length = 0;
-  const sh = new Float32Array(N);
+  const sh = new Float32Array(N), tileAt2 = (x, y) => (x < 0 || y < 0 || x >= MW || y >= MH) ? TL.TREE : G[y * MW + x];
   const ell = (cx, cy, rx, ry, k) => {
     for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) {
       if (x < 0 || y < 0 || x >= Wp || y >= Hp) continue;
@@ -705,20 +734,21 @@ function renderMap() {
       const kind = REGION.snow || z === '설령' || z === '범바위' ? 'snow' : z === '대숲' || z === '쇠부리터' ? 'bamboo' : z === '솔숲' || z === '옛 광산' ? 'pine' : z === '고갯길' || z === '장승 고개' ? (hv < 0.55 ? 'autumn' : 'pine') : z === '연못가' || z === '안개 벌' ? (hv < 0.6 ? 'round' : 'pine') : z === '메밀밭' || z === '버려진 절' ? (hv < 0.45 ? 'autumn' : 'pine') : atHome() && ty - OY <= 15 && ty - OY >= 1 && hv < 0.35 ? 'blossom' : hv < 0.4 ? 'round' : 'pine';
       const jx = (hash(tx, ty + 91) - 0.5) * 7, jy = (hash(tx + 13, ty) - 0.5) * 4;
       const lx = tx * LP + 8 + jx, ly = ty * LP + 13 + jy;
-      OBJ.push({ k: 'tree', kind, v: Math.floor(hash(tx + 7, ty + 3) * 3), lx: lx - OX * LP, ly: ly - OY * LP, x: (lx - OX * LP) * PX, y: (ly - OY * LP) * PX, ph: hash(tx, ty) * 6.28 });
+      const grove = REGION.yard && REGION.yard.art && REGION.yard.plan.grove, mix = grove && hash(tx + 41, ty + 17) > (townEdge(tx - OX, ty - OY) - 2) / 12; // 마을에 가까울수록 새로 그린 나무가 많다
+      OBJ.push({ k: 'tree', kind: mix ? grove[Math.floor(hash(tx, ty + 57) * grove.length)] : kind, v: Math.floor(hash(tx + 7, ty + 3) * 3), lx: lx - OX * LP, ly: ly - OY * LP, x: (lx - OX * LP) * PX, y: (ly - OY * LP) * PX, ph: hash(tx, ty) * 6.28 });
       ell(lx + 5, ly + 1, 13, 5, 0.9);
-    } else if (code === TL.ROCK && !inCave(tx - OX, ty - OY)) ell(tx * LP + 11, ty * LP + 14, 9, 3.5, 0.8);
-    else if (code === TL.WALL) {
-      const horiz = [TL.WALL, TL.GATE].includes(G[ty * MW + tx - 1]) || [TL.WALL, TL.GATE].includes(G[ty * MW + tx + 1]);
-      if (horiz) rct(tx * LP, ty * LP + 16, 16, 5, 0.85); else rct(tx * LP + 12, ty * LP, 6, 16, 0.85);
-    } else if (code === TL.FENCE) rct(tx * LP + 2, ty * LP + 13, 14, 2, 0.6);
+    } else if (inTown(tx - OX, ty - OY)) continue;
+    else if (code === TL.ROCK && !inCave(tx - OX, ty - OY)) ell(tx * LP + 11, ty * LP + 14, 9, 3.5, 0.8);
+    else if (YARD_KIT.fam(code)) YARD_KIT.wallShade(rct, tileAt2, tx, ty, LP);
+    else if (code === TL.FENCE) rct(tx * LP + 2, ty * LP + 13, 14, 2, 0.6);
     else if (code === TL.BOARD || code === TL.WELL || code === TL.TENT) ell(tx * LP + 10, ty * LP + 15, 10, 3, 0.75);
   }
   HOUSES.forEach((h, i) => {
     const X = h.x * LP, Yb = (h.y + h.h) * LP;
-    OBJ.push({ k: 'house', h, i, lx: X + h.w * LP / 2, ly: Yb, x: (X + h.w * LP / 2) * PX, y: Yb * PX - 2, spr: makeHouse(h) });
+    OBJ.push({ k: 'house', h, i, lx: X + h.w * LP / 2, ly: Yb, x: (X + h.w * LP / 2) * PX, y: Yb * PX - 2, spr: h.art ? TOWN_ART.house(h) : makeHouse(h), px: h.art ? TOWN_ART.S : PX }); if (h.art) return;
     rct(X + OX * LP + 3, Yb + OY * LP, h.w * LP + 6, 5, 0.85); rct(X + OX * LP + h.w * LP, (h.y + OY) * LP + 6, 8, h.h * LP - 2, 0.85);
   });
+  if (REGION.yard) for (const [kind, v, tx, ty] of REGION.yard.trees) { OBJ.push({ k: 'tree', kind, v, lx: tx * LP, ly: ty * LP, x: tx * TS, y: ty * TS, ph: hash(Math.floor(tx), Math.floor(ty)) * 6.28 }); if (!REGION.yard.art) ell((tx + OX) * LP + 5, (ty + OY) * LP + 1, 13, 5, 0.9); } // 마당의 나무
   for (const r of REGION.ropes || []) OBJ.push({ k: 'rope', lair: true, x: r.x * TS, y: r.y * TS - 8 });
   if (atHome()) { // 법당 문, 금줄 셋, 도깨비 굴
     OBJ.push({ k: 'gate', x: 32.5 * TS, y: 14 * TS - 2, spr: makeGate() });
@@ -812,23 +842,13 @@ function renderMap() {
     f('#2a5a2e', x + 1, y - hgt + 2, 1, hgt - 2);
   }
   // 바닥에 붙은 구조물: 담, 울타리, 게시판, 우물, 장터 천막, 바위
-  const tileAt2 = (x, y) => (x < 0 || y < 0 || x >= MW || y >= MH) ? TL.TREE : G[y * MW + x];
+  const YD = REGION.yard, gateAt = (x, y) => YD ? YD.gates.get((x - OX) + ',' + (y - OY)) : undefined, pen = YARD_KIT.pen({ f, hash, tile: tileAt2, isGate: (x, y) => !!gateAt(x, y), LP });
+  if (YD) YD.stones.forEach(([x, y]) => pen.stone(x + OX, y + OY, hash(Math.floor(x), Math.floor(y))));
   for (let ty = 0; ty < MH; ty++) for (let tx = 0; tx < MW; tx++) {
-    const X = tx * LP, Yy = ty * LP, code = G[ty * MW + tx];
-    if (code === TL.WALL) {
-      const horiz = [TL.WALL, TL.GATE].includes(tileAt2(tx - 1, ty)) || [TL.WALL, TL.GATE].includes(tileAt2(tx + 1, ty));
-      if (horiz) {
-        f('#5e5a52', X, Yy + 12, LP, 4); for (let k = 0; k < LP; k += 4) { f('#8a8478', X + k, Yy + 12, 3, 2); f('#a29c8e', X + k, Yy + 12, 3, 1); }
-        f('#a88a62', X, Yy + 5, LP, 7); f('#c4a67a', X, Yy + 5, LP, 1);
-        for (let k = 0; k < 3; k++) { const sx = X + 1 + Math.floor(hash(tx + k, ty) * 12), sy = Yy + 7 + (k % 2) * 2; f('#8c8a82', sx, sy, 3, 2); f('#b0ada4', sx, sy, 2, 1); }
-        f('#20222e', X, Yy - 1, LP, 6); f('#3a4054', X, Yy, LP, 4); f('#566078', X, Yy, LP, 1);
-        for (let k = 0; k < LP; k += 3) { f('#2a2e3e', X + k, Yy + 1, 1, 3); f('#7a849c', X + k + 1, Yy + 4, 1, 1); }
-        f('rgba(20,14,24,0.35)', X, Yy + 5, LP, 2);
-      } else {
-        f('#a88a62', X + 3, Yy, 10, LP); f('#20222e', X + 4, Yy, 8, LP); f('#3a4054', X + 5, Yy, 6, LP); f('#566078', X + 5, Yy, 1, LP);
-        for (let k = 0; k < LP; k += 3) f('#2a2e3e', X + 5, Yy + k, 6, 1);
-      }
-    } else if (code === TL.FENCE) {
+    const X = tx * LP, Yy = ty * LP, code = G[ty * MW + tx]; if (inTown(tx - OX, ty - OY)) continue;
+    if (gateAt(tx, ty)) pen.gate(...gateAt(tx, ty), X, Yy);
+    if (YARD_KIT.fam(code)) pen.wall(tx, ty);
+    else if (code === TL.FENCE) {
       const vert = tileAt2(tx, ty - 1) === TL.FENCE || tileAt2(tx, ty + 1) === TL.FENCE;
       const horiz = tileAt2(tx - 1, ty) === TL.FENCE || tileAt2(tx + 1, ty) === TL.FENCE || tileAt2(tx - 1, ty) === TL.PATH || tileAt2(tx + 1, ty) === TL.PATH;
       if (horiz || !vert) {
@@ -876,6 +896,8 @@ function renderMap() {
     }
   }
   if (REGION.paint) REGION.paint(f, LP, hash, tileAt2);
+  TOWN = null; if (REGION.yard && REGION.yard.art) { // 새로 그린 마을 땅을 얹는다. 지도 창에도 보이게 바탕에도 줄여서 찍어 둔다
+    TOWN = TOWNS[REGION.id] = TOWNS[REGION.id] || REGION.yard.bake({ src: c, LP, OX, OY, tile: (x, y) => tileAt2(x + OX, y + OY) }); const q = c.getContext('2d'); q.imageSmoothingEnabled = true; q.drawImage(TOWN.c, (TOWN.x + OX) * LP, (TOWN.y + OY) * LP, TOWN.w * LP, TOWN.h * LP); }
   return c;
 }
 
@@ -1029,6 +1051,7 @@ function makeBamboo(v) { // 대나무 덤불: 마디가 있는 줄기 서너 대
   return TREE_SPR['bamboo' + v] = { c: inkOutline(c), w, h };
 }
 function makeTree(kind, v) {
+  if (TOWN_ART.isTree(kind)) return TOWN_ART.tree(kind, v);
   const key = kind + v; if (TREE_SPR[key]) return TREE_SPR[key];
   if (kind === 'bamboo') return makeBamboo(v);
   const w = 36, h = 52, cx = 18, P = TREE_PAL[kind], cl = [];
@@ -1366,6 +1389,7 @@ function fillRegion() {
   HERB_SPOTS.forEach(([x, y, z]) => state.herbs.push({ x: (x + 0.5) * TS, y: (y + 0.6) * TS, zone: z, t: 0 }));
   PACKS.forEach((pk, i) => { state.packs.push({ i, members: [], respawn: 0 }); spawnPack(i); });
   if (REGION.bots) spawnBots();
+  npcReset();
 }
 // 다른 지역으로 옮긴다. at: 나올 자리 [칸 x, 칸 y], 없으면 마을 한가운데. 싸움터·굴 안에서는 못 간다
 function enterRegion(id, at) {
@@ -1447,18 +1471,18 @@ function spawnBots() {
     const kind = kinds[i % 4];
     const col = { A: ['#c8402f', '#3d62a8', '#79b04c', '#e8b84a', '#9a6ad0'][i % 5], X: GEAR.weapon_col[i % 4], C: GEAR.rarity_col[(i + 1) % 4] };
     const b = { name: '[봇] ' + names[i], kind, col, role, x: (23.8 + rng() * 21) * TS, y: (39.2 + rng() * 1.5) * TS, tx: 0, ty: 0, t: rng() * 3, face: 1, walk: 0, act: 0, wait: 0, target: null };
-    if (role === 'forge') { b.x = 25.0 * TS; b.y = 45.6 * TS; }
+    if (role === 'forge') { b.x = 28.6 * TS; b.y = 47.8 * TS; }
     if (role === 'board') { b.x = 33.2 * TS; b.y = 31.4 * TS; }
     pickBotGoal(b); state.bots.push(b);
   }
 }
 function pickBotGoal(b) {
   if (b.role === 'field') {
-    if (zoneAt(b.x, b.y) === '저잣거리') { b.tx = 32.5 * TS; b.ty = 23 * TS; }
-    else { b.tx = (24 + rng() * 16) * TS; b.ty = (16 + rng() * 7) * TS; }
-  } else if (b.role === 'town') { b.tx = (23.5 + rng() * 22) * TS; b.ty = (39.1 + rng() * 1.6) * TS; if (rng() < 0.4) { b.tx = (31 + rng() * 2.5) * TS; b.ty = (26.5 + rng() * 19) * TS; } }
+    if (zoneAt(b.x, b.y) === '저잣거리') { b.tx = 32.5 * TS; b.ty = 20 * TS; }
+    else { b.tx = (24 + rng() * 16) * TS; b.ty = (14.5 + rng() * 6) * TS; }
+  } else if (b.role === 'town') { b.tx = (6 + rng() * 42) * TS; b.ty = (39.1 + rng() * 1.6) * TS; if (rng() < 0.4) { b.tx = (31.3 + rng() * 2.2) * TS; b.ty = (24.5 + rng() * 26) * TS; } } // 큰길 둘을 오간다
   else { b.tx = b.x; b.ty = b.y; }
-  b.wait = 1 + rng() * 3;
+  b.wait = 1 + rng() * 3; b.path = null; b.stuck = 0;
 }
 
 // ---- 나룻배: 소금나루 나루터 ↔ 저잣거리 연못가. 배 위에서 약 20초 동안 작은 일이 하나 생기고, '바로 가기'로 건너뛸 수 있다 ----
@@ -1595,6 +1619,7 @@ function solidAt(x, y, who) {
   if (c === TL.DOOR) { const i = DUN_GATES.indexOf(Math.floor(y / TS)); return !(state.dun && (state.dun.room > i || state.dun.done)); }
   if (c === TL.ROPE3) return !state.sanOpen || who === 'enemy' || who === 'sangun';
   if (SOLID.has(c)) return true;
+  if (REGION.yard && REGION.yard.hits(x / TS, y / TS, x / TS, y / TS)) return true;
   if (who === 'p' && bossX() && bossX().solid && bossX().solid(x, y)) return true;
   if (who === 'enemy') return REGION.safe.has(zoneAt(x, y));
   if (who === 'imugi') return zoneAt(x, y) !== '용소';
@@ -1605,7 +1630,7 @@ function solidAt(x, y, who) {
   if (who === 'bul') return zoneAt(x, y) !== '쇠부리터' || y > 62.2 * TS; // 아래쪽 창에 가리지 않게
   return false;
 }
-function blocked(x, y, r, who) { return solidAt(x - r, y - r * 0.5, who) || solidAt(x + r, y - r * 0.5, who) || solidAt(x - r, y + r * 0.4, who) || solidAt(x + r, y + r * 0.4, who); }
+function blocked(x, y, r, who) { return (!!REGION.yard && REGION.yard.hits((x - r) / TS, (y - r * 0.5) / TS, (x + r) / TS, (y + r * 0.4) / TS)) || solidAt(x - r, y - r * 0.5, who) || solidAt(x + r, y - r * 0.5, who) || solidAt(x - r, y + r * 0.4, who) || solidAt(x + r, y + r * 0.4, who); }
 function move(o, dx, dy, r, who) { if (!blocked(o.x + dx, o.y, r, who)) o.x += dx; if (!blocked(o.x, o.y + dy, r, who)) o.y += dy; }
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 function friends() { // 요괴가 노리는 편: 사냥꾼, 동료, 레이드 봇
@@ -1733,7 +1758,7 @@ function playerDown() {
   toast('쓰러졌다… 치유소로 옮겨진다', UI.red, 3);
 }
 function wakeAt(dy) { // 치유소 앞에 세운다. 그 자리가 막혔으면(장승골은 바로 아래가 울타리) 둘레에서 빈 곳을 찾는다
-  const p = state.p; for (const [ax, ay] of [[-40, dy], [-60, 0], [60, 0], [-90, 0], [90, 0], [0, -60], [-60, -60], [60, -60]]) { p.x = HEALER.x + ax; p.y = HEALER.y + ay; if (!blocked(p.x, p.y, 14, 'p')) return; }
+  const p = state.p; for (const [ax, ay] of [[-40, dy], [-60, 0], [60, 0], [-90, 0], [90, 0], [0, -60], [-60, -60], [60, -60]]) { p.x = (HEALER.hx || HEALER.x) + ax; p.y = (HEALER.hy || HEALER.y) + ay; if (!blocked(p.x, p.y, 14, 'p')) return; }
 }
 function respawn() {
   const p = state.p; p.dead = 0; wakeAt(50); p.hp = pStats().hpMax; p.inv = 1.5;
@@ -2681,7 +2706,7 @@ function allyUpdate(a, i, dt) {
   if (a.down > 0) { a.down -= dt; if (a.down <= 0) { a.down = 0; a.hp = Math.round(st.hpMax * 0.5); a.x = p.x - 30; a.y = p.y + 20; pop(a.x, a.y - 60, '다시 일어났다', UI.green, 16); } return; }
   a.cd -= dt;
   const homeX = p.x - p.face * (46 + i * 34), homeY = p.y + 18 + i * 14;
-  if (dist(a, p) > tune.ally_leash) { a.x = homeX; a.y = homeY; a.target = null; }
+  if (dist(a, p) > tune.ally_leash) { const wall = blocked(homeX, homeY, 12, 'p'); a.x = wall ? p.x : homeX; a.y = wall ? p.y + 6 : homeY; a.target = null; } // 담 속으로 불려 오지 않게
   if (!a.target || a.target.dead || a.target.hp <= 0 || a.target.st === 'seal' || dist(a.target, p) > 340) a.target = nearestFoe(p, 300);
   const tg = a.target;
   if (tg) {
@@ -2696,8 +2721,46 @@ function allyUpdate(a, i, dt) {
     }
   } else {
     const d = Math.hypot(homeX - a.x, homeY - a.y);
-    if (d > 12) { const sp = Math.min(d, (tune.walk_speed + 30) * dt); move(a, (homeX - a.x) / d * sp, (homeY - a.y) / d * sp, 12, 'p'); a.walk += dt * 8; a.face = homeX > a.x ? 1 : -1; }
+    if (d > 12) { const sp = Math.min(d, (tune.walk_speed + 30) * dt), ox = a.x, oy = a.y; move(a, (homeX - a.x) / d * sp, (homeY - a.y) / d * sp, 12, 'p'); a.walk += dt * 8; a.face = homeX > a.x ? 1 : -1;
+      a.stuck = d > 60 && Math.hypot(a.x - ox, a.y - oy) < sp * 0.3 ? (a.stuck || 0) + dt : 0; if (a.stuck > tune.stuck_hop) { a.x = p.x; a.y = p.y + 6; a.stuck = 0; burst(a.x, a.y - 20, '#f6f1e6', 6, 80); } } // 담에 걸리면 사냥꾼 곁으로 폴짝
   }
+}
+
+// ---- 마을 사람 ----------------------------------------------------------------------------
+// 제 집 마당 안에서만 쉬었다 걸었다 한다. 사냥꾼이 다가오면 멈춰서 바라본다. 저장하지 않고, 지역에 들어설 때마다 제자리에서 시작한다.
+// 게임의 난수(rng)는 쓰지 않는다: 마을 사람이 걷는다고 싸움 결과가 달라지지 않게
+const yardFolk = () => REGION.healer ? NPCS : [...NPCS, HEALER];
+function npcReset() {
+  yardFolk().forEach((n, i) => { if (n.hx === undefined) { n.hx = n.x; n.hy = n.y; n.face = n.face || -1; }
+    Object.assign(n, { x: n.hx, y: n.hy, walk: 0, path: [], rest: 1 + i * 0.7 % 3, turn: i * 97 + 1, spots: null, _dir: 'down', _px: undefined, _lf: n.face }); n.spots = yardSpots(n); });
+}
+function yardSpots(n) { // 마당에서 걸어도 되는 자리: 반 칸 간격, 문 앞과 텃밭·빨랫줄은 비워 둔다. Map(번호 → { x, y, next })
+  const Yd = REGION.yard, tx = n.hx / TS, ty = n.hy / TS, H = Yd && Yd.homes.find(h => h.floor.some(([x, y]) => x === Math.floor(tx) && y === Math.floor(ty))); if (!H) return null;
+  const lay = Yd.props.filter(p => !p[3]).map(([k, x, y]) => { const s = YARD_KIT.ART[k]; return [x - s.width / LP / 2 - 0.2, y - (k === 'line' ? 0.4 : s.height / LP), x + s.width / LP / 2 + 0.2, y + 0.3]; }), foot = H.house.y + H.house.h + 0.4, all = new Map(), id = (x, y) => Math.round(y * 2) * 1000 + Math.round(x * 2);
+  const busy = [[BOARD[0] + 0.5, BOARD[1] + 1.1], ...(n === HEALER ? [] : [[(HEALER.hx || HEALER.x) / TS, (HEALER.hy || HEALER.y) / TS]])];
+  for (const [cx, cy] of H.floor) for (const [a, b] of [[0, 0], [0.5, 0], [0, 0.5], [0.5, 0.5]]) { const x = cx + a, y = cy + b; if (busy.some(q => Math.hypot(q[0] - x, q[1] - y) < tune.npc_apart)) continue;
+    if (y < foot || blocked(x * TS, y * TS, 14, 'p') || lay.some(r => x > r[0] && x < r[2] && y > r[1] && y < r[3]) || H.gates.some(g => Math.hypot(g[0] + 0.5 - x, g[1] + 0.5 - y) < tune.npc_gate)) continue;
+    all.set(id(x, y), { x: x * TS, y: y * TS, next: [] }); }
+  for (const [k, o] of all) for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const w = k + v * 1000 + u; if (all.has(w) && (!u || !v || (all.has(k + u) && all.has(k + v * 1000)))) o.next.push(w); }
+  let s = null, bd = 60; for (const [k, o] of all) { const d = Math.hypot(o.x - n.hx, o.y - n.hy); if (d < bd) { bd = d; s = k; } } if (s === null) return null;
+  const seen = new Set([s]), q = [s]; for (const k of q) for (const w of all.get(k).next) if (!seen.has(w)) { seen.add(w); q.push(w); } for (const k of [...all.keys()]) if (!seen.has(k)) all.delete(k);
+  return all;
+}
+function yardPath(n, to) { // 지금 자리에서 to까지 자리들을 잇는 길
+  const S = n.spots; let s = null, bd = Infinity; for (const [k, o] of S) { const d = Math.hypot(o.x - n.x, o.y - n.y); if (d < bd) { bd = d; s = k; } }
+  const from = new Map([[s, -1]]), q = [s]; for (const k of q) { if (k === to) break; for (const w of S.get(k).next) if (!from.has(w)) { from.set(w, k); q.push(w); } }
+  const P = []; for (let k = to; k !== -1 && k !== undefined; k = from.get(k)) P.unshift(S.get(k)); return P;
+}
+function npcUpdate(n, dt) {
+  if (!n.spots) return; const p = state.p, dx = p.x - n.x, dy = p.y - n.y;
+  if (!p.dead && Math.hypot(dx, dy) < tune.npc_notice) { // 말을 걸 수 있게 멈춰서 바라본다
+    n.face = n._lf = dx > 0 ? 1 : -1; n._dir = Math.abs(dy) > Math.abs(dx) ? (dy > 0 ? 'down' : 'up') : dx > 0 ? 'right' : 'left'; n.rest = Math.max(n.rest, 0.8); return; }
+  if (n.rest > 0) { n.rest -= dt; return; }
+  if (!n.path.length) { const near = [...n.spots.keys()].filter(k => { const o = n.spots.get(k), d = Math.hypot(o.x - n.x, o.y - n.y); return d > 60 && d < 260 && (n !== HEALER || Math.hypot(o.x - n.hx, o.y - n.hy) < tune.healer_roam); }); n.turn++;
+    if (!near.length) { n.rest = 3; return; } n.path = yardPath(n, near[Math.floor(hash(n.turn, 811) * near.length)]); return; }
+  const o = n.path[0], d = Math.hypot(o.x - n.x, o.y - n.y), s = Math.min(d, tune.npc_walk * dt);
+  if (d > 0.5) { n.x += (o.x - n.x) / d * s; n.y += (o.y - n.y) / d * s; if (Math.abs(o.x - n.x) > 4) n.face = o.x > n.x ? 1 : -1; }
+  n.walk += dt * 5; if (d - s < 1) { n.path.shift(); if (!n.path.length) n.rest = tune.npc_rest * (0.5 + hash(n.turn, 813)); }
 }
 
 // ---- 봇 플레이어 --------------------------------------------------------------------------
@@ -2712,15 +2775,18 @@ function botUpdate(b, dt) {
     }
     if (b.target) {
       const e = b.target, d = dist(b, e); b.face = e.x > b.x ? 1 : -1;
-      if (d > 60) { move(b, (e.x - b.x) / d * 150 * dt, (e.y - b.y) / d * 150 * dt, 12, 'p'); b.walk += dt * 9; }
+      if (d > 60) { const ox = b.x, oy = b.y; move(b, (e.x - b.x) / d * 150 * dt, (e.y - b.y) / d * 150 * dt, 12, 'p'); b.walk += dt * 9; b.path = null; b.stuck = Math.hypot(b.x - ox, b.y - oy) < 45 * dt ? (b.stuck || 0) + dt : 0; if (b.stuck > 0.8) { b.target = null; pickBotGoal(b); } }
       else { if (b.t > 0.5) { b.t = 0; b.act = 0.18; } e.hp -= tune.bot_dps * dt; e.hurt = Math.max(e.hurt, 0.05); if (e.hp <= 0) { e.hp = 0; killEnemy(e, false); b.target = null; } }
       return;
     }
   }
   const d = Math.hypot(b.tx - b.x, b.ty - b.y);
   if (d < 10) { b.wait -= dt; if (b.wait <= 0) pickBotGoal(b); return; }
-  const sp = 120 * dt; move(b, (b.tx - b.x) / d * Math.min(sp, d), (b.ty - b.y) / d * Math.min(sp, d), 12, 'p'); b.walk += dt * 8; b.face = b.tx > b.x ? 1 : -1;
-  if (b.walkStuck === undefined) b.walkStuck = 0;
+  if (!b.path) b.path = walkRoute(b, b.tx, b.ty);
+  const [nx, ny] = b.path[0] || [b.tx, b.ty], nd = Math.hypot(nx - b.x, ny - b.y) || 1, sp = Math.min(120 * dt, nd), ox = b.x, oy = b.y;
+  move(b, (nx - b.x) / nd * sp, (ny - b.y) / nd * sp, 12, 'p'); b.walk += dt * 8; if (Math.abs(nx - b.x) > 4) b.face = nx > b.x ? 1 : -1;
+  if (nd < 6 && b.path.length) b.path.shift();
+  b.stuck = Math.hypot(b.x - ox, b.y - oy) < sp * 0.3 ? b.stuck + dt : 0; if (b.stuck > 0.8) pickBotGoal(b); // 막히면 다른 데로 간다
 }
 
 // ---- 구미호 레이드 ------------------------------------------------------------------------
@@ -3413,11 +3479,12 @@ function healAll() {
 const KEYN = () => keyN('F', '확인'); // 휴대폰에서는 '확인' 버튼 (자판은 Enter도 된다)
 function interactTarget() { // 사냥꾼 곁에서 F로 할 수 있는 일 하나
   const p = state.p; if (p.dead) return null; if (bossX() && bossX().use) return bossX().use();
-  if (nearBoard()) return { label: '게시판', fn: boardUse };
+  const far = n => Math.hypot(p.x - n.x, p.y - n.y), who = NPCS.filter(n => far(n) < 90).sort((a, b) => far(a) - far(b))[0], first = d => !who || d <= far(who), talk = () => ({ label: `${who.name}에게 말 걸기`, fn: () => talkNpc(who) }); // 게시판·치유 자리와 사람이 함께 닿으면 더 가까운 쪽
+  if (nearBoard() && first(Math.hypot(p.x - (BOARD[0] + 0.5) * TS, p.y - (BOARD[1] + 1.1) * TS))) return { label: '게시판', fn: boardUse };
   if (atHome() && !state.dun && Math.hypot(p.x - DUN_DOOR.x, p.y - DUN_DOOR.y) < 110) return { label: `도깨비 굴 들어가기 · 이번 주: ${weekInfo(weekState().w).set.title} (봇 둘과 함께)`, fn: startDungeon };
   if (workKind() && (PLAY(workKind()) || {}).first) { const w = workUse(); if (w) return w; }
-  if (nearHealer()) return { label: '치유받기', fn: healAll };
-  for (const n of NPCS) if (Math.hypot(p.x - n.x, p.y - n.y) < 90) return { label: `${n.name}에게 말 걸기`, fn: () => talkNpc(n) };
+  if (nearHealer() && first(far(HEALER))) return { label: '치유받기', fn: healAll };
+  if (who) return talk();
   const wk = workUse() || boatUse() || (REGION.use && REGION.use()); if (wk) return wk;
   const E = state.ev;
   if (E && !E.leave && (E.k === 'chest' || E.k === 'peddler' || (E.k === 'child' && !E.follow)) && Math.hypot(p.x - E.x, p.y - E.y) < 90)
@@ -3441,6 +3508,7 @@ function worldUpdate(dt) {
   state.allies.forEach((a, i) => allyUpdate(a, i, dt)); callsUpdate(dt);
   for (const e of state.enemies) enemyUpdate(e, dt);
   for (const b of state.bots) botUpdate(b, dt);
+  for (const n of yardFolk()) npcUpdate(n, dt);
   state.enemies = state.enemies.filter(e => !(e.dead && e.fade <= 0));
   for (const pk of state.packs) {
     if (pk.members.every(m => m.dead)) {
@@ -3569,6 +3637,15 @@ function walkPath(a, b) { // 걸어갈 칸 길 (너비 먼저 찾기). 울타리
   const ok = (x, y) => inMap(x, y) && !solidAt((x + 0.5) * TS, (y + 0.5) * TS, 'enemy');
   for (let i = 0; i < q.length && !from.has(end); i++) { const [x, y] = at(q[i]); for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const n = gI(x + u, y + v); if (!ok(x + u, y + v) || from.has(n) || (u && v && (!ok(x + u, y) || !ok(x, y + v)))) continue; from.set(n, q[i]); q.push(n); } }
   const P = []; for (let c = end; c !== -1 && c !== undefined; c = from.get(c)) P.unshift(workAt(at(c))); return P;
+}
+function walkRoute(o, x, y) { // 사람이 다니는 칸 길: 담을 돌아 문으로 간다. 못 가는 자리면 가장 가까운 데까지
+  const ok = (a, b) => inMap(a, b) && !blocked((a + 0.5) * TS, (b + 0.5) * TS, 12, 'p'), at = c => [c % MW - OX, Math.floor(c / MW) - OY], s = gI(Math.floor(o.x / TS), Math.floor(o.y / TS)), gx = x / TS, gy = y / TS, from = new Map([[s, -1]]), q = [s];
+  let end = s, best = Infinity;
+  for (let i = 0; i < q.length && q.length < 6000; i++) { const [a, b] = at(q[i]), d = Math.hypot(a + 0.5 - gx, b + 0.5 - gy); if (d < best) { best = d; end = q[i]; if (d < 0.75) break; }
+    for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const n = gI(a + u, b + v); if (from.has(n) || !ok(a + u, b + v) || (u && v && (!ok(a + u, b) || !ok(a, b + v)))) continue; from.set(n, q[i]); q.push(n); } }
+  const P = best < 0.75 ? [[x, y]] : []; for (let c = end; c !== -1 && c !== s; c = from.get(c)) { const [a, b] = at(c); P.unshift([(a + 0.5) * TS, (b + 0.5) * TS]); }
+  const clear = (A, B) => { const n = Math.ceil(Math.hypot(B[0] - A[0], B[1] - A[1]) / 12); for (let i = 1; i <= n; i++) if (blocked(A[0] + (B[0] - A[0]) * i / n, A[1] + (B[1] - A[1]) * i / n, 13, 'p')) return false; return true; };
+  const R = []; let cur = [o.x, o.y]; for (let i = 0; i < P.length; i++) if (i === P.length - 1 || !clear(cur, P[i + 1])) { R.push(P[i]); cur = P[i]; } return R; // 곧게 갈 수 있는 데는 곧게
 }
 function rockHit(tl) { // 독각귀의 외다리 내리찍기가 닿은 바위에 금이 간다
   const W = state.work; if (workKind() !== 'rock' || !W || W.kind !== 'rock') return;
@@ -3714,6 +3791,7 @@ function drawMapLayer(cx, cy) {
   }
   const ay = cy / PX + OY * LP, sy = Math.max(0, ay), dy = (sy - ay) * PX;
   ctx.drawImage(MAP, cx / PX + OX * LP, sy, W / PX, (H - dy) / PX, 0, dy, W, H - dy);
+  if (TOWN) ctx.drawImage(TOWN.c, TOWN.x * TS - cx, TOWN.y * TS - cy, TOWN.w * TS, TOWN.h * TS);
 }
 function setFor(kind, col) { return kind === 'hunter' ? A.hunter(col) : A.SPR[kind]; }
 function drawActor(o, kind, x, y, px, col, extra = {}) {
@@ -3764,10 +3842,10 @@ function sceneryList(cx, cy, t) {
   for (const o of OBJ) {
     if (o.x < cx - 220 || o.x > cx + W + 220 || o.y < cy - 20 || o.y > cy + H + 260) continue;
     if (o.k === 'tree') {
-      const tr = makeTree(o.kind, o.v), ww = tr.w * PX, hh = tr.h * PX;
+      const tr = makeTree(o.kind, o.v), ww = tr.w * (tr.px || PX), hh = tr.h * (tr.px || PX);
       L.push({ y: o.y, box: [o.x - ww * 0.42, o.x + ww * 0.42, o.y - hh, o.y - 10], d: a => drawTree(o, tr, t, a) });
     } else if (o.k === 'house') {
-      const s = o.spr, ww = s.width * PX, hh = s.height * PX;
+      const s = o.spr, ww = s.width * o.px, hh = s.height * o.px;
       L.push({ y: o.y, box: [o.x - ww / 2, o.x + ww / 2, o.y - hh, o.y - 4], d: a => { ctx.globalAlpha = a; ctx.imageSmoothingEnabled = false; ctx.drawImage(s, Math.round(o.x - ww / 2), Math.round(o.y - hh + 2), ww, hh); ctx.globalAlpha = 1; houseExtras(o, t, a); } });
     } else if (o.k === 'cave') {
       L.push({ y: o.y, d: () => drawCave(o, t) });
@@ -3778,6 +3856,11 @@ function sceneryList(cx, cy, t) {
       L.push({ y: o.y, box: [o.x - ww / 2, o.x + ww / 2, o.y - hh, o.y - 60], d: a => drawGate(o, s, ww, hh, a) });
     }
   }
+  if (REGION.yard) for (const [k, tx, ty] of REGION.yard.props) { // 마당 살림살이
+    const s = YARD_KIT.ART[k], x = Math.round(tx * TS / PX) * PX, y = Math.round(ty * TS / PX) * PX, ww = s.width * PX, hh = s.height * PX, flat = YARD_KIT.FLAT.has(k); if (x < cx - 80 || x > cx + W + 80 || y < cy - 20 || y > cy + H + 160) continue;
+    L.push({ y: flat ? -1e6 : y, d: () => { if (!flat) shadowAt(x, y, s.width * 2.6); ctx.imageSmoothingEnabled = false; ctx.drawImage(s, x - Math.round(s.width / 2) * PX, y - hh + PX, ww, hh); } });
+  }
+  if (TOWN) townSprites(L, cx, cy, t);
   for (const [k, tx, ty] of PROPS) {
     const x = tx * TS, y = ty * TS; if (x < cx - 80 || x > cx + W + 80 || y < cy - 20 || y > cy + H + 160) continue;
     L.push({ y, d: () => { shadowAt(x, y, k === 'pagoda' ? 48 : 22); spr(A.PROPS[k], x, y, PX); } });
@@ -3797,14 +3880,25 @@ function sceneryList(cx, cy, t) {
   }
   return L;
 }
+// 새로 그린 마을에 서 있는 것: 담, 문, 상징물, 게시판과 우물, 굴뚝 연기 (그림은 towns-art.js)
+function townSprites(L, cx, cy, t) {
+  const Y = REGION.yard, K = TOWN_ART.S, put = (s, x, y, fade) => { const ww = s.width * K, hh = s.height * K, x0 = Math.round(x - ww / 2), y0 = Math.round(y - hh); if (x0 > cx + W || x0 + ww < cx || y0 > cy + H || y < cy) return;
+    L.push({ y, box: fade ? [x0 + ww * 0.12, x0 + ww * 0.88, y0, y - 24] : null, d: a => { ctx.globalAlpha = a; ctx.imageSmoothingEnabled = false; ctx.drawImage(s, x0, y0, ww, hh); ctx.globalAlpha = 1; } }); };
+  for (const w of Y.walls) put(w.c || (w.c = TOWN_ART.wallTile(w.mat, w.l, w.r, w.u, w.d, w.x, w.y)), (w.x + 0.5) * TS, (w.y + 1) * TS);
+  for (const d of Y.doors) put(TOWN_ART.gate(d.n, d.kind, !!REGION.snow), d.x * TS, d.y * TS + 4);
+  for (const [k, v, x, y] of Y.marks) put(TOWN_ART.mark(k, v), x * TS, y * TS, true);
+  put(TOWN_ART.mark('board', Y.plan.style), (BOARD[0] + 0.5) * TS, (BOARD[1] + 1) * TS); put(TOWN_ART.mark('well', Y.plan.style), (WELL[0] + 0.5) * TS, (WELL[1] + 1) * TS);
+  for (const [x, y] of Y.smoke) for (let i = 0; i < 6; i++) { const ph = (t * 0.22 + i / 6) % 1, r = 8 + ph * 26, X = x * TS + Math.sin(ph * 5 + i + x) * 8 + ph * 26, V = y * TS - ph * 110; if (X < cx - 40 || X > cx + W + 40 || V < cy - 40 || V > cy + H + 40) continue; // 굴뚝과 벗집의 김
+    L.push({ y: (y + 4) * TS, d: a => { ctx.globalAlpha = (1 - ph) * 0.34 * a; ctx.fillStyle = REGION.snow || Y.plan.land === 'shore' ? '#eef2f8' : '#b4b0b8'; ctx.fillRect(Math.round((X - r / 2) / 2) * 2, Math.round((V - r / 2) / 2) * 2, Math.round(r / 2) * 2, Math.round(r * 0.4) * 2); ctx.globalAlpha = 1; } }); }
+}
 function drawTree(o, tr, t, a) {
   ctx.imageSmoothingEnabled = false; ctx.globalAlpha = a;
-  const ww = tr.w * PX, x0 = Math.round(o.x - ww / 2), y0 = Math.round(o.y - tr.h * PX);
+  const k = tr.px || PX, ww = tr.w * k, x0 = Math.round(o.x - ww / 2), y0 = Math.round(o.y - tr.h * k);
   const band = 8, nb = Math.ceil(tr.h / band);
   for (let b = 0; b < nb; b++) {
     const sy = b * band, sh = Math.min(band, tr.h - sy), up = nb - 1 - b;
-    const off = Math.round(Math.sin(t * 1.3 + o.ph) * up * 0.28) * PX;
-    ctx.drawImage(tr.c, 0, sy, tr.w, sh, x0 + off, y0 + sy * PX, ww, sh * PX);
+    const off = Math.round(Math.sin(t * 1.3 + o.ph) * up * 0.28) * k;
+    ctx.drawImage(tr.c, 0, sy, tr.w, sh, x0 + off, y0 + sy * k, ww, sh * k);
   }
   ctx.globalAlpha = 1;
 }
@@ -3896,6 +3990,7 @@ function gatherLights(t) {
   const Ls = [], fl = k => 0.9 + Math.sin(t * 9 + k) * 0.06 + Math.sin(t * 23 + k * 3) * 0.04;
   PROPS.forEach(([k, tx, ty], i) => { if (k === 'lantern') Ls.push([tx * TS, ty * TS - 40, 110 * fl(i), [255, 168, 80], 0.5]); });
   if (REGION.lights) REGION.lights(Ls, fl);
+  if (TOWN) { HOUSES.forEach((h, i) => { if (h.art) Ls.push([(h.x + h.w / 2) * TS, (h.y + h.h) * TS - 20, 130 * fl(i), [255, 200, 120], 0.4]); }); for (const [x, y, r, c, a] of REGION.yard.lamps) Ls.push([x * TS, y * TS, r * fl(x), c, a]); }
   for (const o of OBJ) if (o.k === 'house') {
     const h = o.h, dx = (h.x + h.w / 2) * TS, dy = (h.y + h.h) * TS - 24;
     if (h.name === '대장간') Ls.push([dx, dy, 120 * fl(9), [255, 120, 40], 0.6]);
@@ -4032,7 +4127,7 @@ function drawWorld() {
   const L = sceneryList(cx, cy, t);
   { const D = DOCKS[REGION.id]; if (D && !state.dun) L.push({ y: D.y * TS, d: () => { drawBoat(D.x * TS, D.y * TS, t, false); if (boatOpen()) nameTag('나룻배', D.x * TS, D.y * TS - 66, '#9cd8ff'); } }); }
   L.push({ y: HEALER.y, d: () => { drawHealer(t); nameTag(REGION.healer ? REGION.healer.name : '무녀 · 치유', HEALER.x, HEALER.y - 92, UI.green); } });
-  for (const n of NPCS) L.push({ y: n.y, d: () => { const h = drawActor({ walk: 0, face: n.face }, n.kind, n.x, n.y, CPX); nameTag(n.name, n.x, n.y - h - 12, '#d8c0ff');
+  for (const n of NPCS) L.push({ y: n.y, d: () => { const h = drawActor(n, n.kind, n.x, n.y, CPX); nameTag(n.name, n.x, n.y - h - 12, '#d8c0ff');
     const bob = (Math.floor(t * 4) % 2) * 4;
     if (storyReady() && story()[prog().st].npc === n.id) seal(n.x, n.y - h - 46 - bob, 34, '!', '#c89a20');
     else if (n.id === 'hunjang' && (jobCanTry() || trialDone())) seal(n.x, n.y - h - 46 - bob, 34, '전', '#c84a2a');
@@ -4072,7 +4167,7 @@ function drawWorld() {
   drawGrade(cx, cy); if (bossX() && bossX().over) bossX().over(state.raid, t);
   drawStorm(cx, cy, t); if (REGION.over) REGION.over(cx, cy, t);
   // 이름표와 표시는 빛 위에 또렷하게
-  for (const h of HOUSES) if (h.name) nameTag(h.name, (h.x + h.w / 2) * TS, h.y * TS - (h.temple ? 66 : 50), h.kind === 'shrine' ? '#ffb0a0' : UI.text, 15);
+  for (const h of HOUSES) if (h.name) nameTag(h.name, (h.x + h.w / 2) * TS, h.y * TS - (h.temple ? 66 : h.art ? (TOWN_ART.house(h).height * TOWN_ART.S - h.h * TS + 16) : 50), h.kind === 'shrine' ? '#ffb0a0' : UI.text, 15);
   nameTag('게시판', (BOARD[0] + 0.5) * TS, BOARD[1] * TS - 108, UI.gold, 14);
   for (const E of REGION.exits || []) nameTag(E.tag[0], E.tag[1] * TS, E.tag[2] * TS - 100, UI.gold, 15);
   if (atHome()) nameTag('도깨비 굴', DUN_DOOR.x, 37 * TS - 150, '#9cf0d0', 15);
@@ -4432,7 +4527,7 @@ function mapUpdate(dt) {
   if (pressed('KeyX')) { M.world = !M.world; sfx.ok(); }
   else if (pressed('KeyZ') || pressed('Enter')) { if (M.world) M.world = false; else M.near = !M.near; sfx.ok(); }
 }
-const TREE_COL = { autumn: '#b8622a', blossom: '#d88eac', bamboo: '#3e7a3a', snow: '#a8bccc' };
+const TREE_COL = { fir: '#8fb0b4', maple: '#c8602a', ginkgo: '#d8a02c', seapine: '#2f665c', duskpine: '#3a7470', oak: '#4a8640', songpine: '#347048', autumn: '#b8622a', blossom: '#d88eac', bamboo: '#3e7a3a', snow: '#a8bccc' };
 function mapFog(g, id, zoneOf, V, k) { // 못 가 본 구역을 덮는다
   for (let y = V[1]; y < V[3]; y++) for (let x = V[0]; x < V[2]; x++) if (!zoneKnown(id, zoneOf(x, y))) { g.fillStyle = hash(x, y) > 0.5 ? '#1b1d33' : '#1d2038'; const a = Math.floor((x - V[0]) * k), b = Math.floor((y - V[1]) * k); g.fillRect(a, b, Math.floor((x - V[0] + 1) * k) - a, Math.floor((y - V[1] + 1) * k) - b); }
 }
@@ -4454,7 +4549,7 @@ function worldThumb(id, w, h) { // 다른 지역은 통째로 굽지 않고 칸�
     const t = document.createElement('canvas'); t.width = V[2] - V[0]; t.height = V[3] - V[1]; const q = t.getContext('2d');
     for (let y = V[1]; y < V[3]; y++) for (let x = V[0]; x < V[2]; x++) {
       const code = G[gI(x, y)], gr = groundOf(x, y), P = gr === GT.WATER ? PALS.water : gr === GT.PATH ? PALS.path : gr === GT.STONE ? PALS.stone : gr === GT.DIRT ? (inCave(x, y) ? PALS.cave : PALS.dirt) : grassPal(x, y);
-      const [a, b, d] = !zoneKnown(id, zoneOfTile(x, y)) ? [28, 30, 54] : P[code === TL.TREE || code === TL.ROCK ? 1 : code === TL.WALL || code === TL.FENCE ? 0 : 3 + Math.round(hash(x, y))]; q.fillStyle = `rgb(${a},${b},${d})`; q.fillRect(x - V[0], y - V[1], 1, 1); }
+      const [a, b, d] = !zoneKnown(id, zoneOfTile(x, y)) ? [28, 30, 54] : P[code === TL.TREE || code === TL.ROCK ? 1 : YARD_KIT.fam(code) || code === TL.FENCE ? 0 : 3 + Math.round(hash(x, y))]; q.fillStyle = `rgb(${a},${b},${d})`; q.fillRect(x - V[0], y - V[1], 1, 1); }
     for (const o of HOUSES) if (zoneKnown(id, zoneOfTile(o.x, o.y))) { q.fillStyle = o.roof === 'tile' ? '#4a5270' : '#c8a456'; q.fillRect(o.x - V[0], o.y - V[1], o.w, o.h); }
     g.imageSmoothingQuality = 'high'; g.drawImage(t, 0, 0, c.width, c.height);
   } finally { useRegion(back); G = g0; }
@@ -4911,7 +5006,7 @@ function drawMenu() {
 }
 
 // ---- Scenes ----------------------------------------------------------------------------
-const drawHealer = t => REGION.healer ? REGION.healer.draw(HEALER.x, HEALER.y, t) : drawActor({ walk: 0, face: -1 }, 'mudang', HEALER.x, HEALER.y, CPX);
+const drawHealer = t => REGION.healer ? REGION.healer.draw(HEALER.x, HEALER.y, t) : drawActor(HEALER, 'mudang', HEALER.x, HEALER.y, CPX);
 function drawBackdrop(darken = 0.55) { // 마을 한가운데를 빛과 공기까지 그대로 그린다
   const t = state.t || 0, cx = REGION.view[0] * TS - W / 2, cy = REGION.view[1] * TS - H / 2;
   ctx.save(); drawMapLayer(cx, cy); ctx.translate(-cx, -cy); drawWater(cx, cy, t);

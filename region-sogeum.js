@@ -3,9 +3,9 @@
 // 자리는 모두 이 지역만의 칸 좌표다: 왼쪽 위가 (0, 0), 크기 146×102. 경험치는 장승골처럼 xpF로 적는다.
 (() => {
   const T = { GRASS: 0, PATH: 1, DIRT: 2, WATER: 3, TREE: 4, WALL: 5, HOUSE: 6, FENCE: 7, STONE: 8, ROCK: 9, BOARD: 11, WELL: 12, TENT: 13, ROPE: 14 }; // index.html의 TL과 같은 번호
-  const W = 146, H = 102, TOWN = { x0: 49, y0: 38, x1: 74, y1: 58 }, LAIR = { x0: 96, y0: 58, x1: 120, y1: 77 }, PIER = { x0: 56, y0: 79, x1: 67, y1: 92 };
+  const W = 146, H = 102, LAIR = { x0: 96, y0: 58, x1: 120, y1: 77 }, PIER = { x0: 56, y0: 79, x1: 67, y1: 92 };
   const inR = (R, x, y) => x >= R.x0 && x <= R.x1 && y >= R.y0 && y <= R.y1;
-  const zoneOf = (x, y) => inR(TOWN, x, y) ? '소금나루' : inR(LAIR, x, y) ? '검은 바위 터' : inR(PIER, x, y) ? '나루터' : y < 50 ? (x < 62 ? '염전' : '솔밭 모래') : (x < 61 ? '갯벌' : '갯바위');
+  const zoneOf = (x, y) => YARD.inside(x, y) ? '소금나루' : inR(LAIR, x, y) ? '검은 바위 터' : inR(PIER, x, y) ? '나루터' : y < 50 ? (x < 62 ? '염전' : '솔밭 모래') : (x < 61 ? '갯벌' : '갯바위');
 
   // 큰길: [x0, y0, x1, y1] 폭 2칸. 마을 문 넷에서 나와 네 땅을 고리로 잇는다
   const ROADS = [
@@ -18,28 +18,42 @@
     [61, 80, 126, 81],                        // 갯바위 → 나루터 (고리)
     [107, 48, 108, 58],                       // 동쪽 큰길 → 검은 바위 터 금줄
   ];
+  // art: 새로 그린 집의 생김새 (towns-art.js). 바닷바람에 날리지 않게 새끼줄로 지붕을 동여맸다. 소금 곳간만 기와에 널벽이다
   const HOUSES = [
-    { x: 51, y: 40, w: 6, h: 3, roof: 'tile', name: '소금 곳간', kind: 'salt' },
-    { x: 66, y: 40, w: 5, h: 3, roof: 'straw', name: '해녀 집', kind: 'sea' },
-    { x: 51, y: 52, w: 5, h: 3, roof: 'straw', name: '무당집', kind: 'shrine' },
-    { x: 67, y: 52, w: 5, h: 3, roof: 'tile', name: '역참', kind: 'post' },
-    { x: 57, y: 52, w: 3, h: 3, roof: 'straw', name: '뱃사공 집' },
+    { x: 55, y: 45, w: 6, h: 3, roof: 'tile', name: '소금 곳간', kind: 'salt', art: { roof: 'tile', wall: 'plank', tint: 'sea', deco: ['salt', 'open'] } },
+    { x: 67, y: 52, w: 5, h: 3, roof: 'straw', name: '해녀 집', kind: 'sea', art: { roof: 'rope', wall: 'stone', deco: ['abalone', 'net'] } },
+    { x: 72, y: 37, w: 5, h: 3, roof: 'straw', name: '무당집', kind: 'shrine', art: { roof: 'rope', wall: 'plaster', deco: ['white', 'flags'] } },
+    { x: 67, y: 43, w: 5, h: 3, roof: 'tile', name: '역참', kind: 'post', art: { roof: 'rope', wall: 'mud', deco: ['post'] } },
+    { x: 46, y: 46, w: 3, h: 3, roof: 'straw', name: '뱃사공 집', art: { roof: 'rope', wall: 'plank', deco: ['net'] } },
   ];
-  const BOARD = [59, 45], WELL = [65, 51], START = [61.5, 50.5], EXIT = { at: [61.5, 3.5], to: '저잣거리' };
+  // 마을 터 (makeTown은 towns.js). 만을 끼고 길게 늘어선 나루: 큰길이 물 위 둑길로 만을 건너고, 물가에 배와 나무 나루가 있다. 북서쪽은 소금밭이다
+  const YARD = makeTown({ box: [41, 34, 80, 67], land: 'shore', style: 2, houses: HOUSES,
+    water: (x, y) => (x < 60.2 ? y > 57.6 + Math.sin(x * 0.45) * 0.7 + Math.sin(x * 0.17) * 0.8 && x > 42.6 + Math.sin(y * 0.7) * 0.6 : y > 61.2 + Math.sin(x * 0.5) * 0.6 && x < 78.6 + Math.sin(y * 0.8) * 0.6) && y < 65.8 + Math.sin(x * 0.4) * 0.5 + Math.sin(x * 0.15) * 0.5,
+    roads: [{ at: [[62, 32], [62.4, 37], [63.6, 42], [63.6, 49], [62.6, 56], [62, 62], [62, 69]], w: 1.2 }, { at: [[39, 49], [44, 51.4], [53, 52.6], [63.4, 51]], w: 1.2 }, { at: [[63.6, 49], [70, 49.4], [76, 49], [82, 49]], w: 1.1 },
+      { at: [[62.6, 38], [68, 41], [74, 41.4]], w: 0.8 }, { at: [[62.4, 59.4], [66, 59.8], [69.6, 59.8], [69.6, 58]], w: 0.8 }],
+    dirt: [[51, 54.8, 8, 1.7], [58, 49.6, 4.2, 1.7], [69.4, 56.2, 3.6, 1.5], [74.4, 41.6, 3.6, 1.7], [69.6, 47.6, 3.6, 1.5], [47.6, 50.4, 2.8, 1.6]],
+    yards: [[1, 'stone', [64, 50, 75, 58], [[69, 58], [70, 58]]]],
+    open: [[0, [54, 48, 62, 52]], [2, [71, 40, 78, 44]], [3, [66, 46, 74, 49]], [4, [44, 49, 51, 53]]],
+    pans: [[42, 36, 6, 3], [49, 36, 6, 3], [42, 40, 6, 3], [49, 40, 6, 3]], piers: [[45, 56, 2, 7], [56, 56, 2, 8]],
+    marks: [['ship', 0, 51.5, 64.2], ['rowboat', 0, 67.6, 64.2], ['rowboat', 0, 73.4, 63.6], ['beot', 0, 58.6, 41.8, 3.4, 1.4], ['saltheap', 0, 53.4, 49.6, 1.6, 0.6]],
+    props: [['salt', 56, 50.8, 1.7, 0.45], ['cart', 61.2, 50.2, 1.9, 0.45], ['net', 49.4, 55.8, 2.3, 0.3], ['net', 53, 55.8, 2.3, 0.3], ['net', 77.4, 59.6, 2.3, 0.3], ['tub', 65.8, 55.6, 0.6, 0.3], ['jars2', 73.4, 54.6, 1.1, 0.4], ['tub', 73.8, 57, 0.6, 0.3], ['hull', 43.4, 54.4, 2.2, 0.5],
+      ['altar', 77.6, 42.4, 0.8, 0.35], ['candles', 71.6, 42.8, 0.5, 0.25], ['horse', 73.4, 47.4, 1.5, 0.35], ['trough', 73.6, 48.6, 1.2, 0.3], ['salt', 48.4, 44.4, 1.7, 0.45], ['wood', 44.8, 48.6, 0.9, 0.3], ['wood', 61, 43, 0.9, 0.3]],
+    grove: ['seapine', 'seapine', 'seapine'], thick: (x, y) => x > 64 && y < 48 ? 0.3 : x > 75 ? 0.22 : 0.05, clear: [[60, 54], [46, 55], [46, 58], [72, 65], [69, 65], [66, 40], [62, 51], [75, 47]] });
+  const BOARD = [60, 54], WELL = [66, 40], START = [63, 52.6], EXIT = { at: [61.5, 3.5], to: '저잣거리' };
   // kind는 새 그림이 오기 전까지 세워 둘 임시 그림이다 (5단계에서 sogeumjang·haenyeo·sagong으로)
   const NPCS = [
-    { id: 'sogeumjang', name: '소금 장수', kind: 'peddler', at: [55, 44.6], face: 1 },
-    { id: 'haenyeo', polite: true, name: '해녀', kind: 'jumo', at: [67.5, 44.6], face: -1 },
-    { id: 'sagong', name: '뱃사공', kind: 'hunjang', at: [59.4, 56.4], face: 1 },
-    { id: 'post', name: '역참 포졸', kind: 'pojol', at: [69, 56.4], face: -1 },
+    { id: 'sogeumjang', name: '소금 장수', kind: 'peddler', at: [57.6, 49.6], face: 1 },
+    { id: 'haenyeo', polite: true, name: '해녀', kind: 'jumo', at: [68.8, 56.4], face: -1 },
+    { id: 'sagong', name: '뱃사공', kind: 'hunjang', at: [48, 50.6], face: 1 },
+    { id: 'post', name: '역참 포졸', kind: 'pojol', at: [69, 47.4], face: -1 },
   ];
-  const HEALER = [53.5, 56.4];
+  const HEALER = [74.4, 41.6];
 
   // 명소 여덟. 새로 그리는 것: kettle 소금 굽는 가마솥 셋 · wreck 뻘에 박힌 배
   const SIGHTS = [
     { n: '소금 굽는 벗집', x: 38, y: 31, k: 'kettle' }, { n: '무너진 소금 창고', x: 9, y: 43, k: 'ruin' },
     { n: '솔바람 샘', x: 91, y: 27, k: 'pond' }, { n: '모래 언덕 돌탑', x: 117, y: 31, k: 'cairn' },
-    { n: '뻘에 박힌 배', x: 10, y: 64, k: 'wreck' }, { n: '물고기 가두던 돌살', x: 42, y: 68, k: 'cairn' },
+    { n: '뻘에 박힌 배', x: 10, y: 64, k: 'wreck' }, { n: '물고기 가두던 돌살', x: 42, y: 73, k: 'cairn' },
     { n: '해신당 터', x: 92, y: 75, k: 'ruin' }, { n: '거북 바위', x: 127, y: 73, k: 'cairn' },
   ];
   const PANS = [[5, 18, 12, 7], [5, 29, 12, 7], [26, 19, 14, 6], [44, 19, 12, 7]];   // 소금판 [x, y, 너비, 높이]
@@ -60,9 +74,7 @@
     for (const [a, b, c, d] of ROADS) for (let y = b; y <= d; y++) for (let x = a; x <= c; x++) set(x, y, T.PATH);
     for (let x = 58; x <= 65; x++) for (let y = 90; y <= 91; y++) set(x, y, T.PATH); // 나루터 끝 선착장
     for (let x = 107; x <= 108; x++) set(x, 58, T.ROPE);
-    for (let y = TOWN.y0; y <= TOWN.y1; y++) for (let x = TOWN.x0; x <= TOWN.x1; x++) set(x, y, x === TOWN.x0 || x === TOWN.x1 || y === TOWN.y0 || y === TOWN.y1 ? T.FENCE : T.DIRT);
-    for (let y = TOWN.y0; y <= TOWN.y1; y++) { set(61, y, T.PATH); set(62, y, T.PATH); }
-    for (let x = TOWN.x0; x <= TOWN.x1; x++) { set(x, 48, T.PATH); set(x, 49, T.PATH); }
+    YARD.place(set);
     for (const h of HOUSES) for (let y = h.y; y < h.y + h.h; y++) for (let x = h.x; x < h.x + h.w; x++) set(x, y, T.HOUSE);
     set(BOARD[0], BOARD[1], T.BOARD); set(WELL[0], WELL[1], T.WELL);
     for (const S of SIGHTS) for (let y = S.y - 4; y <= S.y + 4; y++) for (let x = S.x - 7; x <= S.x + 7; x++) {
@@ -79,6 +91,7 @@
       if (get(x, y) !== T.GRASS || inPan(x, y) || inR(PIER, x, y) || clear.some(([a, b]) => Math.abs(a - x) <= 2 && Math.abs(b - y) <= 2)) continue;
       if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => get(x + dx, y + dy) === T.PATH)) continue;
       const z = zoneOf(x, y), h = hash(x + 900, y + 700);
+      if (x > 35 && x < 86 && y > 28 && y < 74 && h < (z === '갯바위' ? 0.13 : 0.03)) continue; // 마을 둘레에는 잔돌을 두지 않는다 (마을 땅과 사냥터 땅이 섞이는 자리)
       if (z === '염전') { if (h < 0.03) set(x, y, T.ROCK); else if (h < 0.05) set(x, y, T.TREE); }
       else if (z === '솔밭 모래') { if (h < 0.12) set(x, y, T.TREE); else if (h < 0.14) set(x, y, T.ROCK); }
       else if (z === '갯벌') { if (h < 0.025) set(x, y, T.ROCK); }
@@ -126,8 +139,8 @@
     ineo: { name: '달빛 인어', skill: '홀리는 노래', shape: 'pull', r: 180, at: 'self' },
   };
   // 놀이 자리. 하는 방법은 play-sogeum.js
-  const WORK = { salt: KETTLES.map(([x, y]) => [x, y + 1]), clam: [[24, 56], [30, 61], [38, 64], [48, 62], [55, 60], [26, 70], [34, 67], [46, 74], [55, 69], [15, 58], [16, 69], [38, 73]],
-    lure: { from: [[74, 66], [94, 60], [122, 72]], to: [61, 81] }, ferry: [64, 90], mask: [[54, 43], [68, 43], [53, 55], [69, 55], [58, 55]] };
+  const WORK = { salt: KETTLES.map(([x, y]) => [x, y + 1]), clam: [[24, 56], [30, 61], [38, 64], [48, 71], [56, 71], [26, 70], [34, 67], [46, 74], [55, 69], [15, 58], [16, 69], [38, 73]],
+    lure: { from: [[74, 66], [94, 60], [122, 72]], to: [61, 81] }, ferry: [64, 90], mask: HOUSES.map(h => [h.x + Math.floor(h.w / 2), h.y + 3]) };
 
   const QUESTS = [
     { id: 'jangja1', title: '뻘 속의 장난꾼', lv: 14, text: '갯벌에서 장자마리 한 마리를 봉인하세요', kind: 'seal', target: 'jangja', n: 1, at: [35, 60], xpF: 0.05, gold: 130, seals: 4 },
@@ -150,9 +163,9 @@
       { name: '검은 바람', from: 1, shape: 'line', len: 600, width: 120, dur: 1.2, mult: 1.6, when: '간격마다 대상 쪽으로' },
       { name: '터지는 병', from: 2, shape: 'circle', r: 120, dur: 0.8, mult: 1.3, when: '가짜를 쳤을 때 그 자리' },
     ] };
-  const BITS = [[17, 62], [29, 59], [9, 70], [39, 76], [47, 66]];                                        // 빈 배에서 흩어진 부적 조각
+  const BITS = [[17, 62], [29, 59], [9, 70], [39, 76], [46, 69]];                                        // 빈 배에서 흩어진 부적 조각
   const SAMS = [[69, 71], [82, 71], [98, 55], [123, 60], [133, 64], [116, 79]];                          // 전복 (해녀 부탁)
-  const SACKS = [[9, 14], [30, 27], [42, 38], [55, 34], [12, 39], [34, 5]];                              // 소금 가마니 (소금 장수 부탁)
+  const SACKS = [[9, 14], [30, 27], [36, 38], [55, 30], [12, 39], [34, 5]];                              // 소금 가마니 (소금 장수 부탁)
   const STORY = [
     { npc: 'sagong', title: '빈 배', hint: '갯벌에서 부적 조각을 주워 해녀에게 보이세요', goal: { kind: 'bit', n: 3 }, lines: [
       '자네가 이무기를 잡은 사냥꾼인가. 물길이 열렸으니 배가 들어와야 하는데, 온 것은 빈 배뿐이야.',
@@ -199,11 +212,11 @@
 
   // 무리: [영역, 우두머리 or null, 졸개 목록, 레벨, 칸 x, 칸 y]
   const PACKS = [
-    ['염전', null, ['toad', 'datbal'], 14, 54, 31],
+    ['염전', null, ['toad', 'datbal'], 14, 51, 28],
     ['염전', null, ['toad', 'toad'], 14, 45, 11],
     ['염전', null, ['datbal', 'datbal'], 14, 31, 9],
     ['염전', null, ['toad', 'toad'], 14, 27, 40],
-    ['염전', null, ['toad', 'datbal'], 14, 39, 42],
+    ['염전', null, ['toad', 'datbal'], 14, 35, 43],
     ['염전', null, ['toad', 'toad'], 14, 14, 10],
     ['염전', null, ['datbal', 'toad'], 15, 4, 6],
     ['염전', null, ['toad', 'toad'], 15, 25, 30],
@@ -211,10 +224,10 @@
     ['염전', 'toad', ['toad', 'datbal'], 15, 55, 6],
     ['염전', null, ['datbal', 'datbal'], 15, 3, 38],
     ['염전', null, ['datbal', 'toad'], 15, 24, 4],
-    ['갯벌', null, ['jangja', 'jangja'], 15, 54, 64],
+    ['갯벌', null, ['jangja', 'jangja'], 15, 53, 71],
     ['갯벌', null, ['jangja', 'water'], 15, 35, 58],
     ['갯벌', null, ['jangja', 'jangja'], 15, 26, 65],
-    ['갯벌', null, ['jangja', 'jangja'], 15, 52, 73],
+    ['갯벌', null, ['jangja', 'jangja'], 15, 48, 75],
     ['갯벌', null, ['jangja', 'jangja'], 15, 13, 55],
     ['갯벌', null, ['water', 'jangja'], 16, 5, 72],
     ['갯벌', null, ['jangja', 'jangja'], 16, 30, 72],
@@ -222,11 +235,11 @@
     ['갯벌', null, ['jangja', 'jangja'], 16, 47, 81],
     ['갯벌', 'jangja', ['jangja', 'water'], 16, 32, 81],
     ['갯벌', null, ['jangja', 'water'], 16, 12, 81],
-    ['갯벌', null, ['jangja', 'water'], 16, 42, 60],
+    ['갯벌', null, ['jangja', 'water'], 16, 34, 53],
     ['갯벌', null, ['jangja', 'water'], 16, 4, 58],
-    ['솔밭 모래', null, ['yeongno', 'datbal'], 16, 70, 31],
+    ['솔밭 모래', null, ['yeongno', 'datbal'], 16, 72, 28],
     ['솔밭 모래', null, ['gangcheol'], 16, 70, 8],
-    ['솔밭 모래', null, ['yeongno', 'yeongno'], 16, 81, 40],
+    ['솔밭 모래', null, ['yeongno', 'yeongno'], 16, 86, 40],
     ['솔밭 모래', null, ['gangcheol', 'datbal'], 16, 80, 21],
     ['솔밭 모래', null, ['yeongno', 'gangcheol'], 16, 86, 8],
     ['솔밭 모래', null, ['datbal', 'datbal'], 16, 98, 38],
@@ -242,9 +255,9 @@
     ['솔밭 모래', 'yeongno', ['gangcheol'], 17, 139, 36],
     ['솔밭 모래', null, ['datbal', 'gangcheol'], 17, 76, 3],
     ['솔밭 모래', null, ['yeongno', 'gangcheol'], 17, 130, 3],
-    ['갯바위', null, ['ineo', 'water'], 17, 70, 63],
-    ['갯바위', null, ['ineo', 'ineo'], 17, 76, 72],
-    ['갯바위', null, ['ineo', 'water'], 17, 79, 54],
+    ['갯바위', null, ['ineo', 'water'], 17, 71, 72],
+    ['갯바위', null, ['ineo', 'ineo'], 17, 80, 71],
+    ['갯바위', null, ['ineo', 'water'], 17, 86, 55],
     ['갯바위', null, ['ineo', 'ineo'], 17, 92, 54],
     ['갯바위', null, ['ineo', 'water'], 17, 84, 62],
     ['갯바위', null, ['ineo', 'ineo'], 17, 69, 75],
@@ -271,13 +284,13 @@
   const px = ([x, y]) => ({ x: x * 48, y: y * 48 });
   const dokOpen = () => !!(state.bossWon.yeoksin && state.bossWon.bulgae); // 도깨비 장은 앞의 두 마을을 구한 뒤에 열린다
   const fogBank = (cx, cy, t) => { if (dokOpen() || state.p.x < 118 * 48) return; ctx.save(); for (let i = 0; i < 12; i++) { ctx.globalAlpha = 0.5; ctx.drawImage(glowSpr(226, 234, 240), 6700 + (i % 3) * 70 + Math.sin(t * 0.4 + i) * 24, 1960 + i * 60, 420, 260); } ctx.restore(); }; // 막힌 길 끝의 안개
-  const region = { id: 'sogeum', town: '소금나루', OX: 0, OY: 0, MW: W, MH: H, START: px(START), HOUSES, BOARD, WELL, TENTS: [], HEALER: px(HEALER), NPCS: NPCS.map(n => ({ ...n, ...px(n.at) })), SIGHTS, HERB_SPOTS: [], BUL_PILES: [], PROPS: [], PACKS, bots: false, view: [61, 48], sea: true, xpCap: 19, over: fogBank,
+  const region = { id: 'sogeum', town: '소금나루', OX: 0, OY: 0, MW: W, MH: H, START: px(START), HOUSES, yard: YARD, BOARD, WELL, TENTS: [], HEALER: px(HEALER), NPCS: NPCS.map(n => ({ ...n, ...px(n.at) })), SIGHTS, HERB_SPOTS: [], BUL_PILES: [], PROPS: [], PACKS, bots: false, view: [61, 50], sea: true, xpCap: 19, over: fogBank,
     zoneOf, build, paint, safe: new Set(['소금나루', '검은 바위 터', '나루터']), ropes: [{ x: 108, y: 59 }], lair: { zone: '검은 바위 터', open: '검은 바위 터의 금줄이 풀렸다', chat: '검은 바위 터의 금줄이 풀렸습니다! 갯바위 가운데로 가세요' }, SACKS, drawFind, BOSS, LAIR, LAIR_GATES, bossKey: 'yeoksin', PLAY: window.PLAY_SOGEUM, TIDE, KETTLES,
     goalAt: { '갯벌': [36, 66, '갯벌'], yeoksin: [108, 57, '검은 바위 터'] },
     finds: { bits: { name: '부적 조각', col: '#e8c090', done: '부적 조각을 다 모았다 · 해녀에게 보여 주세요' }, sams: { npc: 'haenyeo', name: '전복', col: '#9cf0e0', done: '전복을 다 땄다 · 해녀에게 돌아가세요' }, sacks: { npc: 'sogeumjang', name: '소금 가마', col: '#ffffff', done: '소금 가마를 다 찾았다 · 소금 장수에게 돌아가세요' } },
     exits: [{ to: 'jeojat', hit: (x, y) => y < 2.2 && x > 58 && x < 66, at: [32, 86.5], how: '대숲으로 넘어간다', tag: ['저잣거리 가는 길', 62, 5] }, { to: 'dokjang', hit: (x, y) => x > (dokOpen() ? 142.8 : 141.4) && y > 45 && y < 52, stop: 141.4, east: true, at: [3.2, 49.2], how: '안개 속으로 들어간다', need: dokOpen, why: '짙은 안개가 길을 막는다. 역신과 불개를 물리치면 걷힌다', tag: ['도깨비 장 가는 길', 139, 48] }],
     dirt: new Set(['소금나루', '검은 바위 터', '나루터']), pal: { '염전': 'salt', '솔밭 모래': 'sand', '갯벌': 'mud', '갯바위': 'reef', '나루터': 'mud', '검은 바위 터': 'reef', '소금나루': 'sand' },
     kinds: { '염전': ['toad', 'datbal'], '갯벌': ['jangja', 'water'], '솔밭 모래': ['yeongno', 'gangcheol', 'datbal'], '갯바위': ['ineo', 'water'] }, zoneLv: { '염전': 14, '갯벌': 15, '솔밭 모래': 16, '갯바위': 17 },
-    box: { '소금나루': [46, 35, 78, 61], '염전': [0, 0, 63, 51], '솔밭 모래': [60, 0, 146, 51], '갯벌': [0, 49, 63, 92], '갯바위': [60, 49, 144, 92], '나루터': [46, 70, 78, 95], '검은 바위 터': [93, 55, 124, 80] } };
-  window.REGION_SOGEUM = { region, id: 'sogeum', name: '소금나루', lv: [14, 19], w: W, h: H, T, TOWN, LAIR, PIER, ROADS, HOUSES, BOARD, WELL, START, EXIT, NPCS, HEALER, SIGHTS, PANS, KETTLES, TIDE, zoneOf, build, YOKAI, EVOLVE, QUESTS, STORY, ERRANDS, BITS, SAMS, SACKS, WORK, BOSS, POSTS: [], LAIR_POSTS: [], SMALLTALK, PACKS };
+    box: { '소금나루': [38, 31, 83, 70], '염전': [0, 0, 63, 51], '솔밭 모래': [60, 0, 146, 51], '갯벌': [0, 49, 63, 92], '갯바위': [60, 49, 144, 92], '나루터': [46, 70, 78, 95], '검은 바위 터': [93, 55, 124, 80] } };
+  window.REGION_SOGEUM = { region, id: 'sogeum', name: '소금나루', lv: [14, 19], w: W, h: H, T, TOWN: YARD.box, LAIR, PIER, ROADS, HOUSES, BOARD, WELL, START, EXIT, NPCS, HEALER, SIGHTS, PANS, KETTLES, TIDE, zoneOf, build, YOKAI, EVOLVE, QUESTS, STORY, ERRANDS, BITS, SAMS, SACKS, WORK, BOSS, POSTS: [], LAIR_POSTS: [], SMALLTALK, PACKS };
 })();

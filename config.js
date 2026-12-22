@@ -91,6 +91,13 @@ window.CONFIG = {
   // ---- 마을과 봇 ----
   bot_count: { value: 9, min: 0, max: 16, step: 1 },            // 봇 플레이어 수
   chat_gap: { value: 5, min: 1, max: 20, step: 0.5 },           // 봇 채팅 사이 평균 간격, 초
+  npc_walk: { value: 52, min: 0, max: 200, step: 2 },           // 마을 사람이 마당을 걷는 속도, 픽셀/초
+  npc_rest: { value: 4, min: 0.5, max: 20, step: 0.5 },         // 걷고 나서 쉬는 시간의 평균, 초
+  npc_notice: { value: 130, min: 60, max: 400, step: 10 },      // 사냥꾼이 이만큼 다가오면 멈춰서 바라본다, 픽셀 (말 걸기 90보다 넓게)
+  npc_gate: { value: 1.7, min: 0, max: 4, step: 0.1 },          // 문에서 이만큼 안에는 서지 않는다, 칸
+  npc_apart: { value: 2.2, min: 0, max: 6, step: 0.1 },         // 게시판과 치유 자리에서 이만큼 안에는 서지 않는다, 칸 (F가 엇갈리지 않게)
+  healer_roam: { value: 90, min: 0, max: 300, step: 10 },       // 무녀는 제자리에서 이만큼 안에서만 걷는다, 픽셀 (급할 때 찾기 쉽게)
+  stuck_hop: { value: 0.7, min: 0.2, max: 5, step: 0.1 },       // 동료가 담에 이만큼 걸려 있으면 사냥꾼 곁으로 온다, 초
   bot_dps: { value: 6, min: 0, max: 30, step: 1 },              // 들판에서 싸우는 봇의 초당 피해
 
   // ---- 구미호 레이드 ----
@@ -537,11 +544,11 @@ window.STARTERS = ['wisp', 'water', 'jang'];
 
 // 들판의 무리: [영역, 우두머리 or null, 졸개 목록, 레벨, 타일 x, 타일 y]
 window.PACKS = [
-  ['들판', null, ['wisp'], 1, 31, 22],
-  ['들판', null, ['wisp', 'wisp'], 1, 24, 20],
-  ['들판', null, ['wisp'], 1, 38, 21],
-  ['들판', null, ['toad'], 2, 44, 21],
-  ['들판', 'club', ['wisp', 'wisp'], 3, 31, 18],
+  ['들판', null, ['wisp'], 1, 35, 20],
+  ['들판', null, ['wisp', 'wisp'], 1, 25, 19],
+  ['들판', null, ['wisp'], 1, 40, 19],
+  ['들판', null, ['toad'], 2, 46, 19],
+  ['들판', 'club', ['wisp', 'wisp'], 3, 28, 16],
   ['들판', null, ['toad', 'club'], 2, 45, 8],
   ['들판', null, ['club', 'toad'], 3, 34, -4],
   ['들판', null, ['wisp', 'toad'], 2, 26, -7],
@@ -553,16 +560,16 @@ window.PACKS = [
   ['연못가', null, ['water', 'water'], 4, 59, -3],
   ['연못가', null, ['toad', 'water'], 5, 54, -8],
   ['연못가', null, ['toad'], 3, 60, 44],
-  ['고갯길', null, ['jang'], 4, 10, 36],
-  ['고갯길', null, ['jang', 'wisp'], 4, 6, 26],
+  ['고갯길', null, ['jang'], 4, -10, 32],
+  ['고갯길', null, ['jang', 'wisp'], 4, 4, 19],
   ['고갯길', 'jang', ['club', 'jang'], 5, 9, 15],
-  ['고갯길', null, ['jang', 'club'], 4, 16, 20],
+  ['고갯길', null, ['jang', 'club'], 4, 16, 18],
   ['고갯길', null, ['club', 'club'], 5, -6, 40],
   ['고갯길', null, ['jang', 'wisp'], 5, -8, 22],
   ['고갯길', 'club', ['jang', 'jang'], 6, -5, 5],
   ['고갯길', null, ['jang', 'club'], 5, 4, -5],
   ['고갯길', null, ['jang'], 6, 14, -8],
-  ['대숲', null, ['jangsan'], 6, 12, 50],
+  ['대숲', null, ['jangsan'], 6, 16, 63],
   ['대숲', null, ['eoduk', 'eoduk'], 6, 19, 58],
   ['대숲', null, ['jangsan', 'eoduk'], 7, 46, 58],
   ['대숲', 'jangsan', ['eoduk', 'jangsan'], 8, 54, 50],
@@ -604,13 +611,13 @@ window.PACKS = [
 
 // 현상수배: 게시판에 차례로 붙는다. 한 바퀴 돌면 더 센 놈으로 다시. [이름 붙은 강한 요괴, 영역, 타일 위치, 최소 레벨]
 window.BOUNTIES = [
-  { kind: 'wisp', name: '푸른 도깨비불 대장', zone: '들판', at: [24, 23], lv: 3 },
+  { kind: 'wisp', name: '푸른 도깨비불 대장', zone: '들판', at: [36, 16], lv: 3 },
   { kind: 'toad', name: '천 년 묵은 두꺼비', zone: '연못가', at: [56, 26], lv: 4 },
-  { kind: 'jang', name: '외눈박이 장승', zone: '고갯길', at: [8, 31], lv: 5 },
-  { kind: 'club', name: '쇠방망이 도깨비', zone: '들판', at: [40, 19], lv: 5 },
+  { kind: 'jang', name: '외눈박이 장승', zone: '고갯길', at: [-6, 28], lv: 5 },
+  { kind: 'club', name: '쇠방망이 도깨비', zone: '들판', at: [42, 16], lv: 5 },
   { kind: 'water', name: '연못 바닥 물귀신', zone: '연못가', at: [58, 37], lv: 6 },
-  { kind: 'eoduk', name: '그믐밤 어둑시니', zone: '대숲', at: [9, 54], lv: 7 },
-  { kind: 'jangsan', name: '흰 그림자 장산범', zone: '대숲', at: [30, 51], lv: 8 },
+  { kind: 'eoduk', name: '그믐밤 어둑시니', zone: '대숲', at: [2, 58], lv: 7 },
+  { kind: 'jangsan', name: '흰 그림자 장산범', zone: '대숲', at: [56, 64], lv: 8 },
   { kind: 'yeongno', name: '붉은 부리 영노', zone: '용소 계곡', at: [80, 40], lv: 10 },
   { kind: 'dueok', name: '바위 같은 두억시니', zone: '용소 계곡', at: [74, 58], lv: 11 },
   { kind: 'changgwi', name: '이름을 부르는 창귀', zone: '설령', at: [95, 45], lv: 14 },
@@ -623,15 +630,15 @@ window.BOUNTIES = [
 window.OLD_QUEST_IDS = ['wisp1', 'field9', 'herb', 'club', 'jang', 'fox', 'jangsan1', 'bamboo12', 'bul', 'yeongno1', 'valley12', 'imugi', 'changgwi1', 'snow12', 'sangun', 'dokgak1', 'gangcheol'];
 // 퀘스트 게시판: 하나 끝내면 다음이 붙는다. 저장은 id로 기억하니 사이에 끼워 넣어도 되지만, 있는 id는 바꾸지 말 것.
 window.QUESTS = [
-  { id: 'wisp1', title: '들판의 도깨비불', text: '도깨비불 한 마리를 봉인해 오세요', kind: 'seal', target: 'wisp', n: 1, at: [31, 27], xp: 30, gold: 20, seals: 3 },
-  { id: 'field9', title: '들판 정리', text: '들판의 요괴를 9마리 물리치세요', kind: 'kill', zone: '들판', n: 9, at: [30, 22], xp: 60, gold: 30, gear: 1 },
+  { id: 'wisp1', title: '들판의 도깨비불', text: '도깨비불 한 마리를 봉인해 오세요', kind: 'seal', target: 'wisp', n: 1, at: [35, 20], xp: 30, gold: 20, seals: 3 },
+  { id: 'field9', title: '들판 정리', text: '들판의 요괴를 9마리 물리치세요', kind: 'kill', zone: '들판', n: 9, at: [32, 19], xp: 60, gold: 30, gear: 1 },
   { id: 'herb', title: '연못가 약초', text: '연못가에서 반짝이는 약초 4개를 모으세요', kind: 'herb', n: 4, at: [55, 30], xp: 70, gold: 30, potions: 3 },
-  { id: 'club', title: '몽둥이 도깨비 우두머리', text: '들판 안쪽 몽둥이 도깨비 우두머리를 물리치세요', kind: 'boss', target: 'club', n: 1, at: [31, 18], xp: 110, gold: 50, gear: 2 },
+  { id: 'club', title: '몽둥이 도깨비 우두머리', text: '들판 안쪽 몽둥이 도깨비 우두머리를 물리치세요', kind: 'boss', target: 'club', n: 1, at: [28, 16], xp: 110, gold: 50, gear: 2 },
   { id: 'waterboss', title: '물귀신이 끄는 밤', text: '사람을 끌어당기는 연못가 물귀신 우두머리 물리치기', kind: 'boss', target: 'water', n: 1, at: [57, 18], xp: 150, gold: 60, potions: 2 },
-  { id: 'pass10', title: '막힌 고갯길', text: '장꾼들이 넘도록 고갯길의 요괴 10마리 물리치기', kind: 'kill', zone: '고갯길', n: 10, at: [8, 26], xp: 170, gold: 70, seals: 3 },
+  { id: 'pass10', title: '막힌 고갯길', text: '장꾼들이 넘도록 고갯길의 요괴 10마리 물리치기', kind: 'kill', zone: '고갯길', n: 10, at: [4, 19], xp: 170, gold: 70, seals: 3 },
   { id: 'jang', title: '고갯길의 장승', lv: 6, text: '고갯길 장승 귀신 우두머리를 물리치면 법당 봉인이 풀립니다', kind: 'boss', target: 'jang', n: 1, at: [9, 15], xp: 160, gold: 80, unlock: true },
   { id: 'fox', title: '구미호 레이드', text: '봇 파티와 법당의 구미호를 물리치세요 (레벨 6 권장)', kind: 'raid', n: 1, at: [32, 7], xp: 0, gold: 0 },
-  { id: 'jangsan1', title: '대숲의 장산범', text: '마을 남쪽 대숲에서 장산범 한 마리를 봉인하세요', kind: 'seal', target: 'jangsan', n: 1, at: [12, 50], xp: 220, gold: 80, seals: 3 },
+  { id: 'jangsan1', title: '대숲의 장산범', text: '마을 남쪽 대숲에서 장산범 한 마리를 봉인하세요', kind: 'seal', target: 'jangsan', n: 1, at: [16, 63], xp: 220, gold: 80, seals: 3 },
   { id: 'bamboo12', title: '어둑시니 쫓기', text: '대숲의 요괴를 12마리 물리치세요', kind: 'kill', zone: '대숲', n: 12, at: [19, 56], xp: 260, gold: 90, gear: 2 },
   { id: 'jangsanboss', title: '목소리를 훔친 범', text: '사람 목소리를 흉내 내는 장산범 우두머리 물리치기', kind: 'boss', target: 'jangsan', n: 1, at: [54, 50], xp: 280, gold: 100, potions: 2 },
   { id: 'eodukboss', title: '그림자가 자라는 숲', text: '대숲 남쪽에서 커져 가는 어둑시니 우두머리 물리치기', kind: 'boss', target: 'eoduk', n: 1, at: [22, 76], xp: 300, gold: 110, gear: 2 },
@@ -659,9 +666,9 @@ window.STORY = [
   { npc: 'smith', title: '사라지는 쇠붙이', hint: '대숲에서 반짝이는 쇳조각 3개를 주워 오세요', goal: { kind: 'iron', n: 3 }, lines: [
     '자네도 그 소리 들었나? 내 모루 옆에 둔 쇠까지 감쪽같이 사라졌어.',
     '대숲 길목에 쇳조각이 흩어져 있다더군. 세 개만 주워다 주게. 뭔 짓인지 봐야겠어.'] },
-  { npc: 'smith', title: '이빨 자국', hint: '우물가의 훈장 어른께 쇳조각을 보여 드리세요', goal: null, reward: { potions: 2, gold: 40 }, lines: [
+  { npc: 'smith', title: '이빨 자국', hint: '서당의 훈장 어른께 쇳조각을 보여 드리세요', goal: null, reward: { potions: 2, gold: 40 }, lines: [
     '…이건 망치 자국이 아니야. 이빨 자국이다. 무언가가 쇠를 씹어 먹고 뱉은 게야.',
-    '이런 건 책을 읽은 사람이 알지. 우물가의 훈장 어른께 가 보게. 약재 몇 개 챙겨 주지.'] },
+    '이런 건 책을 읽은 사람이 알지. 서당의 훈장 어른께 가 보게. 약재 몇 개 챙겨 주지.'] },
   { npc: 'hunjang', title: '불가사리', hint: '법당의 구미호를 물리치세요 (게시판 퀘스트를 따라가면 돼요)', goal: { kind: 'fox' }, lines: [
     '이 이빨 자국… 옛 책에 나오는 불가사리로구나. 쇠를 먹을수록 커지는 괴물이지.',
     '이름 그대로 불(火)로만 죽일 수 있다(可殺)고 했다. 쇠 껍질을 불로 녹여야 칼이 들어간다.',

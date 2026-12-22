@@ -4,10 +4,10 @@
 // 경험치는 xpF로 적는다: 그 레벨(lv)에서 다음 레벨까지 필요한 경험치의 몇 배인가. 경험치 표가 바뀌어도 그대로 맞는다.
 (() => {
   const T = { GRASS: 0, PATH: 1, DIRT: 2, WATER: 3, TREE: 4, WALL: 5, HOUSE: 6, FENCE: 7, STONE: 8, ROCK: 9, BOARD: 11, WELL: 12, TENT: 13, ROPE: 14 }; // index.html의 TL과 같은 번호
-  const W = 146, H = 102, TOWN = { x0: 48, y0: 38, x1: 72, y1: 57 }, LAIR = { x0: 100, y0: 27, x1: 124, y1: 47 }; // 울타리와 바위 벽까지 넣은 크기
+  const W = 146, H = 102, LAIR = { x0: 100, y0: 27, x1: 124, y1: 47 }; // 울타리와 바위 벽까지 넣은 크기
   const inR = (R, x, y) => x >= R.x0 && x <= R.x1 && y >= R.y0 && y <= R.y1;
 
-  const zoneOf = (x, y) => inR(TOWN, x, y) ? '장승골' : inR(LAIR, x, y) ? '지네 굴' : y < 50 ? (x < 76 ? '솔숲' : '옛 광산') : (x < 60 ? '숯가마 골' : '장승 고개');
+  const zoneOf = (x, y) => YARD.inside(x, y) ? '장승골' : inR(LAIR, x, y) ? '지네 굴' : y < 50 ? (x < 76 ? '솔숲' : '옛 광산') : (x < 60 ? '숯가마 골' : '장승 고개');
 
   // 큰길: [x0, y0, x1, y1] 폭 2칸. 마을 문 넷에서 나와 네 땅을 고리로 잇는다 (막다른 길로 되돌아오지 않게)
   const ROADS = [
@@ -19,22 +19,35 @@
     [19, 79, 61, 80],                        // 숯가마 골 → 장승 고개 (고리)
     [73, 48, 92, 49], [91, 48, 92, 80],      // 동문 → 고개 가운데로 가는 지름길
   ];
+  // art: 새로 그린 집의 생김새 (towns-art.js). 산에서 나는 나무로 지은 귀틀집에 굴피를 얹었다. 역참만 초가다
   const HOUSES = [
-    { x: 50, y: 40, w: 5, h: 3, roof: 'straw', name: '심마니 집', kind: 'herb' },
-    { x: 64, y: 40, w: 6, h: 3, roof: 'tile', name: '장승 공방', kind: 'carver' },
-    { x: 50, y: 52, w: 5, h: 3, roof: 'straw', name: '무당집', kind: 'shrine' },
-    { x: 65, y: 52, w: 5, h: 3, roof: 'tile', name: '역참', kind: 'post' },
-    { x: 56, y: 52, w: 3, h: 3, roof: 'straw', name: '' },
+    { x: 44, y: 37, w: 5, h: 3, roof: 'straw', name: '심마니 집', kind: 'herb', art: { roof: 'gulpi', wall: 'log', deco: ['herbs', 'smoke'] } },
+    { x: 68, y: 34, w: 6, h: 3, roof: 'tile', name: '장승 공방', kind: 'carver', art: { roof: 'gulpi', wall: 'plank', deco: ['open'] } },
+    { x: 44, y: 54, w: 5, h: 3, roof: 'straw', name: '무당집', kind: 'shrine', art: { roof: 'gulpi', wall: 'mud', deco: ['white', 'flags'] } },
+    { x: 71, y: 54, w: 5, h: 3, roof: 'tile', name: '역참', kind: 'post', art: { roof: 'thatch', wall: 'mud', deco: ['post'] } },
+    { x: 54, y: 33, w: 3, h: 3, roof: 'straw', name: '착호갑사 집', art: { roof: 'gulpi', wall: 'log', deco: ['hide'] } },
   ];
-  const BOARD = [58, 45], WELL = [64, 50], START = [60.5, 50.5], EXIT = { at: [144.5, 79.5], to: '저잣거리' };
+  // 마을 터 (makeTown은 towns.js). 비탈 숲길을 따라 층층이 앉은 마을: 길목마다 큰 장승과 솟대가 서고, 가운데 당산나무가 있다
+  const YARD = makeTown({ box: [40, 31, 80, 68], land: 'forest', style: 0, houses: HOUSES,
+    roads: [{ at: [[61, 70], [61, 65], [65, 59.4], [66, 53], [61.4, 48], [54, 45], [52, 41], [56, 38.4], [61, 35], [61, 29]], w: 1.15 }, { at: [[38, 49], [46, 48.4], [54, 45]], w: 1.1 }, { at: [[66, 53], [72, 50], [77, 49], [82, 49]], w: 1.1 },
+      { at: [[61, 35], [65, 39.4], [70, 40.4]], w: 0.8 }, { at: [[50.6, 47], [50.4, 53], [49.6, 58]], w: 0.8 }, { at: [[48, 45], [48, 48.4]], w: 0.9 }, { at: [[62.6, 62.4], [68, 64.2], [73, 64], [73, 61.4]], w: 0.9 }],
+    dirt: [[46.6, 42, 4, 2], [71, 39.4, 5.4, 2.6], [46.8, 58.6, 4.4, 2.2], [73.4, 58.8, 4, 1.9], [55.6, 37.2, 2.8, 1.5], [57.4, 59.6, 3.4, 1.6]],
+    yards: [[0, 'brush', [41, 35, 51, 45], [[47, 45], [48, 45]]], [3, 'brush', [69, 52, 78, 61], [[72, 61], [73, 61]]]],
+    open: [[1, [66, 37, 76, 42]], [2, [42, 57, 51, 61]], [4, [53, 36, 58, 38]]], walls: [['stone', 43, 51, 49, 51], ['stone', 65, 44, 79, 44]],
+    marks: [['dangsan', 0, 57, 59.4, 2.8, 1], ['cairn', 0, 53.4, 61.6, 2, 0.8], ['jangseung', 0, 58.6, 65.6, 1.3, 0.6], ['jangseung', 1, 63.4, 65.6, 1.3, 0.6], ['jangseung', 1, 58.8, 34.8, 1.3, 0.6], ['jangseung', 0, 63.2, 34.8, 1.3, 0.6], ['jangseung', 0, 41.2, 51.4, 1.3, 0.6], ['jangseung', 1, 78.4, 47.2, 1.3, 0.6],
+      ['sotdae', 0, 57, 67, 0.4, 0.3], ['sotdae', 0, 65, 67, 0.4, 0.3], ['sotdae', 0, 43, 60.8, 0.4, 0.3], ['cairn', 0, 76.6, 47, 2, 0.8], ['jars', 0, 43, 42.6, 1.7, 0.5]],
+    props: [['herbs', 48.6, 42.4], ['wood', 49.4, 41, 1, 0.3], ['totem', 74.6, 39.4, 0.5, 0.3], ['totem', 75.6, 39.8, 0.5, 0.3], ['totem', 76.6, 40.2, 0.5, 0.3], ['logs', 75.6, 42.4, 1.9, 0.5], ['logs', 67.4, 42.6, 1.9, 0.5], ['wood', 66.6, 37.6, 1, 0.3], ['altar', 48.6, 59.8, 0.8, 0.35], ['candles', 45.4, 60.8, 0.5, 0.25],
+      ['horse', 75.8, 58.8, 1.5, 0.35], ['trough', 76, 60, 1.2, 0.3], ['haystack', 71.2, 59.8, 1.3, 0.4], ['spears', 58, 36.8, 1, 0.3], ['wood', 53, 37.4, 0.9, 0.3], ['hen', 46, 44]],
+    grove: ['songpine', 'songpine', 'oak'], thick: (x, y) => { const e = Math.min(x - 39, 81 - x, y - 30, 69 - y); return e < 5 ? 0.42 : 0.24; }, clear: [[66, 47], [53, 50], [62, 50], [71, 41], [73, 42], [69, 42], [47, 50], [45, 50]] });
+  const BOARD = [66, 47], WELL = [53, 50], START = [63, 50.6], EXIT = { at: [144.5, 79.5], to: '저잣거리' };
   // kind는 그림 이름이다 (심마니·장승장이·착호갑사는 npc13.js, 역참 포졸은 저잣거리 포졸과 같은 그림)
   const NPCS = [
-    { id: 'simmani', name: '심마니', kind: 'simmani', at: [54, 44.6], face: 1 },
-    { id: 'jangin', name: '장승장이', kind: 'jangin', at: [65.5, 44.6], face: -1 },
-    { id: 'gapsa', name: '착호갑사', kind: 'gapsa', at: [58.5, 56.2], face: 1 },
-    { id: 'post', name: '역참 포졸', kind: 'pojol', at: [67, 56.2], face: -1 },
+    { id: 'simmani', name: '심마니', kind: 'simmani', at: [46.6, 43], face: 1 },
+    { id: 'jangin', name: '장승장이', kind: 'jangin', at: [70.4, 39.8], face: -1 },
+    { id: 'gapsa', name: '착호갑사', kind: 'gapsa', at: [55.8, 37.4], face: 1 },
+    { id: 'post', name: '역참 포졸', kind: 'pojol', at: [73.6, 58.8], face: -1 },
   ];
-  const HEALER = [52.5, 56.2];
+  const HEALER = [46.6, 58.6];
 
   // 명소 여덟. k: cairn 돌무더기 · pond 못 · ruin 무너진 담 (저잣거리와 같은 그리기) · kiln 숯가마 · posts 장승 무리 (새로 그림)
   const SIGHTS = [
@@ -44,7 +57,7 @@
     { n: '무너진 갱도', x: 88, y: 12, k: 'ruin' }, { n: '녹물 웅덩이', x: 128, y: 42, k: 'pond' },
   ];
   // 큰길가에 선 장승. 이야기가 끝나기 전에는 moving_every 초마다 하나가 다음 자리로 옮겨 선다 (지역 사건 '움직이는 장승')
-  const POSTS = [[58, 66], [70, 77], [98, 77], [112, 82], [132, 68], [94, 60], [80, 46], [132, 32], [124, 17], [100, 17], [78, 22], [63, 28], [46, 17], [22, 30], [22, 46], [17, 58], [22, 72], [34, 77], [52, 77]];
+  const POSTS = [[57, 71], [70, 77], [98, 77], [112, 82], [132, 68], [94, 60], [84, 46], [132, 32], [124, 17], [100, 17], [78, 22], [63, 28], [46, 17], [22, 30], [22, 46], [17, 58], [22, 72], [34, 77], [52, 77]];
   const BITS = [[84, 72], [104, 90], [122, 74]];                       // 이야기 1: 갉아 먹힌 장승 조각 (장승 고개)
   const SAMS = [[12, 14], [30, 32], [42, 8], [66, 10], [8, 44]];       // 심마니 부탁 1: 산삼 (솔숲). 셋만 찾으면 된다
   const LAIR_POSTS = [[105.5, 32.5], [118.5, 32.5], [105.5, 41.5], [118.5, 41.5]]; // 지네 굴 안의 장승 넷
@@ -71,9 +84,7 @@
       const dx = (x - 112) / 11.6, dy = (y - 37) / 9.6; set(x, y, dx ** 4 + dy ** 4 < 1 ? T.DIRT : T.ROCK); }
     for (const [a, b, c, d] of ROADS) for (let y = b; y <= d; y++) for (let x = a; x <= c; x++) set(x, y, T.PATH);
     for (let x = 111; x <= 112; x++) set(x, 27, T.ROPE);
-    for (let y = TOWN.y0; y <= TOWN.y1; y++) for (let x = TOWN.x0; x <= TOWN.x1; x++) set(x, y, x === TOWN.x0 || x === TOWN.x1 || y === TOWN.y0 || y === TOWN.y1 ? T.FENCE : T.DIRT);
-    for (let y = TOWN.y0; y <= TOWN.y1; y++) { set(60, y, T.PATH); set(61, y, T.PATH); }
-    for (let x = TOWN.x0; x <= TOWN.x1; x++) { set(x, 48, T.PATH); set(x, 49, T.PATH); }
+    YARD.place(set);
     for (const h of HOUSES) for (let y = h.y; y < h.y + h.h; y++) for (let x = h.x; x < h.x + h.w; x++) set(x, y, T.HOUSE);
     set(BOARD[0], BOARD[1], T.BOARD); set(WELL[0], WELL[1], T.WELL);
     for (const S of SIGHTS) for (let y = S.y - 4; y <= S.y + 4; y++) for (let x = S.x - 4; x <= S.x + 4; x++) {
@@ -89,6 +100,7 @@
       if (get(x, y) !== T.GRASS || clear.some(([a, b]) => Math.abs(a - x) <= 2 && Math.abs(b - y) <= 2)) continue;
       if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => get(x + dx, y + dy) === T.PATH)) continue;
       const z = zoneOf(x, y), h = hash(x + 500, y + 300);
+      if (x > 34 && x < 86 && y > 25 && y < 75 && h < 0.04) continue; // 마을 둘레에는 잔돌을 두지 않는다 (마을 땅과 사냥터 땅이 섞이는 자리)
       if (z === '솔숲') { if (h < 0.17) set(x, y, T.TREE); }
       else if (z === '옛 광산') { if (h < 0.12) set(x, y, T.ROCK); else if (h < 0.14) set(x, y, T.TREE); }
       else if (z === '숯가마 골') { if (h < 0.05) set(x, y, T.ROCK); else if (h < 0.11) set(x, y, T.TREE); }
@@ -196,7 +208,7 @@
     ['장승 고개', null, ['jang'], 8, 131, 70],
     ['장승 고개', null, ['inmyeon', 'jang'], 8, 142, 61],
     ['장승 고개', null, ['jang', 'inmyeon'], 8, 126, 95],
-    ['장승 고개', null, ['inmyeon', 'inmyeon'], 9, 76, 68],
+    ['장승 고개', null, ['inmyeon', 'inmyeon'], 9, 84, 65],
     ['장승 고개', null, ['jang', 'jang'], 9, 115, 76],
     ['장승 고개', null, ['inmyeon', 'jang'], 9, 70, 83],
     ['장승 고개', null, ['jang', 'inmyeon', 'inmyeon'], 9, 122, 54],
@@ -207,7 +219,7 @@
     ['장승 고개', null, ['inmyeon', 'inmyeon'], 10, 107, 55],
     ['장승 고개', null, ['jang', 'inmyeon'], 10, 97, 70],
     ['장승 고개', 'inmyeon', ['inmyeon', 'jang'], 11, 88, 96],
-    ['솔숲', null, ['geuseun', 'geuseun'], 9, 65, 30],
+    ['솔숲', null, ['geuseun', 'geuseun'], 9, 68, 26],
     ['솔숲', null, ['jangsan'], 9, 37, 36],
     ['솔숲', null, ['geuseun', 'jangsan'], 9, 46, 26],
     ['솔숲', null, ['jangsan', 'geuseun'], 9, 57, 16],
@@ -221,8 +233,8 @@
     ['솔숲', 'jangsan', ['jangsan', 'geuseun'], 11, 3, 40],
     ['솔숲', null, ['geuseun', 'jangsan'], 11, 5, 20],
     ['솔숲', null, ['jangsan', 'geuseun'], 11, 4, 4],
-    ['숯가마 골', null, ['samjok', 'samjok'], 10, 56, 64],
-    ['숯가마 골', null, ['club'], 10, 40, 57],
+    ['숯가마 골', null, ['samjok', 'samjok'], 10, 54, 73],
+    ['숯가마 골', null, ['club'], 10, 35, 60],
     ['숯가마 골', null, ['samjok', 'club'], 10, 50, 75],
     ['숯가마 골', null, ['club', 'samjok'], 10, 38, 70],
     ['숯가마 골', null, ['samjok', 'samjok'], 10, 27, 53],
@@ -238,7 +250,7 @@
     ['숯가마 골', 'club', ['club', 'samjok'], 12, 5, 83],
     ['숯가마 골', null, ['club', 'samjok'], 12, 13, 95],
     ['숯가마 골', null, ['samjok', 'club'], 12, 3, 93],
-    ['옛 광산', null, ['dokgak'], 12, 82, 45],
+    ['옛 광산', null, ['dokgak'], 12, 86, 43],
     ['옛 광산', null, ['dokgak', 'geuseun'], 12, 82, 29],
     ['옛 광산', null, ['dokgak', 'dokgak'], 12, 93, 38],
     ['옛 광산', null, ['dokgak', 'inmyeon'], 12, 97, 13],
@@ -252,10 +264,10 @@
   ];
   // 지역 틀(index.html의 REGIONS)이 바로 쓰는 모양. 사람 자리는 픽셀로 바꾼다
   const px = ([x, y]) => ({ x: x * 48, y: y * 48 });
-  const region = { id: 'jangseung', town: '장승골', OX: 0, OY: 0, MW: W, MH: H, START: px(START), HOUSES, BOARD, WELL, TENTS: [], HEALER: px(HEALER), NPCS: NPCS.map(n => ({ ...n, ...px(n.at) })), SIGHTS, HERB_SPOTS: [], BUL_PILES: [], PROPS: [], PACKS, bots: false, view: [60, 48],
+  const region = { id: 'jangseung', town: '장승골', OX: 0, OY: 0, MW: W, MH: H, START: px(START), HOUSES, yard: YARD, BOARD, WELL, TENTS: [], HEALER: px(HEALER), NPCS: NPCS.map(n => ({ ...n, ...px(n.at) })), SIGHTS, HERB_SPOTS: [], BUL_PILES: [], PROPS: [], PACKS, bots: false, view: [60, 47],
     zoneOf, build, goalAt: { ogong: [112, 28, '지네 굴'], '옛 광산': [111, 20, '옛 광산'] }, safe: new Set(['장승골', '지네 굴']), ropes: [{ x: 112, y: 28 }],
     exits: [{ to: 'jeojat', hit: (x, y) => x >= 143.6 && y > 77 && y < 83, at: [-1.5, -8.5], tag: ['저잣거리 가는 길', 142, 77.2] }], dirt: new Set(['장승골', '지네 굴']),
     kinds: { '장승 고개': ['inmyeon', 'jang'], '솔숲': ['geuseun', 'jangsan'], '숯가마 골': ['samjok', 'club'], '옛 광산': ['dokgak', 'geuseun'] }, zoneLv: { '장승 고개': 8, '솔숲': 9, '숯가마 골': 10, '옛 광산': 12 },
-    box: { '장승골': [45, 35, 76, 60], '솔숲': [0, 0, 77, 51], '옛 광산': [75, 0, 146, 51], '지네 굴': [97, 24, 128, 50], '숯가마 골': [0, 49, 61, 102], '장승 고개': [58, 49, 146, 102] } };
-  window.REGION_JANGSEUNG = { region, id: 'jangseung', name: '장승골', lv: [8, 14], needs: 'won', w: W, h: H, T, TOWN, LAIR, ROADS, HOUSES, BOARD, WELL, START, EXIT, NPCS, HEALER, SIGHTS, POSTS, BITS, SAMS, LAIR_POSTS, WORK, zoneOf, build, YOKAI, EVOLVE, BOSS, QUESTS, STORY, ERRANDS, SMALLTALK, PACKS };
+    box: { '장승골': [38, 29, 83, 71], '솔숲': [0, 0, 77, 51], '옛 광산': [75, 0, 146, 51], '지네 굴': [97, 24, 128, 50], '숯가마 골': [0, 49, 61, 102], '장승 고개': [58, 49, 146, 102] } };
+  window.REGION_JANGSEUNG = { region, id: 'jangseung', name: '장승골', lv: [8, 14], needs: 'won', w: W, h: H, T, TOWN: YARD.box, LAIR, ROADS, HOUSES, BOARD, WELL, START, EXIT, NPCS, HEALER, SIGHTS, POSTS, BITS, SAMS, LAIR_POSTS, WORK, zoneOf, build, YOKAI, EVOLVE, BOSS, QUESTS, STORY, ERRANDS, SMALLTALK, PACKS };
 })();

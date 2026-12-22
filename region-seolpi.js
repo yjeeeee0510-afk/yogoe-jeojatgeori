@@ -3,35 +3,51 @@
 // 자리는 모두 이 지역만의 칸 좌표다: 왼쪽 위가 (0, 0), 크기 146×102. 놀이는 play-seolpi.js, 보스 불개는 boss-bulgae.js.
 (() => {
   const T = { GRASS: 0, PATH: 1, DIRT: 2, WATER: 3, TREE: 4, WALL: 5, HOUSE: 6, FENCE: 7, STONE: 8, ROCK: 9, BOARD: 11, WELL: 12, TENT: 13, ROPE: 14 }; // index.html의 TL과 같은 번호
-  const W = 146, H = 102, TOWN = { x0: 49, y0: 38, x1: 74, y1: 58 }, LAIR = { x0: 21, y0: 8, x1: 45, y1: 27 }, SPLIT = 46; // SPLIT: 북쪽 땅과 남쪽 땅을 가르는 바위 줄
+  const W = 146, H = 102, LAIR = { x0: 21, y0: 8, x1: 45, y1: 27 }, SPLIT = 46; // SPLIT: 북쪽 땅과 남쪽 땅을 가르는 바위 줄
   const inR = (R, x, y) => x >= R.x0 && x <= R.x1 && y >= R.y0 && y <= R.y1;
-  const zoneOf = (x, y) => inR(TOWN, x, y) ? '설피마을' : inR(LAIR, x, y) ? '해 삼킨 터' : y <= SPLIT ? (x < 62 ? '눈보라 봉우리' : '온천 골') : (x < 62 ? '황태 덕장' : '얼음 호수');
+  const zoneOf = (x, y) => YARD.inside(x, y) ? '설피마을' : inR(LAIR, x, y) ? '해 삼킨 터' : y <= SPLIT ? (x < 62 ? '눈보라 봉우리' : '온천 골') : (x < 62 ? '황태 덕장' : '얼음 호수');
 
   // 큰길: [x0, y0, x1, y1] 폭 2칸. 남쪽 끝에서 들어와 마을 문 넷에서 네 땅으로 나간다
   const ROADS = [
     [61, 59, 62, 101],                                            // 남문 → 저잣거리로 가는 남쪽 끝
     [20, 48, 48, 49], [20, 48, 21, 86], [20, 85, 61, 86],         // 서문 → 황태 덕장 고리
     [75, 48, 126, 49], [125, 48, 126, 86], [62, 85, 126, 86],     // 동문 → 얼음 호수 고리
-    [61, 6, 62, 37], [61, 14, 126, 15], [125, 14, 126, 48],       // 북문 → 온천 골 고리
-    [20, 33, 61, 34], [20, 33, 21, 48], [48, 6, 49, 33], [48, 6, 61, 7], // 눈보라 봉우리 고리
+    [61, 6, 62, 30], [61, 14, 126, 15], [125, 14, 126, 48],       // 북문 → 온천 골 고리
+    [20, 32, 37, 33], [36, 28, 37, 33], [36, 28, 61, 29], [20, 32, 21, 48], [48, 6, 49, 29], [48, 6, 61, 7], // 눈보라 봉우리 고리
     [32, 28, 33, 33],                                             // 봉우리 길 → 해 삼킨 터 금줄
   ];
+  const LAKE = { x: 96, y: 67.5, rx: 24.5, ry: 13.5 }, POND = [68.5, 55, 11, 8.4]; // 얼음 호수와 마을 앞 언 못: 걸을 수 있고 미끄럽다. 못은 호수와 이어져 있다
+  // 물가가 구불구불한 얼음판. 칸 좌표(소수도 된다)
+  const wob = a => 1 + 0.07 * Math.sin(a * 3 + 1) + 0.05 * Math.sin(a * 5 + 2.4) + 0.03 * Math.sin(a * 9);
+  const inEll = (x, y, cx, cy, rx, ry) => { const dx = (x - cx) / rx, dy = (y - cy) / ry; return Math.hypot(dx, dy) / wob(Math.atan2(dy, dx)); }; // 1보다 작으면 안쪽
+  // art: 새로 그린 집의 생김새 (towns-art.js). 너와를 얹은 귀틀집이고, 무당집만 새로 엮은 투막집이다
   const HOUSES = [
-    { x: 51, y: 40, w: 6, h: 3, roof: 'straw', name: '황태 곳간', kind: 'store' },
-    { x: 66, y: 40, w: 5, h: 3, roof: 'straw', name: '설피장이 집', kind: 'craft' },
-    { x: 51, y: 52, w: 5, h: 3, roof: 'straw', name: '무당집', kind: 'shrine' },
-    { x: 67, y: 52, w: 5, h: 3, roof: 'tile', name: '역참', kind: 'post' },
-    { x: 57, y: 52, w: 3, h: 3, roof: 'straw', name: '봉수꾼 집' },
+    { x: 43, y: 38, w: 6, h: 3, roof: 'straw', name: '황태 곳간', kind: 'store', art: { roof: 'neowa', wall: 'log', snow: true, s: 1, deco: ['fish', 'smoke'] } },
+    { x: 63, y: 34, w: 5, h: 3, roof: 'straw', name: '설피장이 집', kind: 'craft', art: { roof: 'neowa', wall: 'log', snow: true, s: 2, deco: ['shoes'] } },
+    { x: 42, y: 54, w: 4, h: 3, roof: 'straw', name: '무당집', kind: 'shrine', art: 'tumak' },
+    { x: 71, y: 35, w: 5, h: 3, roof: 'tile', name: '역참', kind: 'post', art: { roof: 'neowa', wall: 'plank', snow: true, s: 3, deco: ['post', 'smoke'] } },
+    { x: 50, y: 62, w: 3, h: 3, roof: 'straw', name: '봉수꾼 집', art: { roof: 'neowa', wall: 'log', snow: true, s: 4, deco: [] } },
   ];
-  const BOARD = [59, 45], WELL = [65, 51], START = [61.5, 50.5], EXIT = { at: [61.5, 97.5], to: '저잣거리' };
+  // 마을 터 (makeTown은 towns.js). 언 못을 안고 둥글게 모인 마을: 울타리로 두르지 않고, 황태를 지키는 곳간과 말을 매는 역참에만 돌담을 쌓았다
+  const YARD = makeTown({ box: [40, 31, 80, 68], land: 'snow', style: 1, houses: HOUSES, ice: POND, lake: (x, y) => inEll(x, y, LAKE.x, LAKE.y, LAKE.rx, LAKE.ry), holes: [[64.5, 52.4], [66.6, 53.6]],
+    roads: [{ at: [[62, 29], [61.6, 35], [57, 41], [54, 48], [54, 56], [56.4, 62], [61, 66], [62, 70]], w: 1.15 }, { at: [[38, 49], [46, 49.5], [54, 50]], w: 1.1 }, { at: [[57, 41], [64, 42], [72, 43], [77.5, 46], [82, 49]], w: 1.1 },
+      { at: [[65.5, 38], [65.5, 42]], w: 0.8 }, { at: [[74, 41], [74, 43.6]], w: 0.9 }, { at: [[47, 44], [50, 46], [54, 48]], w: 0.9 }, { at: [[44, 58], [49, 57.4], [54, 56]], w: 0.8 }, { at: [[52, 65.6], [54, 63], [55.4, 60]], w: 0.8 }],
+    dirt: [[46.5, 42.5, 4, 1.7], [65.6, 38.4, 3.2, 1.5], [45.2, 58.5, 3.6, 1.8], [73.8, 39.6, 3.4, 1.6], [51.6, 66.2, 2.6, 1.3]],
+    yards: [[0, 'snow', [41, 36, 51, 45], [[46, 45], [47, 45]], 'roof'], [3, 'snow', [69, 33, 78, 42], [[73, 42], [74, 42]], 'roof']],
+    open: [[1, [61, 37, 69, 40]], [2, [41, 57, 49, 61]], [4, [48, 65, 55, 67]]],
+    marks: [['rack', 9, 49.5, 34.4, 9, 0.5], ['rack', 9, 67.5, 66.9, 9, 0.5], ['cairn', 1, 57.6, 46.8, 2, 0.8], ['cairn', 1, 59.6, 62.4, 2, 0.8], ['sotdae', 0, 61.6, 47, 0.4, 0.3], ['beacon', 0, 55.4, 38.2, 3.2, 1.4], ['jars', 1, 43, 42.4, 1.7, 0.5], ['jars', 1, 53.8, 65.6, 1.7, 0.5]],
+    props: [['shoes', 62.2, 39.2, 1.4, 0.3], ['sled', 68.6, 39.6, 1.7, 0.4], ['wood', 62, 36.8, 1, 0.3], ['altar', 47.8, 58.8, 0.8, 0.35], ['candles', 43, 60.4, 0.5, 0.25], ['horse', 76.2, 40.2, 1.5, 0.35], ['haystack', 70.8, 40.8, 1.3, 0.4], ['wood', 49.4, 66.4, 1, 0.3], ['bench', 57.4, 52.6, 1.1, 0.4], ['sled', 60.2, 58.2, 1.7, 0.4], ['crates', 49.5, 42, 1, 0.4]],
+    grove: ['fir'], thick: (x, y) => { const e = Math.min(x - 39, 81 - x, y - 30, 69 - y); return e < 3 ? 0.24 : 0.07; }, clear: [[56, 43], [60, 44], [57, 59], [61, 43]] });
+  const BEACON = [55.4, 38.2]; // 마을 봉수대. 불개를 물리치면 다시 타오른다
+  const BOARD = [56, 43], WELL = [60, 44], START = [54.5, 50.5], EXIT = { at: [61.5, 97.5], to: '저잣거리' };
   // kind는 새 그림이 오기 전까지 세워 둘 임시 그림이다
   const NPCS = [
-    { id: 'halmeom', polite: true, name: '덕장 할멈', kind: 'jumo', at: [55, 44.6], face: 1 },
-    { id: 'seolpi', name: '설피장이', kind: 'peddler', at: [67.5, 44.6], face: -1 },
-    { id: 'bongsu', name: '봉수꾼', kind: 'smith', at: [59.4, 56.4], face: 1 },
-    { id: 'post', name: '역참 포졸', kind: 'pojol', at: [69, 56.4], face: -1 },
+    { id: 'halmeom', polite: true, name: '덕장 할멈', kind: 'jumo', at: [44.6, 42.6], face: 1 },
+    { id: 'seolpi', name: '설피장이', kind: 'peddler', at: [66.6, 38.8], face: -1 },
+    { id: 'bongsu', name: '봉수꾼', kind: 'smith', at: [52.2, 66.4], face: 1 },
+    { id: 'post', name: '역참 포졸', kind: 'pojol', at: [72.4, 39.8], face: -1 },
   ];
-  const HEALER = [53.5, 56.4];
+  const HEALER = [45, 58.8];
 
   // 명소 여덟. 새로 그리는 것: spring 온천 · beacon 봉수대 · hole 얼음 낚시 구멍
   const SIGHTS = [
@@ -41,21 +57,17 @@
     { n: '꺼진 봉수대', x: 55, y: 22, k: 'beacon' }, { n: '얼어붙은 산막 터', x: 9, y: 26, k: 'ruin' },
   ];
   // 놀이 자리. 하는 방법은 play-seolpi.js
-  const WORK = { sieve: [[53, 43], [69, 43], [52, 55], [58, 55]], thinice: [[92, 70], [98, 65], [101, 70]], bell: [[76, 37], [98, 18], [120, 34]], ball: [36, 37], giants: [[26, 37], [46, 37], [35, 44]], beacon: [[52, 28], [52, 10], [37, 5], [18, 12]] };
+  const WORK = { sieve: [0, 1, 2, 4].map(i => [HOUSES[i].x + Math.floor(HOUSES[i].w / 2), HOUSES[i].y + 3]), thinice: [[92, 70], [98, 65], [101, 70]], bell: [[84, 36], [98, 18], [120, 34]], ball: [33, 38], giants: [[26, 37], [37, 44], [30, 43]], beacon: [[52, 28], [52, 10], [37, 5], [18, 12]] };
   const THIN = [97, 68, 8, 5];                                         // 얇은 얼음 [가운데 x, y, 반지름 x, y]
   const WORK_AT = Object.values(WORK).flatMap(v => typeof v[0] === 'number' ? [v] : v);
-  const BITS = [[39, 58], [25, 70], [53, 64], [12, 68], [39, 90]];     // 그을린 털
+  const BITS = [[36, 58], [25, 70], [54, 71], [12, 68], [39, 90]];     // 그을린 털
   const SAMS = [[16, 53], [38, 70], [55, 76], [10, 80], [33, 90], [26, 64]]; // 바람에 날린 황태 (덕장 할멈 부탁)
   const SHOES = [[68, 27], [78, 30], [90, 36], [99, 12], [112, 12]];   // 야광귀가 숨긴 신발 (설피장이 부탁)
-  const LAKE = { x: 93.5, y: 67.5, rx: 27, ry: 13.5 };                 // 얼음 호수: 걸을 수 있고 미끄럽다
   const SPRINGS = [[93, 31, 4.6, 2.8], [80, 24, 3.2, 2.2], [108, 23, 3.2, 2], [83, 41, 3.4, 2], [104, 41, 3, 1.8], [136, 30, 3.2, 2.6]]; // 온천 [가운데 x, y, 반지름 x, y]
-  const FIRES = [[59, 72], [18, 62], [36, 83], [35, 51], [23, 41], [46, 31], [58, 10], [64, 27], [80, 51], [123, 60], [100, 83], [123, 28], [92, 12], [128, 84], [80, 83], [17, 23]]; // 모닥불: 눈보라를 막아 준다
-  const RACKS = [[4, 54, 9], [28, 55, 9], [42, 55, 9], [28, 61, 9], [42, 61, 9], [28, 67, 9], [42, 67, 9], [4, 74, 10], [28, 73, 9], [44, 74, 9]]; // 황태 덕 [x, y, 길이]
+  const FIRES = [[59, 72], [18, 62], [36, 83], [35, 51], [23, 41], [57, 25], [58, 10], [65, 26], [83, 51], [123, 60], [100, 83], [123, 28], [92, 12], [128, 84], [80, 83], [17, 23], [57, 59], [64, 45]]; // 모닥불: 눈보라를 막아 준다
+  const RACKS = [[4, 54, 9], [28, 55, 9], [25, 79, 9], [28, 61, 9], [42, 79, 9], [28, 67, 9], [4, 74, 10], [28, 73, 9], [44, 74, 9]]; // 황태 덕 [x, y, 길이]
 
-  // 물가가 구불구불한 얼음판. 칸 좌표(소수도 된다)
-  const wob = a => 1 + 0.07 * Math.sin(a * 3 + 1) + 0.05 * Math.sin(a * 5 + 2.4) + 0.03 * Math.sin(a * 9);
-  const inEll = (x, y, cx, cy, rx, ry) => { const dx = (x - cx) / rx, dy = (y - cy) / ry; return Math.hypot(dx, dy) / wob(Math.atan2(dy, dx)); }; // 1보다 작으면 안쪽
-  const ice = (x, y) => inEll(x, y, LAKE.x, LAKE.y, LAKE.rx, LAKE.ry) < 1;
+  const ice = (x, y) => inEll(x, y, LAKE.x, LAKE.y, LAKE.rx, LAKE.ry) < 1 || (YARD.inside(Math.floor(x), Math.floor(y)) && YARD.iceAt(x, y) < 1);
   const spring = (x, y, pad = 0) => SPRINGS.some(([a, b, rx, ry]) => inEll(x, y, a + 0.5, b + 0.5, rx + pad, ry + pad) < 1);
 
   function build(G, hash) { // 칸 지도 G(W×H)를 채운다
@@ -68,9 +80,7 @@
       const dx = (x - 33) / 11.6, dy = (y - 17.5) / 9.1; set(x, y, dx ** 4 + dy ** 4 < 1 ? T.GRASS : T.ROCK); }
     for (const [a, b, c, d] of ROADS) for (let y = b; y <= d; y++) for (let x = a; x <= c; x++) set(x, y, T.PATH);
     for (let x = 32; x <= 33; x++) set(x, LAIR.y1, T.ROPE);
-    for (let y = TOWN.y0; y <= TOWN.y1; y++) for (let x = TOWN.x0; x <= TOWN.x1; x++) set(x, y, x === TOWN.x0 || x === TOWN.x1 || y === TOWN.y0 || y === TOWN.y1 ? T.FENCE : T.DIRT);
-    for (let y = TOWN.y0; y <= TOWN.y1; y++) { set(61, y, T.PATH); set(62, y, T.PATH); }
-    for (let x = TOWN.x0; x <= TOWN.x1; x++) { set(x, 48, T.PATH); set(x, 49, T.PATH); }
+    YARD.place(set);
     for (const h of HOUSES) for (let y = h.y; y < h.y + h.h; y++) for (let x = h.x; x < h.x + h.w; x++) set(x, y, T.HOUSE);
     set(BOARD[0], BOARD[1], T.BOARD); set(WELL[0], WELL[1], T.WELL);
     for (const S of SIGHTS) for (let y = S.y - 4; y <= S.y + 4; y++) for (let x = S.x - 7; x <= S.x + 7; x++) {
@@ -151,6 +161,7 @@
     for (const [x, y, n] of RACKS) if (near((x + n / 2) * 48, (y + 0.9) * 48) || near(x * 48, y * 48) || near((x + n) * 48, y * 48)) L.push({ y: (y + 0.9) * 48, d: () => drawRack(x * 48, (y + 0.9) * 48, n) });
     for (const F of FIRES) { const [x, y] = fireAt(F); if (near(x, y)) L.push({ y, d: () => drawFire(x, y, t) }); }
     for (const S of SIGHTS) if (S.k === 'beacon' && near((S.x + 0.5) * 48, (S.y + 1) * 48)) L.push({ y: (S.y + 1) * 48, d: () => drawBeacon((S.x + 0.5) * 48, (S.y + 1) * 48, t, !!state.bossWon.bulgae) });
+    if (state.bossWon.bulgae) { const x = BEACON[0] * 48, y = BEACON[1] * 48; if (near(x, y)) L.push({ y: y + 1, d: () => { const q = pen(x, y - 172), k = Math.floor(t * 8) % 3; q('#c8482a', -30, -30 - k * 3, 60, 33 + k * 3); q('#ff9a40', -18, -42 + k * 3, 39, 42); q('#ffe08a', -9, -21, 18, 21); } }); }
     for (const [a, b, rx, ry] of SPRINGS) { const x = (a + 0.5) * 48, y = (b + 0.5) * 48; if (!near(x, y)) continue; // 김: 물 앞쪽에서 피어오른다
       L.push({ y: y + ry * 48, d: () => { for (let k = 0; k < 9; k++) { const p = (t * 0.22 + k / 9) % 1, X = x + Math.sin(k * 2.4) * rx * 34 + Math.sin(t * 0.8 + k) * 12, Y = y + Math.cos(k * 1.7) * ry * 26 - p * 90, s = 24 + p * 36; ctx.globalAlpha = 0.26 * Math.sin(p * Math.PI); ctx.fillStyle = '#ffffff'; ctx.fillRect(Math.round((X - s / 2) / 3) * 3, Math.round(Y / 3) * 3, Math.round(s / 3) * 3, 15); ctx.fillRect(Math.round((X - s / 3) / 3) * 3, Math.round(Y / 3) * 3 - 9, Math.round(s / 4.5) * 3, 9); } ctx.globalAlpha = 1; } }); }
   }
@@ -159,20 +170,20 @@
   // 무리: [영역, 우두머리 or null, 졸개 목록, 레벨, 칸 x, 칸 y]. yagwang 야광귀 · dalgyal 달걀귀 · palcheok 팔척귀
   const yg = 'yagwang', dg = 'dalgyal', pc = 'palcheok', cg = 'changgwi', ed = 'eoduk', sm = 'sammokgu', du = 'dueok';
   const PACKS = [
-    ['황태 덕장', null, [yg, sm], 19, 54, 80], ['황태 덕장', null, [yg, yg], 19, 54, 92], ['황태 덕장', null, [yg, sm], 19, 45, 51], ['황태 덕장', null, [sm, sm], 19, 27, 58],
-    ['황태 덕장', null, [yg, yg], 19, 39, 64], ['황태 덕장', null, [yg, sm], 20, 14, 57], ['황태 덕장', null, [sm, sm], 20, 5, 82], ['황태 덕장', yg, [yg, sm], 20, 25, 92],
+    ['황태 덕장', null, [yg, sm], 19, 54, 80], ['황태 덕장', null, [yg, yg], 19, 54, 92], ['황태 덕장', null, [yg, sm], 19, 36, 52], ['황태 덕장', null, [sm, sm], 19, 27, 58],
+    ['황태 덕장', null, [yg, yg], 19, 37, 64], ['황태 덕장', null, [yg, sm], 20, 14, 57], ['황태 덕장', null, [sm, sm], 20, 5, 82], ['황태 덕장', yg, [yg, sm], 20, 25, 92],
     ['황태 덕장', null, [yg, yg], 20, 40, 93], ['황태 덕장', null, [yg, sm], 20, 10, 93],
-    ['얼음 호수', null, [dg, cg], 20, 71, 66], ['얼음 호수', null, [dg, dg], 20, 84, 58], ['얼음 호수', null, [dg, ed], 20, 70, 79], ['얼음 호수', null, [dg, dg], 20, 86, 73],
+    ['얼음 호수', null, [dg, cg], 20, 72, 72], ['얼음 호수', null, [dg, dg], 20, 84, 58], ['얼음 호수', null, [dg, ed], 20, 70, 79], ['얼음 호수', null, [dg, dg], 20, 86, 73],
     ['얼음 호수', null, [dg, cg], 20, 98, 56], ['얼음 호수', null, [dg, dg], 20, 104, 64], ['얼음 호수', null, [cg, ed], 20, 82, 91], ['얼음 호수', dg, [dg, dg], 21, 106, 73],
     ['얼음 호수', null, [dg, dg], 21, 113, 68], ['얼음 호수', null, [cg, ed], 21, 105, 92], ['얼음 호수', null, [cg, ed], 21, 135, 56], ['얼음 호수', null, [dg, dg], 21, 95, 77],
     ['얼음 호수', null, [cg, ed], 21, 136, 72], ['얼음 호수', null, [dg, cg], 21, 117, 54], ['얼음 호수', null, [dg, ed], 21, 120, 78], ['얼음 호수', null, [cg, ed], 21, 133, 90], ['얼음 호수', null, [dg, dg], 20, 90, 65],
-    ['온천 골', null, [yg, cg], 21, 70, 32], ['온천 골', null, [yg, yg], 21, 72, 21], ['온천 골', null, [cg, ed], 21, 72, 8], ['온천 골', null, [du, ed], 21, 88, 21], ['온천 골', null, [yg, du], 21, 82, 34],
+    ['온천 골', null, [yg, cg], 21, 69, 26], ['온천 골', null, [yg, yg], 21, 72, 21], ['온천 골', null, [cg, ed], 21, 72, 8], ['온천 골', null, [du, ed], 21, 88, 21], ['온천 골', null, [yg, du], 21, 82, 34],
     ['온천 골', null, [cg, ed], 21, 97, 39], ['온천 골', null, [yg, yg], 21, 101, 28], ['온천 골', null, [du, cg], 22, 87, 7], ['온천 골', null, [du, ed], 22, 104, 7], ['온천 골', du, [ed], 22, 118, 22],
     ['온천 골', null, [cg, ed], 22, 119, 8], ['온천 골', null, [yg, cg], 22, 115, 41], ['온천 골', null, [du, ed], 22, 135, 9], ['온천 골', null, [yg, cg], 22, 136, 23], ['온천 골', null, [du, ed], 22, 134, 39],
-    ['눈보라 봉우리', null, [pc, sm], 22, 42, 40], ['눈보라 봉우리', null, [pc, pc], 22, 30, 41], ['눈보라 봉우리', null, [pc, du], 22, 11, 44], ['눈보라 봉우리', null, [pc, pc], 22, 13, 36],
-    ['눈보라 봉우리', null, [du, sm], 22, 55, 30], ['눈보라 봉우리', null, [pc, du], 23, 54, 12], ['눈보라 봉우리', null, [pc, sm], 23, 55, 3], ['눈보라 봉우리', pc, [pc, du], 23, 40, 4],
+    ['눈보라 봉우리', null, [pc, sm], 22, 23, 43], ['눈보라 봉우리', null, [pc, pc], 22, 30, 41], ['눈보라 봉우리', null, [pc, du], 22, 11, 44], ['눈보라 봉우리', null, [pc, pc], 22, 13, 36],
+    ['눈보라 봉우리', null, [du, sm], 22, 57, 23], ['눈보라 봉우리', null, [pc, du], 23, 54, 12], ['눈보라 봉우리', null, [pc, sm], 23, 55, 3], ['눈보라 봉우리', pc, [pc, du], 23, 40, 4],
     ['눈보라 봉우리', null, [pc, pc], 23, 27, 4], ['눈보라 봉우리', null, [du, pc], 23, 14, 5], ['눈보라 봉우리', null, [pc, sm], 23, 6, 14], ['눈보라 봉우리', null, [pc, pc], 23, 15, 19],
-    ['눈보라 봉우리', null, [du, sm], 23, 16, 29], ['눈보라 봉우리', null, [pc, du], 22, 38, 30], ['눈보라 봉우리', null, [pc, pc], 23, 4, 34], ['눈보라 봉우리', null, [du, sm], 22, 26, 30], ['눈보라 봉우리', null, [pc], 23, 5, 4],
+    ['눈보라 봉우리', null, [du, sm], 23, 16, 29], ['눈보라 봉우리', null, [pc, du], 22, 33, 30], ['눈보라 봉우리', null, [pc, pc], 23, 4, 34], ['눈보라 봉우리', null, [du, sm], 22, 26, 30], ['눈보라 봉우리', null, [pc], 23, 5, 4],
   ];
   const SMALLTALK = {
     halmeom: ['황태는 얼었다 녹았다 해야 맛이 들지. 사람도 그렇다우.', '바람 소리가 커지거든 불 곁으로 붙어요.'],
@@ -193,7 +204,7 @@
     palcheok: { name: '구척귀', skill: '하늘 손바닥', shape: 'ring', r: 125, at: 'target', mult: 1.35 },
   };
   const QUESTS = [
-    { id: 'yagwang1', title: '빛나는 맨발', lv: 19, text: '황태 덕장에서 야광귀 한 마리를 봉인하세요', kind: 'seal', target: 'yagwang', n: 1, at: [39, 64], xpF: 0.05, gold: 220, seals: 4 },
+    { id: 'yagwang1', title: '빛나는 맨발', lv: 19, text: '황태 덕장에서 야광귀 한 마리를 봉인하세요', kind: 'seal', target: 'yagwang', n: 1, at: [37, 64], xpF: 0.05, gold: 220, seals: 4 },
     { id: 'deokjang9', title: '덕장 지키기', lv: 19, text: '황태 덕장의 요괴를 9마리 물리치세요', kind: 'kill', zone: '황태 덕장', n: 9, at: [27, 58], xpF: 0.05, gold: 230, potions: 3 },
     { id: 'sieve4', title: '체를 걸어 둔 집', lv: 19, text: '집 넷에 체를 걸고 구멍을 세는 야광귀를 잡으세요', kind: 'sieve', n: 4, at: WORK.sieve[0], xpF: 0.04, gold: 240, seals: 3 },
     { id: 'thin3', title: '얇은 얼음 건너기', lv: 20, text: '깨지기 쉬운 얼음 위에서 황태 짐 셋을 찾으세요', kind: 'thinice', n: 3, at: WORK.thinice[0], xpF: 0.04, gold: 250, potions: 3 },
@@ -265,13 +276,13 @@
     if (Math.floor(t * 3 + f.x) % 3 === 0) { q('#ffffff', 18, -33, 3, 9); q('#ffffff', 15, -30, 9, 3); }
   }
   const px = ([x, y]) => ({ x: x * 48, y: y * 48 });
-  const region = { id: 'seolpi', town: '설피마을', OX: 0, OY: 0, MW: W, MH: H, START: px(START), HOUSES, BOARD, WELL, TENTS: [], HEALER: px(HEALER), NPCS: NPCS.map(n => ({ ...n, ...px(n.at) })), SIGHTS, HERB_SPOTS: [], BUL_PILES: [], PROPS: [], PACKS, bots: false, view: [61, 48], snow: true, dawn: true, xpCap: 24, drawFind, drawBeacon, SHOES, THIN, BOSS, LAIR, LAIR_GATES, bossKey: 'bulgae', PLAY: window.PLAY_SEOLPI,
+  const region = { id: 'seolpi', town: '설피마을', OX: 0, OY: 0, MW: W, MH: H, START: px(START), HOUSES, yard: YARD, BOARD, WELL, TENTS: [], HEALER: px(HEALER), NPCS: NPCS.map(n => ({ ...n, ...px(n.at) })), SIGHTS, HERB_SPOTS: [], BUL_PILES: [], PROPS: [], PACKS, bots: false, view: [58, 47], snow: true, dawn: true, xpCap: 24, drawFind, drawBeacon, SHOES, THIN, BOSS, LAIR, LAIR_GATES, bossKey: 'bulgae', PLAY: window.PLAY_SEOLPI,
     lair: { zone: '해 삼킨 터', open: '해 삼킨 터의 금줄이 풀렸다', chat: '해 삼킨 터의 금줄이 풀렸습니다! 눈보라 봉우리 가운데로 가세요' }, goalAt: { '눈보라 봉우리': [49, 20, '눈보라 봉우리'], bulgae: [33, 29, '해 삼킨 터'] },
     finds: { bits: { name: '그을린 털', col: '#ffb080', done: '그을린 털을 다 모았다 · 덕장 할멈에게 보여 주세요' }, sams: { npc: 'halmeom', name: '황태', col: '#ecc67c', done: '황태를 다 주웠다 · 덕장 할멈에게 돌아가세요' }, shoes: { npc: 'seolpi', name: '신발 한 짝', col: '#e0c888', done: '신발을 다 찾았다 · 설피장이에게 돌아가세요' } },
     zoneOf, build, paint, scenery, lights, ice, spring, FIRES, safe: new Set(['설피마을', '해 삼킨 터']), calm: new Set(['설피마을', '해 삼킨 터']), ropes: [{ x: 33, y: 28 }],
     exits: [{ to: 'jeojat', hit: (x, y) => y > 99.6 && x > 58 && x < 66, at: [116.5, -7], how: '설령으로 넘어간다', tag: ['저잣거리 가는 길', 62, 98] }],
     dirt: new Set(['설피마을']), pal: { '황태 덕장': 'snow', '얼음 호수': 'snow', '온천 골': 'spa', '눈보라 봉우리': 'peak', '해 삼킨 터': 'crag', '설피마을': 'snow' },
     kinds: { '황태 덕장': [yg, sm], '얼음 호수': [dg, cg, ed], '온천 골': [yg, cg, ed, du], '눈보라 봉우리': [pc, sm, du] }, zoneLv: { '황태 덕장': 19, '얼음 호수': 20, '온천 골': 21, '눈보라 봉우리': 23 },
-    box: { '설피마을': [46, 35, 78, 61], '황태 덕장': [0, 45, 63, 102], '얼음 호수': [60, 45, 146, 102], '온천 골': [60, 0, 146, 48], '눈보라 봉우리': [0, 0, 63, 48], '해 삼킨 터': [18, 5, 48, 30] } };
-  window.REGION_SEOLPI = { region, id: 'seolpi', name: '설피마을', lv: [19, 24], w: W, h: H, T, TOWN, LAIR, ROADS, HOUSES, BOARD, WELL, START, EXIT, NPCS, HEALER, SIGHTS, FIRES, RACKS, SPRINGS, zoneOf, build, YOKAI, EVOLVE, QUESTS, STORY, ERRANDS, BITS, SAMS, SHOES, WORK, BOSS, LAIR_GATES, POSTS: [], LAIR_POSTS: [], SMALLTALK, PACKS };
+    box: { '설피마을': [38, 29, 83, 71], '황태 덕장': [0, 45, 63, 102], '얼음 호수': [60, 45, 146, 102], '온천 골': [60, 0, 146, 48], '눈보라 봉우리': [0, 0, 63, 48], '해 삼킨 터': [18, 5, 48, 30] } };
+  window.REGION_SEOLPI = { region, id: 'seolpi', name: '설피마을', lv: [19, 24], w: W, h: H, T, TOWN: YARD.box, LAIR, ROADS, HOUSES, BOARD, WELL, START, EXIT, NPCS, HEALER, SIGHTS, FIRES, RACKS, SPRINGS, zoneOf, build, YOKAI, EVOLVE, QUESTS, STORY, ERRANDS, BITS, SAMS, SHOES, WORK, BOSS, LAIR_GATES, POSTS: [], LAIR_POSTS: [], SMALLTALK, PACKS };
 })();
