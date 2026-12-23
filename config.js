@@ -216,6 +216,90 @@ window.CONFIG = {
   yeok_tide_part: { value: 0.45, min: 0.1, max: 0.8, step: 0.05 }, // 3단계: 물에 잠기는 싸움터의 비율
   // ---- 바람섬 ----
   wind_on: { value: 1, min: 0, max: 1, step: 1 },               // 섬의 바람 (0이면 끈다)
+  // 깊은 밤 (night.js)
+  night_lamp_r: { value: 235, min: 80, max: 600, step: 5 }, // 사냥꾼 등불이 비추는 반지름, px
+  night_post_r: { value: 300, min: 80, max: 700, step: 10 }, // 길가의 등이 비추는 반지름, px
+  night_post_time: { value: 60, min: 5, max: 300, step: 5 }, // 길가의 등이 타는 시간, 초
+  night_fade: { value: 110, min: 10, max: 300, step: 5 }, // 빛이 어둠으로 스러지는 폭, px
+  night_dim_low: { value: 0.2, min: 0.05, max: 1, step: 0.01 }, // 밤 밝기 '어둡게': 먼 곳에 남는 밝기
+  night_dim: { value: 0.3, min: 0.05, max: 1, step: 0.01 }, // 밤 밝기 '보통'
+  night_dim_high: { value: 0.44, min: 0.05, max: 1, step: 0.01 }, // 밤 밝기 '밝게'
+  night_town: { value: 0.42, min: 0, max: 1, step: 0.02 }, // 마을 안이 어두운 정도 (1이면 바깥과 같다)
+  night_slow: { value: 0.75, min: 0.2, max: 1, step: 0.05 }, // 빛 안에 든 요괴의 걸음 배수
+  night_dark_dmg: { value: 0.2, min: 0, max: 1, step: 0.05 }, // 어둠 속 요괴가 더 아프게 치는 정도
+  night_rush_warn: { value: 0.75, min: 0.2, max: 3, step: 0.05 }, // 눈빛이 붉어진 뒤 덮치기까지, 초
+  night_rush_speed: { value: 640, min: 100, max: 1500, step: 20 }, // 덮치는 빠르기, px/초
+  night_rush_len: { value: 360, min: 100, max: 800, step: 10 }, // 덮치는 거리, px
+  night_rush_mult: { value: 1.3, min: 0.5, max: 4, step: 0.1 }, // 덮치기 피해 배수
+  night_rush_cd: { value: 6, min: 1, max: 30, step: 0.5 }, // 덮치고 나서 다시 덮치기까지, 초
+  night_foe_stun: { value: 1.6, min: 0, max: 6, step: 0.1 }, // 밤 버릇을 깨뜨렸을 때 요괴가 멍한 시간, 초
+  night_grow_time: { value: 9, min: 1, max: 60, step: 0.5 }, // 그슨대가 어둠에서 다 커지는 데 걸리는 시간, 초
+  night_shrink_time: { value: 2.2, min: 0.2, max: 20, step: 0.1 }, // 그슨대가 빛 안에서 다 작아지는 데 걸리는 시간, 초
+  night_gloom_size: { value: 0.7, min: 0, max: 2, step: 0.05 }, // 다 커진 그슨대가 더 큰 정도
+  night_gloom_dmg: { value: 0.5, min: 0, max: 2, step: 0.05 }, // 다 커진 그슨대가 더 아프게 치는 정도
+  night_gloom_guard: { value: 0.4, min: 0, max: 0.9, step: 0.05 }, // 다 커진 그슨대가 덜 아픈 정도
+  night_dive_see: { value: 460, min: 100, max: 900, step: 10 }, // 인면조가 켜진 등을 알아보는 거리, px
+  night_dive_cd: { value: 8, min: 1, max: 40, step: 0.5 }, // 인면조가 곤두박질하는 간격, 초
+  night_dive_warn: { value: 1.1, min: 0.3, max: 4, step: 0.1 }, // 곤두박질 자리가 보이는 시간, 초
+  night_dive_r: { value: 100, min: 30, max: 300, step: 5 }, // 곤두박질에 맞는 반지름, px
+  night_dive_mult: { value: 1.7, min: 0.5, max: 5, step: 0.1 }, // 곤두박질 피해 배수
+  night_dive_stun: { value: 2.4, min: 0, max: 8, step: 0.1 }, // 땅에 박힌 인면조와 부리가 박힌 주둥이닷발이 멍한 시간, 초
+  night_steal_see: { value: 460, min: 100, max: 900, step: 10 }, // 삼족구가 켜진 등을 알아보는 거리, px
+  night_steal_cd: { value: 9, min: 1, max: 60, step: 1 }, // 삼족구가 불을 다시 노리기까지, 초
+  night_steal_time: { value: 7, min: 1, max: 30, step: 0.5 }, // 불을 물고 달아나는 시간. 지나면 삼킨다, 초
+  night_steal_run: { value: 1.2, min: 0.5, max: 3, step: 0.05 }, // 불을 물고 달아나는 걸음 배수
+  night_steal_heal: { value: 0.25, min: 0, max: 1, step: 0.05 }, // 불을 삼키면 낫는 체력
+  night_ember_time: { value: 20, min: 0, max: 120, step: 1 }, // 불씨를 되찾으면 사냥꾼의 등불이 밝아지는 시간, 초
+  night_ember_lamp: { value: 1.35, min: 1, max: 3, step: 0.05 }, // 그동안 등불 반지름 배수
+  night_fake_mult: { value: 1.6, min: 1, max: 4, step: 0.1 }, // 등불인 척하는 장자마리를 먼저 쳤을 때 피해 배수
+  night_beak_len: { value: 330, min: 100, max: 700, step: 10 }, // 주둥이닷발이 부리를 내지르는 거리, px
+  night_beak_cd: { value: 5.5, min: 1, max: 30, step: 0.5 }, // 부리를 내지르는 간격, 초
+  night_beak_warn: { value: 0.85, min: 0.2, max: 3, step: 0.05 }, // 부리 끝이 반짝이는 시간, 초
+  night_beak_mult: { value: 1.4, min: 0.5, max: 5, step: 0.1 }, // 부리 피해 배수
+  night_song_cd: { value: 9, min: 1, max: 40, step: 0.5 }, // 인어가 다시 노래하기까지, 초
+  night_song_time: { value: 6, min: 1, max: 20, step: 0.5 }, // 노래하는 시간, 초
+  night_song_lamp: { value: 0.5, min: 0.1, max: 1, step: 0.05 }, // 노래를 듣는 동안 사냥꾼 등불의 반지름 배수
+  night_cave_floor: { value: 20, min: 2, max: 200, step: 1 }, // 끝없는 굴이 어두워지고 요괴가 밤 버릇을 쓰기 시작하는 층 (바람섬을 마친 뒤)
+  // 깊은 밤 놀이 (play-night.js)
+  ember_time: { value: 13, min: 3, max: 90, step: 1 }, // 불씨 나르기: 불씨가 타는 시간, 초 (등을 켤 때마다 다시 찬다)
+  ember_hit: { value: 2, min: 0, max: 20, step: 0.5 }, // 맞을 때마다 줄어드는 불씨, 초
+  ward_hp: { value: 5, min: 1, max: 30, step: 1 }, // 장승 곁 지키기: 등 하나가 견디는 횟수
+  ward_foes: { value: 4, min: 1, max: 12, step: 1 }, // 첫 물결의 요괴 수 (물결마다 하나씩 는다)
+  ward_foe_hp: { value: 0.55, min: 0.1, max: 3, step: 0.05 }, // 몰려오는 요괴의 체력 배수
+  ward_walk: { value: 0.75, min: 0.2, max: 2, step: 0.05 }, // 등으로 가는 걸음 배수
+  ward_gnaw: { value: 1.7, min: 0.3, max: 10, step: 0.1 }, // 등을 한 번 무는 간격, 초
+  net_show: { value: 0.7, min: 0.2, max: 3, step: 0.05 }, // 도깨비불 그물: 불 하나가 떠 있는 시간, 초
+  net_miss: { value: 2, min: 1, max: 9, step: 1 }, // 헛그물을 이만큼 던지면 불이 흩어진다
+  ford_time: { value: 26, min: 5, max: 120, step: 1 }, // 물때 건너기: 밀물이 들기까지, 초
+  ford_wide: { value: 78, min: 20, max: 300, step: 2 }, // 널길에서 이만큼 벗어나면 뻘에 빠진다, px
+  ford_slow: { value: 0.5, min: 0.1, max: 1, step: 0.05 }, // 뻘에 빠졌을 때 걸음 배수
+  // 깊은 밤의 보스 (boss-night.js)
+  nboss_grow: { value: 0.04, min: 0, max: 0.2, step: 0.005 }, // 다시 겨룰 때 레벨 하나마다 세지는 비율
+  nboss_again: { value: 0.35, min: 0, max: 1, step: 0.05 }, // 두 번째부터 받는 보상의 비율
+  ogongN_hp: { value: 240000, min: 10000, max: 900000, step: 5000 }, // 그믐 괴오공의 체력
+  ogongN_atk: { value: 260, min: 20, max: 900, step: 5 }, // 그믐 괴오공의 공격
+  ogongN_fire: { value: 24, min: 3, max: 90, step: 1 }, // 장승의 불이 타는 시간, 초
+  ogongN_see: { value: 290, min: 80, max: 700, step: 10 }, // 불빛이 닿아 솟을 자리가 보이는 거리, px
+  ogongN_safe: { value: 150, min: 60, max: 400, step: 10 }, // 그믐 어둠을 막아 주는 거리, px
+  ogongN_late: { value: 0.55, min: 0.1, max: 2, step: 0.05 }, // 어둠 속에서 솟을 자리가 보이는 때 (솟기 몇 초 전)
+  ogongN_dive_cd: { value: 8, min: 2, max: 30, step: 0.5 }, // 땅파기 간격, 초
+  ogongN_dive_time: { value: 1.6, min: 0.6, max: 5, step: 0.1 }, // 땅속에 있는 시간, 초
+  ogongN_stuck: { value: 4, min: 1, max: 12, step: 0.5 }, // 장승에 걸려 있는 시간, 초
+  ogongN_gloom_cd: { value: 17, min: 5, max: 60, step: 1 }, // 그믐 어둠 간격, 초
+  ogongN_gloom: { value: 3.2, min: 1, max: 9, step: 0.1 }, // 그믐 어둠이 밀려오기까지, 초
+  ogongN_gloom_mult: { value: 2.2, min: 0.2, max: 6, step: 0.1 }, // 그믐 어둠의 피해 배율
+  yeoksinN_hp: { value: 280000, min: 10000, max: 900000, step: 5000 }, // 그믐 역신의 체력
+  yeoksinN_atk: { value: 280, min: 20, max: 900, step: 5 }, // 그믐 역신의 공격
+  yeoksinN_fog_cd: { value: 11, min: 3, max: 60, step: 1 }, // 안개가 다시 끼기까지, 초
+  yeoksinN_fog: { value: 15, min: 3, max: 60, step: 1 }, // 안개가 이어지는 시간, 초
+  yeoksinN_lamp: { value: 0.72, min: 0.2, max: 1, step: 0.02 }, // 안개 속에서 줄어드는 등불 배율
+  yeoksinN_see: { value: 380, min: 80, max: 900, step: 10 }, // 처용 얼굴 앞 불빛이 닿는 거리, px
+  yeoksinN_fire: { value: 14, min: 2, max: 60, step: 1 }, // 문 앞의 불이 타는 시간, 초
+  yeoksinN_rest: { value: 16, min: 2, max: 90, step: 1 }, // 같은 문에 다시 불을 켜기까지, 초
+  yeoksinN_found: { value: 4, min: 1, max: 12, step: 0.5 }, // 그림자가 드러나 멈춘 시간, 초
+  yeoksinN_weak: { value: 1.5, min: 1, max: 4, step: 0.1 }, // 멈춘 동안 받는 피해 배율
+  yeoksinN_turn: { value: 1.7, min: 0.5, max: 6, step: 0.1 }, // 안개 속에서 손을 뻗는 간격, 초
+  yeoksinN_fake: { value: 0.6, min: 0, max: 2, step: 0.05 }, // 헛것의 공격 배율
   wind_every: { value: 20, min: 6, max: 120, step: 1 },         // 바람 방향이 바뀌는 간격, 초
   wind_warn: { value: 3, min: 0, max: 15, step: 0.5 },          // 바뀌기 전에 미리 알리는 시간, 초
   wind_fast: { value: 0.2, min: 0, max: 0.6, step: 0.05 },      // 등바람일 때 빨라지는 걸음의 몫
@@ -236,6 +320,55 @@ window.CONFIG = {
   fire_heal: { value: 0.08, min: 0, max: 0.5, step: 0.01 },  // 놓치고 다시 모일 때 낫는 체력 비율
   fire_stun: { value: 2.4, min: 0, max: 8, step: 0.1 },      // 갓 쓴 불을 맞힌 뒤 멍한 시간, 초
   fire_back: { value: 1.5, min: 1, max: 4, step: 0.1 },      // 갓 쓴 불을 친 한 대의 피해 배율
+  // ---- 새 요괴 (foes-villages.js) ----
+  foe_open: { value: 1.4, min: 1, max: 4, step: 0.1 },       // 새 요괴가 빈틈을 드러낸 동안 받는 피해 배율
+  yong_stun: { value: 2.4, min: 0, max: 8, step: 0.1 },      // 용갈이 머리가 얼음에 걸린 시간, 초
+  bead_out: { value: 430, min: 100, max: 1200, step: 10 },   // 매구가 던진 구슬의 빠르기, px/초
+  bead_back: { value: 250, min: 60, max: 1000, step: 10 },   // 돌아오는 구슬의 빠르기, px/초
+  bead_hang: { value: 0.35, min: 0, max: 2, step: 0.05 },    // 구슬이 끝에서 멈춘 시간, 초
+  bead_r: { value: 24, min: 8, max: 80, step: 2 },           // 구슬의 맞는 반지름, px
+  bead_reach: { value: 105, min: 40, max: 240, step: 5 },    // 칼이나 재주로 돌아오는 구슬에 닿는 거리, px
+  bead_back_mult: { value: 0.6, min: 0, max: 3, step: 0.1 }, // 돌아오는 구슬의 피해 (던질 때의 몇 배)
+  bead_heal: { value: 0.06, min: 0, max: 0.5, step: 0.01 },  // 구슬을 도로 삼키면 낫는 체력 비율
+  bead_stun: { value: 2.8, min: 0, max: 8, step: 0.1 },      // 구슬을 놓치고 힘을 잃은 시간, 초
+  pair_near: { value: 170, min: 60, max: 500, step: 10 },    // 손각시가 몽달귀와 홍실로 이어지는 거리, px
+  pair_cut: { value: 210, min: 80, max: 700, step: 10 },     // 이만큼 떨어지면 홍실이 끊긴다, px
+  pair_atk: { value: 1.25, min: 1, max: 3, step: 0.05 },     // 이어진 둘의 공격 배율
+  pair_guard: { value: 0.6, min: 0.1, max: 1, step: 0.05 },  // 이어진 둘이 받는 피해 배율
+  pair_stun: { value: 2.2, min: 0, max: 8, step: 0.1 },      // 홍실이 끊긴 손각시가 멍한 시간, 초
+  pair_lone: { value: 6, min: 0, max: 30, step: 0.5 },       // 끊긴 뒤 다시 이어지기까지, 초
+  broom_tired: { value: 2, min: 1, max: 6, step: 1 },        // 빗자루 도깨비가 숨기 전에 쓰는 횟수
+  broom_push: { value: 90, min: 0, max: 400, step: 10 },    // 크게 쓸 때 밀려나는 거리, px
+  broom_r: { value: 120, min: 40, max: 300, step: 5 },       // 숨은 빗자루 셋이 놓이는 반지름, px
+  broom_hide: { value: 5, min: 1, max: 20, step: 0.5 },      // 숨어 있는 시간, 초
+  broom_twitch: { value: 1, min: 0.4, max: 4, step: 0.1 },   // 진짜가 움찔거리는 간격, 초
+  broom_heal: { value: 0.1, min: 0, max: 0.6, step: 0.01 },  // 들키지 않으면 낫는 체력 비율
+  broom_stun: { value: 2.6, min: 0, max: 8, step: 0.1 },     // 들킨 뒤 멍한 시간, 초
+  birds_dodge: { value: 0.45, min: 0, max: 1, step: 0.05 },  // 흩어진 새 떼가 받는 피해 배율
+  birds_land: { value: 1.4, min: 0, max: 5, step: 0.1 },     // 덮친 뒤 모여 있는 시간, 초
+  birds_every: { value: 3, min: 1, max: 12, step: 0.5 },     // 다시 모여 덮치기까지, 초
+  heads_gap: { value: 0.15, min: 0, max: 2, step: 0.05 },    // 삼두구미의 머리와 머리 사이, 초
+  heads_fast: { value: 0.75, min: 0.3, max: 2, step: 0.05 }, // 둘째와 셋째 머리의 예고 시간 배율
+  heads_stun: { value: 1.6, min: 0, max: 8, step: 0.1 },     // 셋이 다 문 뒤 숨을 고르는 시간, 초
+  root_run: { value: 1.7, min: 1, max: 4, step: 0.1 },       // 달아나는 동자삼의 빠르기 배율
+  root_time: { value: 0.9, min: 0.2, max: 4, step: 0.1 },    // 달아나는 시간, 초
+  root_hide: { value: 3.5, min: 1, max: 12, step: 0.5 },     // 땅에 숨어 있는 시간, 초
+  root_every: { value: 7, min: 1, max: 30, step: 0.5 },      // 다시 숨기까지, 초
+  root_heal: { value: 0.1, min: 0, max: 0.6, step: 0.01 },   // 뽑히지 않으면 낫는 체력 비율
+  root_stun: { value: 2.4, min: 0, max: 8, step: 0.1 },      // 뽑힌 뒤 멍한 시간, 초
+  knock_gap: { value: 0.12, min: 0, max: 2, step: 0.02 },    // 두두리의 방망이와 방망이 사이, 초
+  knock_fast: { value: 0.7, min: 0.3, max: 2, step: 0.05 },  // 두 번째 방망이의 예고 시간 배율
+  knock_reach: { value: 190, min: 60, max: 400, step: 10 },  // 한 번에 따라가 두드리는 거리, px
+  knock_stun: { value: 2.4, min: 0, max: 8, step: 0.1 },     // 방망이가 박힌 시간, 초
+  gale_push: { value: 130, min: 0, max: 400, step: 10 },     // 손돌바람에 밀려나는 거리, px
+  gale_stun: { value: 2, min: 0, max: 8, step: 0.1 },        // 헛바람을 분 뒤 숨이 찬 시간, 초
+  clam_jets: { value: 1, min: 1, max: 6, step: 1 },          // 신기루를 만들기 전에 물줄기를 쏘는 횟수
+  clam_time: { value: 8, min: 2, max: 20, step: 0.5 },       // 신기루가 남는 시간, 초
+  clam_every: { value: 2.2, min: 0.8, max: 8, step: 0.1 },   // 입을 벌리는 간격, 초
+  clam_open: { value: 1, min: 0.2, max: 4, step: 0.1 },      // 입을 벌리고 있는 시간, 초
+  clam_shot: { value: 1.6, min: 0.4, max: 8, step: 0.1 },    // 거품을 쏘는 간격, 초
+  clam_shut: { value: 0.5, min: 0.05, max: 1, step: 0.05 },  // 껍데기를 닫았을 때 받는 피해 배율
+  clam_stun: { value: 2.6, min: 0, max: 8, step: 0.1 },      // 진주를 놓친 뒤 멍한 시간, 초
   glide_pad: { value: 0.8, min: 0.3, max: 3, step: 0.1 },       // 바람길 어귀의 넓이, 칸
   wind_end: { value: 0.4, min: 0, max: 1, step: 0.1 },       // 이야기가 끝난 뒤 맞바람이 남는 몫
   // ---- 바람섬 놀이 ----
@@ -745,26 +878,46 @@ window.REGION_BOUNTIES = {
     { kind: 'inmyeon', name: '울음 많은 인면조', zone: '장승 고개', at: [107, 55], lv: 10 },
     { kind: 'geuseun', name: '해를 가린 그슨대', zone: '솔숲', at: [46, 26], lv: 11 },
     { kind: 'samjok', name: '숯불 문 삼족구', zone: '숯가마 골', at: [48, 88], lv: 12 },
+    { kind: 'dongja', name: '백 년 묵은 동자삼', zone: '솔숲', at: [28, 25], lv: 11 },
+    { kind: 'duduri', name: '가마 두드리는 두두리', zone: '숯가마 골', at: [36, 84], lv: 12 },
   ],
   sogeum: [
     { kind: 'datbal', name: '소금밭 닷발 괴조', zone: '염전', at: [31, 9], lv: 15 },
     { kind: 'jangja', name: '뻘 속의 큰 장자마리', zone: '갯벌', at: [30, 72], lv: 17 },
     { kind: 'ineo', name: '배를 부르는 인어', zone: '갯바위', at: [80, 71], lv: 18 },
+    { kind: 'sondol', name: '섣달 스무날 손돌바람', zone: '갯바위', at: [98, 82], lv: 18 },
+    { kind: 'singiru', name: '없는 섬 보이는 신기루 조개', zone: '솔밭 모래', at: [102, 6], lv: 17 },
   ],
   seolpi: [
     { kind: 'yagwang', name: '짚신 백 켤레 야광귀', zone: '황태 덕장', at: [54, 80], lv: 20 },
     { kind: 'dalgyal', name: '얼굴 없는 달걀귀', zone: '얼음 호수', at: [104, 64], lv: 21 },
     { kind: 'palcheok', name: '눈보라 속 팔척귀', zone: '눈보라 봉우리', at: [30, 41], lv: 23 },
+    { kind: 'yonggari', name: '못 바닥을 가는 용갈이', zone: '얼음 호수', at: [104, 64], lv: 22 },
+    { kind: 'maegu', name: '구슬 천 번 던진 매구', zone: '온천 골', at: [69, 26], lv: 22 },
   ],
   dokjang: [
     { kind: 'dungap', name: '장터 돌던 둔갑쥐', zone: '안개 벌', at: [26, 52], lv: 25 },
     { kind: 'mongdal', name: '혼례 못 치른 몽달귀', zone: '버려진 절', at: [34, 30], lv: 27 },
     { kind: 'geolgwi', name: '솥째 삼킨 걸귀', zone: '황금 굴', at: [91, 36], lv: 28 },
+    { kind: 'songaksi', name: '홍실 감는 손각시', zone: '버려진 절', at: [41, 32], lv: 28 },
+    { kind: 'bitjaru', name: '장터 쓸던 빗자루 도깨비', zone: '메밀밭', at: [98, 64], lv: 26 },
   ],
   baram: [
     { kind: 'oenun', name: '전복 터는 외눈배기', zone: '검은 바당', at: [40, 70], lv: 32 },
     { kind: 'geuseunsae', name: '비옷 열 벌 그슨새', zone: '억새 오름', at: [34, 30], lv: 35 },
     { kind: 'dochaebi', name: '섬을 떠돌던 도채비', zone: '곶자왈', at: [104, 36], lv: 39 },
+    { kind: 'saette', name: '밭을 덮은 새 떼', zone: '돌담밭', at: [112, 67], lv: 37 },
+    { kind: 'samdu', name: '무덤 파는 삼두구미', zone: '곶자왈', at: [101, 28], lv: 40 },
+  ],
+  jangseungN: [
+    { kind: 'geuseun', name: '달을 삼킨 그슨대', zone: '솔숲', at: [34, 20], lv: 44 },
+    { kind: 'samjok', name: '당산 불 노리는 삼족구', zone: '숯가마 골', at: [26, 75], lv: 45 },
+    { kind: 'inmyeon', name: '등불에 미친 인면조', zone: '장승 고개', at: [107, 55], lv: 46 },
+  ],
+  sogeumN: [
+    { kind: 'jangja', name: '등대 흉내 장자마리', zone: '갯벌', at: [30, 72], lv: 48 },
+    { kind: 'datbal', name: '갓 꿰어 간 닷발 괴조', zone: '염전', at: [31, 9], lv: 49 },
+    { kind: 'ineo', name: '그믐에 우는 인어', zone: '갯바위', at: [80, 71], lv: 50 },
   ],
 };
 window.DEX_LANTERNS = [[27, 38.4], [31, 38.4], [39, 38.4], [43, 38.4]]; // 도감을 다 모으면 청사초롱이 걸리는 자리 (칸)

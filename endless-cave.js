@@ -60,6 +60,7 @@ function caveSpawn(D) {
     if (lead) toast(`${f}층 우두머리 · ${Y[e.kind].name}`, UI.red, 3);
   }
   if (boss) sfx.warn();
+  if (f === tune.night_cave_floor && NIGHT.on()) toast('횃불이 꺼졌다 · 여기부터는 요괴가 밤 버릇을 쓴다', '#ffd890', 4);
 }
 const caveLeft = () => state.enemies.filter(e => e.dun && !e.dead);
 /** 도깨비 먹성: 요괴를 쓰러뜨리면 체력을 되찾는다 */
@@ -68,7 +69,7 @@ function caveKill() {
   const m = pStats().hpMax, h = Math.round(m * v); if (p.hp < m) { p.hp = Math.min(m, p.hp + h); pop(p.x, p.y - 90, `+${h}`, UI.green, 18); }
 }
 function caveUpdate(dt) {
-  const D = state.dun, p = state.p; if (p.dead) return; D.t += dt;
+  const D = state.dun, p = state.p; if (p.dead) return; D.t += dt; if (NIGHT.on()) NIGHT.tick(dt);
   if (!D.spawned) { D.gap -= dt; if (D.gap <= 0) { caveSpawn(D); D.spawned = true; } return; }
   for (const e of caveLeft()) if (!e.target && e.st !== 'seal') { e.st = 'idle'; e.target = p; e.aggro = true; } // 좁은 방이라 놓치지 않는다
   if (!caveLeft().length) caveClear(D);

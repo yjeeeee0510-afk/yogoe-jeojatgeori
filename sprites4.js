@@ -485,6 +485,7 @@ const FACES = {
       ['jangja', 'toad', 'rgba(96,84,40,0.6)'], ['datbal', 'dokgak', 'rgba(196,120,40,0.5)'], ['ineo', 'water', 'rgba(40,190,180,0.45)'], ['yagwang', 'club', 'rgba(255,170,40,0.5)'], ['dalgyal', 'water', 'rgba(250,244,228,0.8)'], ['palcheok', 'jang', 'rgba(228,232,244,0.6)'],
       ['dungap', 'sammokgu', 'rgba(120,104,92,0.6)'], ['mongdal', 'changgwi', 'rgba(70,96,180,0.5)'], ['geolgwi', 'toad', 'rgba(214,150,96,0.6)']]) if (!ART.SPR[k] && ART.SPR[base]) ART.SPR[k] = { ...dyed(ART.SPR[base], col), ...add, placeholder: true };
     if (window.BARAM_SPR) window.BARAM_SPR(ART.SPR, dyed); // 바람섬 요괴 임시 그림 (foes-baram.js)
+    if (window.VILLAGE_SPR) window.VILLAGE_SPR(ART.SPR); // 마을 새 요괴 임시 그림 (foes-villages.js)
     ART.HEAD_BOX = [8, 6, 28, 28]; // 사냥꾼 그림에서 얼굴 부분 (창의 초상화용)
     if (window.PPL6) { // 사람 다섯 네 방향 애니풍 (people6.js, siaan15·16 시안에서 뽑음): 방향마다 서기·걷기·동작 4장
       const P6 = window.PPL6, rgbH = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));

@@ -228,17 +228,17 @@
   }
 
   // 요괴 셋의 버릇과 수치는 foes-baram.js
-  const YOKAI = window.BARAM_YOKAI, EVOLVE = window.BARAM_EVOLVE;
+  const YOKAI = { ...window.BARAM_YOKAI, ...window.VILLAGE_FOES.baram.YOKAI }, EVOLVE = { ...window.BARAM_EVOLVE, ...window.VILLAGE_FOES.baram.EVOLVE }; // foes-villages.js
   // 무리: [영역, 우두머리 or null, 졸개 목록, 레벨, 칸 x, 칸 y]
   const PACKS = [
     ['검은 바당', null, ['oenun', 'water'], 30, 34, 66], ['검은 바당', null, ['water', 'water'], 30, 33, 81], ['검은 바당', null, ['oenun', 'oenun'], 30, 43, 74], ['검은 바당', null, ['oenun', 'water'], 30, 11, 70], ['검은 바당', null, ['water', 'oenun'], 31, 44, 60],
     ['검은 바당', null, ['oenun', 'oenun'], 31, 18, 83], ['검은 바당', null, ['oenun', 'water'], 31, 54, 80], ['검은 바당', null, ['water', 'water'], 31, 12, 64], ['검은 바당', null, ['oenun', 'oenun'], 31, 43, 90], ['검은 바당', null, ['oenun', 'water'], 32, 57, 73], ['검은 바당', 'oenun', ['oenun', 'water'], 32, 52, 88],
-    ['억새 오름', null, ['geuseunsae', 'geuseunsae'], 33, 32, 45], ['억새 오름', null, ['geuseunsae', 'eoduk'], 33, 42, 45], ['억새 오름', null, ['geuseunsae', 'geuseunsae'], 33, 11, 46], ['억새 오름', null, ['eoduk', 'geuseunsae'], 33, 34, 22], ['억새 오름', null, ['geuseunsae', 'geuseunsae'], 34, 52, 24], ['억새 오름', null, ['geuseunsae', 'eoduk'], 34, 15, 20],
-    ['억새 오름', null, ['geuseunsae', 'geuseunsae'], 34, 34, 30], ['억새 오름', null, ['eoduk', 'eoduk'], 34, 50, 13], ['억새 오름', null, ['geuseunsae', 'geuseunsae'], 34, 66, 21], ['억새 오름', null, ['geuseunsae', 'eoduk'], 35, 28, 13], ['억새 오름', null, ['geuseunsae', 'geuseunsae'], 35, 63, 31], ['억새 오름', 'geuseunsae', ['geuseunsae', 'eoduk'], 35, 53, 29],
-    ['돌담밭', null, ['oenun', 'dochaebi'], 36, 102, 57], ['돌담밭', null, ['dochaebi', 'eoduk'], 36, 112, 58], ['돌담밭', null, ['oenun', 'oenun'], 36, 120, 60], ['돌담밭', null, ['dochaebi', 'dochaebi'], 36, 102, 67], ['돌담밭', null, ['oenun', 'eoduk'], 36, 112, 67], ['돌담밭', null, ['oenun', 'dochaebi'], 37, 93, 76],
-    ['돌담밭', null, ['dochaebi', 'oenun'], 37, 103, 77], ['돌담밭', null, ['eoduk', 'eoduk'], 37, 119, 76], ['돌담밭', null, ['oenun', 'dochaebi'], 37, 130, 67], ['돌담밭', null, ['dochaebi', 'dochaebi'], 38, 97, 86], ['돌담밭', null, ['oenun', 'dochaebi'], 38, 113, 85], ['돌담밭', null, ['oenun', 'oenun'], 38, 78, 78], ['돌담밭', 'dochaebi', ['dochaebi', 'oenun'], 38, 121, 68],
-    ['곶자왈', null, ['geuseunsae', 'eoduk'], 39, 84, 32], ['곶자왈', null, ['dochaebi', 'geuseunsae'], 39, 104, 34], ['곶자왈', null, ['dochaebi', 'dochaebi'], 39, 122, 45], ['곶자왈', null, ['geuseunsae', 'geuseunsae'], 39, 109, 43], ['곶자왈', null, ['eoduk', 'dochaebi'], 39, 87, 20], ['곶자왈', null, ['geuseunsae', 'dochaebi'], 40, 94, 17],
-    ['곶자왈', null, ['dochaebi', 'eoduk'], 40, 123, 36], ['곶자왈', null, ['geuseunsae', 'geuseunsae'], 40, 133, 34], ['곶자왈', null, ['dochaebi', 'geuseunsae'], 40, 80, 29], ['곶자왈', null, ['eoduk', 'eoduk'], 40, 101, 28], ['곶자왈', 'geuseunsae', ['dochaebi', 'geuseunsae'], 40, 134, 26],
+    ['억새 오름', null, ['geuseunsae', 'geuseunsae'], 33, 32, 45], ['억새 오름', null, ['geuseunsae', 'saette'], 33, 42, 45], ['억새 오름', null, ['geuseunsae', 'geuseunsae'], 33, 11, 46], ['억새 오름', null, ['saette', 'geuseunsae'], 33, 34, 22], ['억새 오름', null, ['geuseunsae', 'geuseunsae'], 34, 52, 24], ['억새 오름', null, ['geuseunsae', 'saette'], 34, 15, 20],
+    ['억새 오름', null, ['geuseunsae', 'geuseunsae'], 34, 34, 30], ['억새 오름', null, ['saette', 'saette'], 34, 50, 13], ['억새 오름', null, ['geuseunsae', 'geuseunsae'], 34, 66, 21], ['억새 오름', null, ['geuseunsae', 'saette'], 35, 28, 13], ['억새 오름', null, ['geuseunsae', 'geuseunsae'], 35, 63, 31], ['억새 오름', 'geuseunsae', ['geuseunsae', 'saette'], 35, 53, 29],
+    ['돌담밭', null, ['oenun', 'dochaebi'], 36, 102, 57], ['돌담밭', null, ['dochaebi', 'saette'], 36, 112, 58], ['돌담밭', null, ['oenun', 'oenun'], 36, 120, 60], ['돌담밭', null, ['dochaebi', 'dochaebi'], 36, 102, 67], ['돌담밭', null, ['oenun', 'saette'], 36, 112, 67], ['돌담밭', null, ['oenun', 'dochaebi'], 37, 93, 76],
+    ['돌담밭', null, ['dochaebi', 'oenun'], 37, 103, 77], ['돌담밭', null, ['saette', 'saette'], 37, 119, 76], ['돌담밭', null, ['oenun', 'dochaebi'], 37, 130, 67], ['돌담밭', null, ['dochaebi', 'dochaebi'], 38, 97, 86], ['돌담밭', null, ['oenun', 'dochaebi'], 38, 113, 85], ['돌담밭', null, ['oenun', 'oenun'], 38, 78, 78], ['돌담밭', 'dochaebi', ['dochaebi', 'oenun'], 38, 121, 68],
+    ['곶자왈', null, ['geuseunsae', 'samdu'], 39, 84, 32], ['곶자왈', null, ['dochaebi', 'geuseunsae'], 39, 104, 34], ['곶자왈', null, ['dochaebi', 'dochaebi'], 39, 122, 45], ['곶자왈', null, ['geuseunsae', 'geuseunsae'], 39, 109, 43], ['곶자왈', null, ['samdu', 'dochaebi'], 39, 87, 20], ['곶자왈', null, ['geuseunsae', 'dochaebi'], 40, 94, 17],
+    ['곶자왈', null, ['dochaebi', 'samdu'], 40, 123, 36], ['곶자왈', null, ['geuseunsae', 'geuseunsae'], 40, 133, 34], ['곶자왈', null, ['dochaebi', 'geuseunsae'], 40, 80, 29], ['곶자왈', null, ['samdu', 'samdu'], 40, 101, 28], ['곶자왈', 'geuseunsae', ['dochaebi', 'geuseunsae'], 40, 134, 26],
   ];
   const QUESTS = [
     { id: 'oenun1', title: '눈이 하나인 손님', lv: 30, text: '검은 바당에서 외눈배기 한 마리를 봉인하세요 (뒤에서 먼저 치면 멍해져요)', kind: 'seal', target: 'oenun', n: 1, at: [34, 66], xpF: 0.14, gold: 480, seals: 5 },
@@ -363,7 +363,7 @@
     finds: { bits: { name: '빈 보말 껍데기', col: '#e8dcc8', done: '빈 껍데기를 다 모았다 · 돌챙이 할아버지에게 보여 주세요' }, sams: { npc: 'samchun', name: '테왁', col: '#ffb070', done: '테왁을 다 찾았다 · 해녀 삼춘에게 돌아가세요' }, tools: { npc: 'dolchaengi', name: '정', col: '#d8e0ec', done: '정을 다 찾았다 · 돌챙이 할아버지에게 돌아가세요' }, bomal: { npc: 'halmang', name: '살찐 보말', col: '#b8d0a8', done: '보말을 다 주웠다 · 할머니에게 돌아가세요' } },
     goalAt: { '억새 오름': [44, 32, '억새 오름'], '돌담밭': [105, 61, '돌담밭'], keunbaem: [116, 32, '큰 뱀의 굴'] },
     exits: [], dirt: new Set(['바람섬', '큰 뱀의 굴']), pal: { '검은 바당': 'black', '억새 오름': 'reed', '돌담밭': 'batdam', '곶자왈': 'gotjawal', '섬 나루터': 'black', '큰 뱀의 굴': 'black', '바람섬': 'batdam' },
-    kinds: { '검은 바당': ['oenun', 'water'], '억새 오름': ['geuseunsae', 'eoduk'], '돌담밭': ['oenun', 'dochaebi'], '곶자왈': ['dochaebi', 'geuseunsae'] }, zoneLv: { '검은 바당': 30, '억새 오름': 33, '돌담밭': 36, '곶자왈': 39 },
+    kinds: { '검은 바당': ['oenun', 'water'], '억새 오름': ['geuseunsae', 'saette'], '돌담밭': ['oenun', 'dochaebi', 'saette'], '곶자왈': ['dochaebi', 'geuseunsae', 'samdu'] }, zoneLv: { '검은 바당': 30, '억새 오름': 33, '돌담밭': 36, '곶자왈': 39 },
     box: { '바람섬': [50, 31, 96, 71], '검은 바당': [0, 50, 64, 102], '섬 나루터': [6, 78, 46, 102], '억새 오름': [0, 0, 76, 54], '돌담밭': [60, 50, 146, 102], '곶자왈': [72, 0, 146, 54], '큰 뱀의 굴': [100, 6, 131, 34] } };
   window.REGION_BARAM = { region, DIR, id: 'baram', name: '바람섬', lv: [30, 42], w: W, h: H, T, TOWN: YARD.box, LAIR, ROADS, HOUSES, BOARD, WELL, START, EXIT, NPCS, HEALER, SIGHTS, WAYS, zoneOf, build, YOKAI, EVOLVE, QUESTS, STORY, ERRANDS, BITS, SAMS, WORK, BOSS, POSTS: [], LAIR_POSTS: [], SMALLTALK, PACKS };
 })();

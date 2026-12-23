@@ -247,5 +247,6 @@
       W.seq.forEach((k, i) => { const lit = show ? i === W.i : W.st === 'copy' && i < W.i, x = x0 + i * 82 + 8; box(x, 500, 66, 66); textO(lit ? ARROW[k] : '·', x + 33, 534, lit ? 42 : 26, lit ? HUE[k] : UI.dim, 'center', true); }); if (W.st === 'copy') bar(W0 / 2 - 200, 580, 400, 9, Math.max(0, W.left / tune.dance_time), null, UI.gold);
     },
   };
+  window.PANEL = { PW, PH, board, open, hold, tapped, tied, busy, panel, brush }; // 화면 가운데 작은 판: 깊은 밤 놀이도 함께 쓴다 (play-night.js)
   window.PLAY_BARAM = { dive, raft, windrun, stack, herd, feast };
 })();

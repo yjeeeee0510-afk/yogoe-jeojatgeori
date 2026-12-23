@@ -168,18 +168,18 @@
   const lights = (Ls, fl) => FIRES.forEach((F, i) => { const [x, y] = fireAt(F); Ls.push([x, y - 24, 170 * fl(i), [255, 160, 80], 0.55]); });
 
   // 무리: [영역, 우두머리 or null, 졸개 목록, 레벨, 칸 x, 칸 y]. yagwang 야광귀 · dalgyal 달걀귀 · palcheok 팔척귀
-  const yg = 'yagwang', dg = 'dalgyal', pc = 'palcheok', cg = 'changgwi', ed = 'eoduk', sm = 'sammokgu', du = 'dueok';
+  const yg = 'yagwang', dg = 'dalgyal', pc = 'palcheok', sm = 'sammokgu', du = 'dueok', yo = 'yonggari', mg = 'maegu';
   const PACKS = [
     ['황태 덕장', null, [yg, sm], 19, 54, 80], ['황태 덕장', null, [yg, yg], 19, 54, 92], ['황태 덕장', null, [yg, sm], 19, 36, 52], ['황태 덕장', null, [sm, sm], 19, 27, 58],
     ['황태 덕장', null, [yg, yg], 19, 37, 64], ['황태 덕장', null, [yg, sm], 20, 14, 57], ['황태 덕장', null, [sm, sm], 20, 5, 82], ['황태 덕장', yg, [yg, sm], 20, 25, 92],
     ['황태 덕장', null, [yg, yg], 20, 40, 93], ['황태 덕장', null, [yg, sm], 20, 10, 93],
-    ['얼음 호수', null, [dg, cg], 20, 72, 72], ['얼음 호수', null, [dg, dg], 20, 84, 58], ['얼음 호수', null, [dg, ed], 20, 70, 79], ['얼음 호수', null, [dg, dg], 20, 86, 73],
-    ['얼음 호수', null, [dg, cg], 20, 98, 56], ['얼음 호수', null, [dg, dg], 20, 104, 64], ['얼음 호수', null, [cg, ed], 20, 82, 91], ['얼음 호수', dg, [dg, dg], 21, 106, 73],
-    ['얼음 호수', null, [dg, dg], 21, 113, 68], ['얼음 호수', null, [cg, ed], 21, 105, 92], ['얼음 호수', null, [cg, ed], 21, 135, 56], ['얼음 호수', null, [dg, dg], 21, 95, 77],
-    ['얼음 호수', null, [cg, ed], 21, 136, 72], ['얼음 호수', null, [dg, cg], 21, 117, 54], ['얼음 호수', null, [dg, ed], 21, 120, 78], ['얼음 호수', null, [cg, ed], 21, 133, 90], ['얼음 호수', null, [dg, dg], 20, 90, 65],
-    ['온천 골', null, [yg, cg], 21, 69, 26], ['온천 골', null, [yg, yg], 21, 72, 21], ['온천 골', null, [cg, ed], 21, 72, 8], ['온천 골', null, [du, ed], 21, 88, 21], ['온천 골', null, [yg, du], 21, 82, 34],
-    ['온천 골', null, [cg, ed], 21, 97, 39], ['온천 골', null, [yg, yg], 21, 101, 28], ['온천 골', null, [du, cg], 22, 87, 7], ['온천 골', null, [du, ed], 22, 104, 7], ['온천 골', du, [ed], 22, 118, 22],
-    ['온천 골', null, [cg, ed], 22, 119, 8], ['온천 골', null, [yg, cg], 22, 115, 41], ['온천 골', null, [du, ed], 22, 135, 9], ['온천 골', null, [yg, cg], 22, 136, 23], ['온천 골', null, [du, ed], 22, 134, 39],
+    ['얼음 호수', null, [dg, yo], 20, 72, 72], ['얼음 호수', null, [dg, dg], 20, 84, 58], ['얼음 호수', null, [dg, yo], 20, 70, 79], ['얼음 호수', null, [dg, dg], 20, 86, 73],
+    ['얼음 호수', null, [dg, yo], 20, 98, 56], ['얼음 호수', null, [dg, dg], 20, 104, 64], ['얼음 호수', null, [yo, yo], 20, 82, 91], ['얼음 호수', dg, [dg, dg], 21, 106, 73],
+    ['얼음 호수', null, [dg, dg], 21, 113, 68], ['얼음 호수', null, [yo, yo], 21, 105, 92], ['얼음 호수', null, [yo, yo], 21, 135, 56], ['얼음 호수', null, [dg, dg], 21, 95, 77],
+    ['얼음 호수', null, [yo, yo], 21, 136, 72], ['얼음 호수', null, [dg, yo], 21, 117, 54], ['얼음 호수', null, [dg, yo], 21, 120, 78], ['얼음 호수', null, [yo, yo], 21, 133, 90], ['얼음 호수', null, [dg, dg], 20, 90, 65],
+    ['온천 골', null, [yg, mg], 21, 69, 26], ['온천 골', null, [yg, yg], 21, 72, 21], ['온천 골', null, [mg, mg], 21, 72, 8], ['온천 골', null, [du, mg], 21, 88, 21], ['온천 골', null, [yg, du], 21, 82, 34],
+    ['온천 골', null, [mg, mg], 21, 97, 39], ['온천 골', null, [yg, yg], 21, 101, 28], ['온천 골', null, [du, mg], 22, 87, 7], ['온천 골', null, [du, mg], 22, 104, 7], ['온천 골', du, [mg], 22, 118, 22],
+    ['온천 골', null, [mg, mg], 22, 119, 8], ['온천 골', null, [yg, mg], 22, 115, 41], ['온천 골', null, [du, mg], 22, 135, 9], ['온천 골', null, [yg, mg], 22, 136, 23], ['온천 골', null, [du, mg], 22, 134, 39],
     ['눈보라 봉우리', null, [pc, sm], 22, 23, 43], ['눈보라 봉우리', null, [pc, pc], 22, 30, 41], ['눈보라 봉우리', null, [pc, du], 22, 11, 44], ['눈보라 봉우리', null, [pc, pc], 22, 13, 36],
     ['눈보라 봉우리', null, [du, sm], 22, 57, 23], ['눈보라 봉우리', null, [pc, du], 23, 54, 12], ['눈보라 봉우리', null, [pc, sm], 23, 55, 3], ['눈보라 봉우리', pc, [pc, du], 23, 40, 4],
     ['눈보라 봉우리', null, [pc, pc], 23, 27, 4], ['눈보라 봉우리', null, [du, pc], 23, 14, 5], ['눈보라 봉우리', null, [pc, sm], 23, 6, 14], ['눈보라 봉우리', null, [pc, pc], 23, 15, 19],
@@ -197,11 +197,13 @@
       basic: '박치기', heavy: { name: '미끄러져 부딪치기', shape: 'line', len: 400, width: 64, mult: 1.9, slide: true } },
     palcheok: { name: '팔척귀', type: '나무', hp: 340, atk: 28, speed: 58, range: 84, cd: 2.1, xp: 78, gold: 22, px: 3, big: 1.35,
       basic: '긴 팔', heavy: { name: '넓게 내려치기', shape: 'front', r: 175, mult: 2.1 } },
+    ...window.VILLAGE_FOES.seolpi.YOKAI, // 용갈이와 매구 (foes-villages.js)
   };
   const EVOLVE = {
     yagwang: { name: '큰 야광귀', skill: '번쩍 눈빛', shape: 'ring', r: 115, at: 'target', stun: true },
     dalgyal: { name: '서리 달걀귀', skill: '얼음 구르기', shape: 'leap', r: 100, at: 'target', stun: true },
     palcheok: { name: '구척귀', skill: '하늘 손바닥', shape: 'ring', r: 125, at: 'target', mult: 1.35 },
+    ...window.VILLAGE_FOES.seolpi.EVOLVE,
   };
   const QUESTS = [
     { id: 'yagwang1', title: '빛나는 맨발', lv: 19, text: '황태 덕장에서 야광귀 한 마리를 봉인하세요', kind: 'seal', target: 'yagwang', n: 1, at: [37, 64], xpF: 0.05, gold: 220, seals: 4 },
@@ -282,7 +284,7 @@
     zoneOf, build, paint, scenery, lights, ice, spring, FIRES, safe: new Set(['설피마을', '해 삼킨 터']), calm: new Set(['설피마을', '해 삼킨 터']), ropes: [{ x: 33, y: 28 }],
     exits: [{ to: 'jeojat', hit: (x, y) => y > 99.6 && x > 58 && x < 66, at: [116.5, -7], how: '설령으로 넘어간다', tag: ['저잣거리 가는 길', 62, 98] }],
     dirt: new Set(['설피마을']), pal: { '황태 덕장': 'snow', '얼음 호수': 'snow', '온천 골': 'spa', '눈보라 봉우리': 'peak', '해 삼킨 터': 'crag', '설피마을': 'snow' },
-    kinds: { '황태 덕장': [yg, sm], '얼음 호수': [dg, cg, ed], '온천 골': [yg, cg, ed, du], '눈보라 봉우리': [pc, sm, du] }, zoneLv: { '황태 덕장': 19, '얼음 호수': 20, '온천 골': 21, '눈보라 봉우리': 23 },
+    kinds: { '황태 덕장': [yg, sm], '얼음 호수': [dg, yo], '온천 골': [yg, mg, du], '눈보라 봉우리': [pc, sm, du] }, zoneLv: { '황태 덕장': 19, '얼음 호수': 20, '온천 골': 21, '눈보라 봉우리': 23 },
     box: { '설피마을': [38, 29, 83, 71], '황태 덕장': [0, 45, 63, 102], '얼음 호수': [60, 45, 146, 102], '온천 골': [60, 0, 146, 48], '눈보라 봉우리': [0, 0, 63, 48], '해 삼킨 터': [18, 5, 48, 30] } };
   window.REGION_SEOLPI = { region, id: 'seolpi', name: '설피마을', lv: [19, 24], w: W, h: H, T, TOWN: YARD.box, LAIR, ROADS, HOUSES, BOARD, WELL, START, EXIT, NPCS, HEALER, SIGHTS, FIRES, RACKS, SPRINGS, zoneOf, build, YOKAI, EVOLVE, QUESTS, STORY, ERRANDS, BITS, SAMS, SHOES, WORK, BOSS, LAIR_GATES, POSTS: [], LAIR_POSTS: [], SMALLTALK, PACKS };
 })();

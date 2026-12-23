@@ -103,10 +103,10 @@
       for (const s of [-54, 33]) { f(INK, s - 3, -120, 27, 123); f('#5a5e6a', s, -117, 21, 117); f('#7e8492', s, -117, 6, 117); f('#3c404c', s + 15, -117, 6, 117); }
       f(INK, -72, -141, 144, 30); f('#6a6e7c', -69, -138, 138, 24); f('#949aa8', -69, -138, 138, 6); f('#3c404c', -69, -120, 138, 6);
       if (on) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.6 + 0.15 * Math.sin(t * 8); ctx.drawImage(glowSpr(255, 110, 80), g.x - 150, g.y - 210, 300, 260); ctx.restore(); }
-      ctx.save(); if (rest) ctx.globalAlpha = 0.35; REGION.PLAY.mask.face(g.x, g.y - 72, on ? 3 : 1, on ? 1 : 0.7); ctx.restore();
+      ctx.save(); if (rest) ctx.globalAlpha = 0.35; PLAY_SOGEUM.mask.face(g.x, g.y - 72, on ? 3 : 1, on ? 1 : 0.7); ctx.restore();
       if (rest) textO(`${Math.ceil(R.rest[g.i])}`, g.x, g.y - 72, 18, UI.dim, 'center', true); },
     body(x, y, face, t, o) { // 역신: 병을 싼 보따리를 진 키 큰 나그네. 너덜너덜한 옷자락 아래 발이 없다
-      const by = Math.round(Math.sin(t * 2.4) * 2) * 3, sw = i => Math.round(Math.sin(t * 3 + i) * 1.5) * 3; shadowAt(x, y, 90); y += by - 9; const f = brush(x, y, face < 0);
+      const by = Math.round(Math.sin(t * 2.4) * 2) * 3, sw = i => Math.round(Math.sin(t * 3 + i) * 1.5) * 3; if (!o.bare) shadowAt(x, y, 90); /* 헛것은 그림자가 없다 (boss-night.js) */ y += by - 9; const f = brush(x, y, face < 0);
       for (let i = 0; i < 5; i++) { f(INK, -33 + i * 13 + sw(i), -24, 15, 24 + (i % 2) * 6); f(i % 2 ? '#3a4a4e' : '#4a5c5e', -30 + i * 13 + sw(i), -24, 9, 21 + (i % 2) * 6); }
       f(INK, -36, -93, 72, 75); f('#55696a', -33, -90, 66, 69); f('#6e8684', -33, -90, 18, 69); f('#3a4a4e', 18, -90, 15, 69); f('#2c383c', -33, -51, 66, 9); f('#8a5a3a', -33, -48, 66, 3);
       f(INK, -57, -99, 30, 48); f('#7a6248', -54, -96, 24, 42); f('#9a8060', -54, -96, 24, 9); f(INK, -48, -105, 12, 9); // 등에 진 보따리

@@ -192,17 +192,17 @@
     ctx.restore();
   }
 
-  // 무리: [영역, 우두머리 or null, 졸개 목록, 레벨, 칸 x, 칸 y]. dungap 둔갑쥐 · mongdal 몽달귀 · geolgwi 걸귀
-  const dr = 'dungap', md = 'mongdal', gg = 'geolgwi', ws = 'wisp', cl = 'club', dk = 'dokgak', ed = 'eoduk';
+  // 무리: [영역, 우두머리 or null, 졸개 목록, 레벨, 칸 x, 칸 y]. dungap 둔갑쥐 · mongdal 몽달귀 · geolgwi 걸귀 · songaksi 손각시 · bitjaru 빗자루 도깨비
+  const dr = 'dungap', md = 'mongdal', gg = 'geolgwi', ws = 'wisp', cl = 'club', dk = 'dokgak', ed = 'eoduk', sg = 'songaksi', bj = 'bitjaru';
   const PACKS = [
     ['안개 벌', null, [dr, ws], 24, 37, 52], ['안개 벌', null, [dr, ed], 24, 26, 52], ['안개 벌', null, [ws, ed], 24, 34, 61], ['안개 벌', null, [dr, ws], 24, 56, 76], ['안개 벌', null, [dr, ed], 24, 16, 60],
     ['안개 벌', null, [ws, ed], 24, 45, 80], ['안개 벌', null, [dr, ws], 24, 11, 74], ['안개 벌', null, [dr, dr], 24, 5, 52], ['안개 벌', null, [ws, ed], 25, 28, 73], ['안개 벌', dr, [ed, ws], 25, 27, 92], ['안개 벌', null, [dr, ws], 25, 44, 93],
     ['안개 벌', null, [ed, ed], 25, 13, 93], ['안개 벌', null, [ws, ed], 24, 43, 74], ['안개 벌', null, [dr, dr, ed], 24, 56, 94],
-    ['메밀밭', null, [dr, cl], 25, 87, 55], ['메밀밭', null, [gg, dk], 25, 76, 74], ['메밀밭', null, [dr, dr], 25, 100, 52], ['메밀밭', null, [gg, cl], 25, 98, 64], ['메밀밭', null, [dk, cl], 25, 80, 78], ['메밀밭', gg, [gg, dk], 25, 108, 79],
-    ['메밀밭', null, [gg, dr], 25, 120, 62], ['메밀밭', null, [gg, cl], 26, 134, 56], ['메밀밭', null, [dk, dr], 25, 88, 74], ['메밀밭', null, [gg, dk], 26, 134, 84], ['메밀밭', null, [dr, cl], 26, 116, 74],
-    ['메밀밭', null, [gg, gg], 26, 72, 92], ['메밀밭', null, [dr, dk], 26, 90, 93], ['메밀밭', null, [cl, gg], 26, 108, 94], ['메밀밭', null, [dr, dr, dk], 26, 126, 94], ['메밀밭', null, [cl, dk], 25, 69, 76], ['메밀밭', null, [cl, cl], 26, 132, 65],
-    ['버려진 절', null, [md, ws], 26, 35, 43], ['버려진 절', null, [md, md], 26, 34, 30], ['버려진 절', null, [md, ed], 27, 46, 24], ['버려진 절', md, [md, ws], 27, 41, 32], ['버려진 절', null, [md, ed], 27, 26, 38], ['버려진 절', null, [md, md], 27, 54, 18],
-    ['버려진 절', null, [md, ws], 27, 12, 38], ['버려진 절', null, [md, ed], 27, 14, 23], ['버려진 절', null, [md, md], 27, 28, 9], ['버려진 절', null, [md, ed], 28, 42, 8], ['버려진 절', null, [md, ws], 28, 12, 10], ['버려진 절', null, [md, md], 28, 56, 8], ['버려진 절', null, [md, ed], 27, 28, 44], ['버려진 절', null, [ws, ws], 27, 8, 44], ['버려진 절', null, [md, md], 27, 57, 24],
+    ['메밀밭', null, [dr, bj], 25, 87, 55], ['메밀밭', null, [gg, bj], 25, 76, 74], ['메밀밭', null, [dr, dr], 25, 100, 52], ['메밀밭', null, [gg, bj], 25, 98, 64], ['메밀밭', null, [bj, bj], 25, 80, 78], ['메밀밭', gg, [gg, bj], 25, 108, 79],
+    ['메밀밭', null, [gg, dr], 25, 120, 62], ['메밀밭', null, [gg, bj], 26, 134, 56], ['메밀밭', null, [bj, dr], 25, 88, 74], ['메밀밭', null, [gg, bj], 26, 134, 84], ['메밀밭', null, [dr, bj], 26, 116, 74],
+    ['메밀밭', null, [gg, gg], 26, 72, 92], ['메밀밭', null, [dr, bj], 26, 90, 93], ['메밀밭', null, [bj, gg], 26, 108, 94], ['메밀밭', null, [dr, dr, bj], 26, 126, 94], ['메밀밭', null, [bj, bj], 25, 69, 76], ['메밀밭', null, [bj, bj], 26, 132, 65],
+    ['버려진 절', null, [md, sg], 26, 35, 43], ['버려진 절', null, [md, md], 26, 34, 30], ['버려진 절', null, [md, sg], 27, 46, 24], ['버려진 절', md, [md, sg], 27, 41, 32], ['버려진 절', null, [md, sg], 27, 26, 38], ['버려진 절', null, [md, md], 27, 54, 18],
+    ['버려진 절', null, [md, sg], 27, 12, 38], ['버려진 절', null, [md, sg], 27, 14, 23], ['버려진 절', null, [md, md], 27, 28, 9], ['버려진 절', null, [md, sg], 28, 42, 8], ['버려진 절', null, [md, sg], 28, 12, 10], ['버려진 절', null, [md, md], 28, 56, 8], ['버려진 절', null, [md, sg], 27, 28, 44], ['버려진 절', null, [sg, sg], 27, 8, 44], ['버려진 절', null, [md, md], 27, 57, 24],
     ['황금 굴', null, [gg, cl], 28, 79, 30], ['황금 굴', null, [gg, dk], 28, 91, 36], ['황금 굴', null, [cl, dk], 28, 97, 32], ['황금 굴', null, [gg, dk], 28, 108, 40], ['황금 굴', cl, [gg], 29, 120, 37], ['황금 굴', null, [gg, cl], 29, 128, 35], ['황금 굴', null, [gg, dk], 29, 135, 31],
     ['황금 굴', null, [gg, dk], 29, 130, 18], ['황금 굴', null, [gg, cl], 29, 136, 14], ['황금 굴', null, [dk, gg], 28, 88, 17], ['황금 굴', null, [gg, cl], 28, 96, 12], ['황금 굴', null, [dk], 28, 76, 14],
   ];
@@ -215,14 +215,16 @@
     dungap: { name: '둔갑쥐', type: '물', hp: 270, atk: 21, speed: 132, range: 58, cd: 1.2, xp: 96, gold: 22, px: 3, guise: true,
       basic: '손톱 할퀴기', heavy: { name: '손톱 훑기', shape: 'front', r: 120, mult: 1.8 } },
     mongdal: { name: '몽달귀', type: '나무', hp: 330, atk: 23, speed: 74, range: 66, cd: 1.7, xp: 108, gold: 24, px: 3,
-      basic: '차가운 손', heavy: { name: '옷고름 던지기', shape: 'line', len: 320, width: 64, mult: 1.3, bind: true } },
+      basic: '차가운 손', heavy: { name: '옷고름 던지기', shape: 'line', len: 320, width: 64, mult: 1.3, bind: true }, ...window.VILLAGE_FOES.dokjang.mongdal },
     geolgwi: { name: '걸귀', type: '불', hp: 300, atk: 22, speed: 104, range: 60, cd: 1.4, xp: 104, gold: 24, px: 3, glut: true,
       basic: '깨물기', heavy: { name: '한입에 삼키기', shape: 'front', r: 125, mult: 2 } },
+    ...window.VILLAGE_FOES.dokjang.YOKAI, // foes-villages.js
   };
   const EVOLVE = {
     dungap: { name: '천년 둔갑쥐', skill: '열 개의 손톱', shape: 'front', r: 130, mult: 1.3 },
     mongdal: { name: '새신랑 몽달귀', skill: '붉은 옷고름', shape: 'ring', r: 120, at: 'target', stun: true },
     geolgwi: { name: '배부른 걸귀', skill: '통째로 꿀꺽', shape: 'leap', r: 110, at: 'target', mult: 1.3 },
+    ...window.VILLAGE_FOES.dokjang.EVOLVE, // foes-villages.js
   };
   const QUESTS = [
     { id: 'dungap1', title: '꼬리 달린 장꾼', lv: 24, text: '안개 벌에서 둔갑쥐 한 마리를 봉인하세요 (꼬리 달린 장꾼을 먼저 치면 멍해져요)', kind: 'seal', target: 'dungap', n: 1, at: [37, 52], xpF: 0.06, gold: 320, seals: 4 },
@@ -346,7 +348,7 @@
     zoneOf, build, paint, scenery, lights, over, use, cave, safe: new Set(['도깨비 장', '금돼지 터']), ropes: [{ x: 114, y: 28 }],
     exits: [{ to: 'sogeum', hit: (x, y) => x < 1.6 && y > 45 && y < 52, at: [139.5, 49.2], how: '안개를 헤치고 나간다', tag: ['소금나루 가는 길', 5, 48.6] }],
     dirt: new Set(['도깨비 장']), pal: { '안개 벌': 'marsh', '메밀밭': 'buck', '버려진 절': 'moss', '황금 굴': 'gold', '금돼지 터': 'gold', '도깨비 장': 'marsh' },
-    kinds: { '안개 벌': [dr, ws, ed], '메밀밭': [gg, cl, dk], '버려진 절': [md, ws, ed], '황금 굴': [gg, cl, dk] }, zoneLv: { '안개 벌': 24, '메밀밭': 25, '버려진 절': 27, '황금 굴': 29 },
+    kinds: { '안개 벌': [dr, ws, ed], '메밀밭': [gg, dr, bj], '버려진 절': [md, sg], '황금 굴': [gg, cl, dk] }, zoneLv: { '안개 벌': 24, '메밀밭': 25, '버려진 절': 27, '황금 굴': 29 },
     box: { '도깨비 장': [38, 33, 84, 72], '안개 벌': [0, 45, 63, 102], '메밀밭': [60, 45, 146, 102], '황금 굴': [60, 0, 146, 48], '버려진 절': [0, 0, 63, 48], '금돼지 터': [99, 5, 129, 30] } };
   window.REGION_DOKJANG = { region, id: 'dokjang', name: '도깨비 장', lv: [24, 30], w: W, h: H, T, TOWN: YARD.box, LAIR, ROADS: [...ROADS, ...TUNNELS], HOUSES, BOARD, WELL, START, EXIT, NPCS, HEALER, SIGHTS, FIRES: [...LAMPS, ...HALLS.map(h => [h[0], h[1]])], zoneOf, build, YOKAI, EVOLVE, QUESTS, STORY, ERRANDS, BITS, SAMS, PAGES, WORK, BOSS, LAIR_GATES, POSTS: [], LAIR_POSTS: [], SMALLTALK, PACKS };
 })();
