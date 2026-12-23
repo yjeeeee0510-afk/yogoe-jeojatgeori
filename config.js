@@ -214,6 +214,45 @@ window.CONFIG = {
   yeok_tide_in: { value: 10, min: 2, max: 40, step: 1 }, // 3단계: 물이 들어와 있는 시간, 초
   yeok_tide_out: { value: 6, min: 1, max: 40, step: 1 }, // 3단계: 물이 빠져 있는 시간, 초
   yeok_tide_part: { value: 0.45, min: 0.1, max: 0.8, step: 0.05 }, // 3단계: 물에 잠기는 싸움터의 비율
+  // ---- 바람섬 ----
+  wind_on: { value: 1, min: 0, max: 1, step: 1 },               // 섬의 바람 (0이면 끈다)
+  wind_every: { value: 20, min: 6, max: 120, step: 1 },         // 바람 방향이 바뀌는 간격, 초
+  wind_warn: { value: 3, min: 0, max: 15, step: 0.5 },          // 바뀌기 전에 미리 알리는 시간, 초
+  wind_fast: { value: 0.2, min: 0, max: 0.6, step: 0.05 },      // 등바람일 때 빨라지는 걸음의 몫
+  wind_slow: { value: 0.1, min: 0, max: 0.5, step: 0.05 },      // 맞바람일 때 느려지는 걸음의 몫
+  wind_lee: { value: 3, min: 0, max: 8, step: 1 },              // 돌담·집·바위가 바람을 막아 주는 거리, 칸
+  glide_speed: { value: 900, min: 300, max: 2000, step: 50 },   // 바람길을 타고 가는 빠르기, 픽셀/초
+  oenun_see: { value: 270, min: 80, max: 600, step: 10 },    // 외눈배기가 보는 거리, px
+  oenun_half: { value: 0.6, min: 0.1, max: 3.1, step: 0.05 }, // 외눈배기 눈길 폭의 절반, 라디안
+  oenun_feel: { value: 46, min: 0, max: 200, step: 2 },      // 이만큼 붙으면 뒤에서도 알아챈다, px
+  oenun_turn: { value: 2.8, min: 0.5, max: 10, step: 0.1 },  // 눈길을 돌리는 간격, 초
+  oenun_stun: { value: 2.4, min: 0, max: 8, step: 0.1 },     // 뒤에서 먼저 맞고 멍한 시간, 초
+  oenun_back: { value: 1.6, min: 1, max: 4, step: 0.1 },     // 뒤에서 먼저 친 한 대의 피해 배율
+  bird_wind: { value: 60, min: 0, max: 300, step: 5 },       // 그슨새가 바람을 등지고 더 빨라지는 속도, px/초
+  bird_stun: { value: 2.4, min: 0, max: 8, step: 0.1 },      // 그슨새가 담에 걸려 떨어진 시간, 초
+  fire_r: { value: 105, min: 30, max: 300, step: 5 },        // 도채비 불 셋이 도는 반지름, px
+  fire_spin: { value: 1.5, min: 0, max: 6, step: 0.1 },      // 도는 빠르기, 라디안/초
+  fire_time: { value: 4, min: 1, max: 12, step: 0.5 },       // 흩어져 있는 시간, 초
+  fire_heal: { value: 0.08, min: 0, max: 0.5, step: 0.01 },  // 놓치고 다시 모일 때 낫는 체력 비율
+  fire_stun: { value: 2.4, min: 0, max: 8, step: 0.1 },      // 갓 쓴 불을 맞힌 뒤 멍한 시간, 초
+  fire_back: { value: 1.5, min: 1, max: 4, step: 0.1 },      // 갓 쓴 불을 친 한 대의 피해 배율
+  glide_pad: { value: 0.8, min: 0.3, max: 3, step: 0.1 },       // 바람길 어귀의 넓이, 칸
+  wind_end: { value: 0.4, min: 0, max: 1, step: 0.1 },       // 이야기가 끝난 뒤 맞바람이 남는 몫
+  // ---- 바람섬 놀이 ----
+  dive_breath: { value: 14, min: 5, max: 60, step: 1 },      // 물질할 때 숨, 초
+  dive_speed: { value: 190, min: 60, max: 500, step: 10 },   // 헤엄치는 빠르기, px/초
+  dive_sting: { value: 3, min: 0, max: 10, step: 0.5 },      // 해파리에 닿으면 줄어드는 숨, 초
+  raft_every: { value: 6, min: 2, max: 20, step: 0.5 },      // 태우 놀이에서 바람이 바뀌는 간격, 초
+  raft_row: { value: 45, min: 10, max: 200, step: 5 },       // 노를 저어 가는 빠르기, px/초
+  raft_wind: { value: 95, min: 20, max: 400, step: 10 },    // 돛에 바람을 받은 빠르기, px/초
+  run_time: { value: 38, min: 8, max: 120, step: 1 },        // 바람길 달리기의 시간, 초
+  stack_time: { value: 10, min: 3, max: 40, step: 1 },       // 돌 하나를 고르는 시간, 초
+  stack_miss: { value: 2, min: 0, max: 10, step: 0.5 },      // 안 맞는 돌을 끼우면 줄어드는 시간, 초
+  pony_near: { value: 150, min: 60, max: 400, step: 10 },    // 조랑말이 놀라는 거리, px
+  pony_speed: { value: 260, min: 80, max: 600, step: 10 },   // 놀란 조랑말의 빠르기, px/초
+  pony_pen: { value: 125, min: 50, max: 300, step: 5 },      // 우리의 넓이(반지름), px
+  dance_show: { value: 0.6, min: 0.2, max: 2, step: 0.05 },  // 도채비가 춤 한 동작을 보여 주는 시간, 초
+  dance_time: { value: 4, min: 1, max: 12, step: 0.5 },      // 한 동작을 따라 추는 시간, 초
   // ---- 설피마을 ----
   storm_every: { value: 150, min: 40, max: 600, step: 10 },     // 눈보라가 부는 간격, 초
   storm_time: { value: 25, min: 5, max: 120, step: 5 },         // 눈보라가 부는 시간, 초
@@ -271,6 +310,31 @@ window.CONFIG = {
   geum_toss_cd: { value: 11, min: 3, max: 40, step: 0.5 }, // 엽전 뿌리기 간격, 초
   geum_suck_cd: { value: 15, min: 4, max: 60, step: 0.5 }, // 보물 삼키기 간격, 초
   geum_pull: { value: 150, min: 20, max: 500, step: 10 }, // 보물 삼키기가 끌어당기는 빠르기, 1초에 px
+  baem_hp: { value: 190000, min: 1000, max: 600000, step: 1000 }, // 큰 뱀 체력
+  baem_atk: { value: 190, min: 5, max: 500, step: 1 }, // 큰 뱀 공격
+  baem_stay1: { value: 5, min: 1, max: 20, step: 0.5 }, // 1단계에서 머리가 나와 있는 시간, 초 (예고 시간은 빼고)
+  baem_stay2: { value: 4.5, min: 1, max: 20, step: 0.5 }, // 2단계에서 머리가 나와 있는 시간, 초
+  baem_stay3: { value: 3.5, min: 1, max: 20, step: 0.5 }, // 3단계에서 머리가 나와 있는 시간, 초
+  baem_gap1: { value: 1, min: 0, max: 10, step: 0.1 }, // 1단계에서 눈빛이 새기 전까지 숨어 있는 시간, 초
+  baem_gap2: { value: 0.8, min: 0, max: 10, step: 0.1 }, // 2단계에서 숨어 있는 시간, 초
+  baem_gap3: { value: 0.2, min: 0, max: 10, step: 0.1 }, // 3단계에서 숨어 있는 시간, 초
+  baem_glow: { value: 0.6, min: 0, max: 4, step: 0.1 }, // 붉은 자리가 뜨기 전에 눈빛만 새는 시간, 초
+  baem_peek: { value: 1.1, min: 0.3, max: 4, step: 0.1 }, // 머리가 솟기 전 붉은 자리가 뜨는 시간, 초
+  baem_bite_cd: { value: 3, min: 1, max: 12, step: 0.1 }, // 물어뜯기 간격, 초
+  baem_spit_cd: { value: 5.5, min: 1, max: 20, step: 0.25 }, // 독 뿜기 간격, 초
+  baem_tail_cd: { value: 8, min: 2, max: 30, step: 0.5 }, // 꼬리 치기 간격, 초
+  baem_wall_cd: { value: 7, min: 2, max: 60, step: 0.5 }, // 몸통으로 막는 간격, 초
+  baem_wall_warn: { value: 1.5, min: 0.5, max: 5, step: 0.1 }, // 몸통이 가로막기 전 알리는 시간, 초
+  baem_wall_time: { value: 18, min: 4, max: 60, step: 1 }, // 때리지 않아도 몸통이 물러가는 시간, 초
+  baem_open_time: { value: 6, min: 1, max: 30, step: 0.5 }, // 길이 열린 뒤 몸통이 남아 있는 시간, 초
+  baem_bald_hits: { value: 5, min: 1, max: 30, step: 1 }, // 길을 열려면 비늘 벗겨진 곳을 때리는 횟수
+  baem_fog2: { value: 0.07, min: 0, max: 1, step: 0.01 }, // 몸통이 막은 동안 독안개가 차는 빠르기, 1초에
+  baem_fog3: { value: 0.05, min: 0, max: 1, step: 0.01 }, // 3단계에서 독안개가 차는 빠르기, 1초에
+  baem_fog_hurt: { value: 0.5, min: 0.1, max: 1, step: 0.05 }, // 독안개가 이만큼 짙으면 아프다
+  baem_fog_mult: { value: 0.5, min: 0, max: 3, step: 0.05 }, // 독안개가 1초마다 주는 피해 배율 (짙을수록 크다)
+  baem_weak: { value: 1.5, min: 1, max: 4, step: 0.05 }, // 바람을 들인 뒤 큰 뱀이 받는 피해 배율
+  baem_weak_time: { value: 7, min: 1, max: 30, step: 0.5 }, // 큰 뱀이 약해져 있는 시간, 초
+  baem_rest: { value: 16, min: 1, max: 60, step: 1 }, // 바람구멍을 다시 열 수 있기까지, 초
   dawn: { value: 0.5, min: 0, max: 1, step: 0.05 }, // 설피마을의 새벽빛 짙기 (불개를 이기면 사라진다)
   thief_gold: { value: 50, min: 0, max: 500, step: 5 }, // 야광귀가 채 가는 엽전, 많아야
   thief_speed: { value: 196, min: 60, max: 400, step: 2 }, // 엽전을 채 간 야광귀의 빠르기, px/초
@@ -504,6 +568,10 @@ window.CONFIG = {
   boon2_mult: { value: 0.1, min: 0, max: 1, step: 0.05 },       // 그때 느는 비율
   boon3_lv: { value: 23, min: 1, max: 100, step: 1 },           // 작은 보상 셋: 합동 게이지가 빨리 찬다
   boon3_gain: { value: 0.1, min: 0, max: 1, step: 0.05 },       // 그때 느는 비율
+  boon4_lv: { value: 35, min: 1, max: 100, step: 1 },           // 바람섬의 작은 보상 하나: X·C 기술 피해가 더 는다 (ISLE-DEV-001)
+  boon4_mult: { value: 0.1, min: 0, max: 1, step: 0.05 },       // 그때 더 느는 비율
+  boon5_lv: { value: 42, min: 1, max: 100, step: 1 },           // 바람섬의 작은 보상 둘: 합동 게이지가 더 빨리 찬다
+  boon5_gain: { value: 0.1, min: 0, max: 1, step: 0.05 },       // 그때 더 느는 비율
   tal_max: { value: 5, min: 1, max: 10, step: 1 },              // 재주 하나를 올릴 수 있는 횟수
 
   // ---- 불가사리 (두 번째 보스) ----
@@ -692,6 +760,11 @@ window.REGION_BOUNTIES = {
     { kind: 'dungap', name: '장터 돌던 둔갑쥐', zone: '안개 벌', at: [26, 52], lv: 25 },
     { kind: 'mongdal', name: '혼례 못 치른 몽달귀', zone: '버려진 절', at: [34, 30], lv: 27 },
     { kind: 'geolgwi', name: '솥째 삼킨 걸귀', zone: '황금 굴', at: [91, 36], lv: 28 },
+  ],
+  baram: [
+    { kind: 'oenun', name: '전복 터는 외눈배기', zone: '검은 바당', at: [40, 70], lv: 32 },
+    { kind: 'geuseunsae', name: '비옷 열 벌 그슨새', zone: '억새 오름', at: [34, 30], lv: 35 },
+    { kind: 'dochaebi', name: '섬을 떠돌던 도채비', zone: '곶자왈', at: [104, 36], lv: 39 },
   ],
 };
 window.DEX_LANTERNS = [[27, 38.4], [31, 38.4], [39, 38.4], [43, 38.4]]; // 도감을 다 모으면 청사초롱이 걸리는 자리 (칸)

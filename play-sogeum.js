@@ -81,7 +81,7 @@
   const ferry = {
     start() {},
     use() { if (!gap(at(D().ferry), 120)) return null; return { label: '약을 실으러 배 타기', fn: () => { const no = travelBlock(); if (no) { toast(no, UI.dim, 2); return; }
-      startBoat('sogeum', DOCKS.jeojat.at, { kind: 'ghost', time: tune.ferry_time, lives: tune.ferry_lives, done: won => { if (won) workDone(0); else toast('약 상자가 물에 빠졌다 · 다시 실어 오자', UI.dim, 3.5); } }); } }; },
+      startBoat('sogeum', DOCKS.jeojat[0].at, { kind: 'ghost', time: tune.ferry_time, lives: tune.ferry_lives, done: won => { if (won) workDone(0); else toast('약 상자가 물에 빠졌다 · 다시 실어 오자', UI.dim, 3.5); } }); } }; },
     update() {}, target() { return { ...at(D().ferry), label: '나룻배' }; },
   };
 

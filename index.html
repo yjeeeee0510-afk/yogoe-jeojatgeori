@@ -52,6 +52,10 @@
 <script src="play-dokjang.js"></script>
 <script src="region-dokjang.js"></script>
 <script src="boss-geumdwaeji.js"></script>
+<script src="foes-baram.js"></script>
+<script src="play-baram.js"></script>
+<script src="region-baram.js"></script>
+<script src="boss-keunbaem.js"></script>
 <script src="art.js"></script>
 <script src="bul5.js"></script>
 <script src="yo5.js"></script>
@@ -262,7 +266,7 @@ function tone(freq, dur, type = 'square', vol = 0.3) {
 // ---- 글자와 창 (도트 스타일) ------------------------------------------------------------
 const A = window.ART, Y = window.YOKAI, GEAR = window.GEAR, QUESTS = window.QUESTS, BOTS = window.BOTS, STORY = window.STORY; let PACKS = window.PACKS;
 const WEEK_KINDS = Object.keys(Y); // 주간 도전은 저잣거리 요괴 열셋에서만 뽑는다
-const LANDS = [window.REGION_JANGSEUNG, window.REGION_SOGEUM, window.REGION_SEOLPI, window.REGION_DOKJANG]; // 저잣거리 밖의 지역 자료
+const LANDS = [window.REGION_JANGSEUNG, window.REGION_SOGEUM, window.REGION_SEOLPI, window.REGION_DOKJANG, window.REGION_BARAM]; // 저잣거리 밖의 지역 자료
 for (const D of LANDS) { Object.assign(Y, D.YOKAI); Object.assign(window.EVOLVE, D.EVOLVE); }
 const TAU = Math.PI * 2;
 const INK = '#140c14'; // 인물·지도·창이 함께 쓰는 검은 선 색
@@ -669,6 +673,10 @@ const PALS = {
   marsh: ['#3c4c40', '#48584a', '#556656', '#647562', '#758670', '#8a9a82', '#a4b29a'].map(rgb), // 안개 벌: 물기 먹은 잿빛 풀
   buck: ['#545a30', '#646a38', '#767a42', '#898c4e', '#9c9c5c', '#b0ae70', '#c6c288'].map(rgb), // 메밀밭: 마른 풀빛
   moss: ['#2c4230', '#365038', '#425e40', '#506e48', '#628052', '#789462', '#92aa78'].map(rgb), // 버려진 절: 이끼
+  black: ['#1c1d24', '#25262f', '#2f313b', '#3a3c47', '#474a55', '#585b66', '#70737c'].map(rgb), // 검은 바당: 구멍 난 검은 바위
+  reed: ['#5e5a30', '#70693a', '#857c46', '#998f54', '#aca264', '#c0b678', '#d8ce96'].map(rgb), // 억새 오름: 마른 풀빛
+  batdam: ['#3c5c2a', '#486c30', '#578038', '#689444', '#7caa52', '#94bc64', '#b2d07e'].map(rgb), // 돌담밭: 볕 잘 드는 풀
+  gotjawal: ['#17322a', '#1e3e30', '#274c37', '#325b3f', '#416d4a', '#548157', '#6d9868'].map(rgb), // 곶자왈: 이끼 낀 짙은 숲
   gold: ['#2c2220', '#382a24', '#463428', '#56402c', '#684e32', '#7e603a', '#987644'].map(rgb), // 황금 굴: 금빛이 도는 흙
   forge: ['#3a2c2a', '#483530', '#584036', '#684c3c', '#785844', '#88664e', '#987458'].map(rgb),
   path: ['#6e5638', '#846a46', '#9a7e54', '#ae9062', '#c0a272', '#d0b484', '#ddc696'].map(rgb),
@@ -682,7 +690,7 @@ const PALS = {
 };
 const GT = { GRASS: 0, PATH: 1, DIRT: 2, WATER: 3, STONE: 4 };
 function groundOf(tx, ty) {
-  if (!inMap(tx, ty)) return GT.GRASS;
+  if (!inMap(tx, ty)) return REGION.grassy ? GT.WATER : GT.GRASS; // 섬은 지도 밖도 바다다
   const c = G[gI(tx, ty)];
   if (c === TL.WATER) return GT.WATER;
   if (c === TL.PATH || c === TL.ROPE2 || c === TL.ROPE3) return GT.PATH;
@@ -819,7 +827,7 @@ function renderMap() {
   // 풀포기, 꽃, 자갈, 연잎, 갈대
   for (let ty = 0; ty < MH; ty++) for (let tx = 0; tx < MW; tx++) {
     const code = G[ty * MW + tx], X = tx * LP, Yy = ty * LP;
-    if (groundOf(tx - OX, ty - OY) === GT.GRASS && code !== TL.TREE && code !== TL.ROCK && !inCave(tx - OX, ty - OY) && !((REGION.sea || REGION.snow) && hash(tx + 55, ty) < 0.8)) {
+    if (groundOf(tx - OX, ty - OY) === GT.GRASS && code !== TL.TREE && code !== TL.ROCK && !inCave(tx - OX, ty - OY) && !(((REGION.sea && !REGION.grassy) || REGION.snow || (REGION.grassy && zoneOfTile(tx - OX, ty - OY) === '검은 바당')) && hash(tx + 55, ty) < 0.8)) {
       const pal = grassPal(tx - OX, ty - OY);
       for (let k = 0; k < 5; k++) {
         const x = X + Math.floor(hash(tx * 9 + k, ty) * 15), y = Yy + 2 + Math.floor(hash(tx, ty * 9 + k) * 13);
@@ -827,7 +835,7 @@ function renderMap() {
         f(hx(pal[1]), x, y, 1, 1); f(hx(pal[4]), x - 1, y - 1, 1, 1); f(hx(pal[5]), x + 1, y - 1, 1, 1); f(hx(pal[6]), x, y - 2, 1, 1);
       }
       const zf = zoneOfTile(tx - OX, ty - OY);
-      if (zf !== '고갯길' && zf !== '대숲' && zf !== '쇠부리터' && zf !== '설령' && zf !== '범바위' && !REGION.sea && !REGION.snow && !REGION.plain && hash(tx + 77, ty) < 0.16) {
+      if (zf !== '고갯길' && zf !== '대숲' && zf !== '쇠부리터' && zf !== '설령' && zf !== '범바위' && zf !== '검은 바당' && zf !== '섬 나루터' && zf !== '곶자왈' && (!REGION.sea || REGION.grassy) && !REGION.snow && !REGION.plain && hash(tx + 77, ty) < 0.16) {
         const cols = zf === '연못가' ? ['#f4f4ff', '#a8c8ff', '#d8b0ff'] : ['#fff2a0', '#ffb0c8', '#ffffff', '#f6d060'];
         const fc = cols[Math.floor(hash(tx, ty + 5) * cols.length)];
         for (let k = 0; k < 4 + Math.floor(hash(tx, ty + 8) * 4); k++) {
@@ -859,7 +867,7 @@ function renderMap() {
   for (let ty = 0; ty < MH; ty++) for (let tx = 0; tx < MW; tx++) {
     const X = tx * LP, Yy = ty * LP, code = G[ty * MW + tx]; if (inTown(tx - OX, ty - OY)) continue;
     if (gateAt(tx, ty)) pen.gate(...gateAt(tx, ty), X, Yy);
-    if (YARD_KIT.fam(code)) pen.wall(tx, ty);
+    if (YARD_KIT.fam(code)) { if (!REGION.tallWalls) pen.wall(tx, ty); } // tallWalls: 마을 밖 돌담도 세워서 그린다 (townSprites)
     else if (code === TL.FENCE) {
       const vert = tileAt2(tx, ty - 1) === TL.FENCE || tileAt2(tx, ty + 1) === TL.FENCE;
       const horiz = tileAt2(tx - 1, ty) === TL.FENCE || tileAt2(tx + 1, ty) === TL.FENCE || tileAt2(tx - 1, ty) === TL.PATH || tileAt2(tx + 1, ty) === TL.PATH;
@@ -1189,7 +1197,7 @@ function musicWant() {
   if (state.raid && state.raid.boss && !state.raid.boss.dead) return { bul: 'raidIron', imugi: 'raidWater', sangun: 'raidTiger', ogong: 'raidIron' }[state.raid.kind] || (bossX() || {}).music || 'raid';
   if (state.dun) return 'cave';
   const z = state.zone;
-  return { '저잣거리': 'town', '장승골': 'town', '지네 굴': 'cave', '솔숲': 'pass', '옛 광산': 'dark', '숯가마 골': 'valley', '장승 고개': 'pass', '대숲': 'dark', '쇠부리터': 'dark', '도깨비 굴': 'cave', '법당': 'temple', '연못가': 'pond', '고갯길': 'pass', '용소 계곡': 'valley', '용소': 'valley', '설령': 'snow', '범바위': 'snow', '설피마을': 'town', '도깨비 장': 'town', '안개 벌': 'valley', '메밀밭': 'field', '버려진 절': 'temple', '황금 굴': 'cave', '금돼지 터': 'cave' }[z] || (REGION.snow ? 'snow' : 'field');
+  return { '저잣거리': 'town', '장승골': 'town', '지네 굴': 'cave', '솔숲': 'pass', '옛 광산': 'dark', '숯가마 골': 'valley', '장승 고개': 'pass', '대숲': 'dark', '쇠부리터': 'dark', '도깨비 굴': 'cave', '법당': 'temple', '연못가': 'pond', '고갯길': 'pass', '용소 계곡': 'valley', '용소': 'valley', '설령': 'snow', '범바위': 'snow', '설피마을': 'town', '도깨비 장': 'town', '안개 벌': 'valley', '메밀밭': 'field', '버려진 절': 'temple', '황금 굴': 'cave', '금돼지 터': 'cave', '바람섬': 'town', '검은 바당': 'pond', '섬 나루터': 'pond', '억새 오름': 'pass', '곶자왈': 'dark', '큰 뱀의 굴': 'cave' }[z] || (REGION.snow ? 'snow' : 'field');
 }
 const mfreq = (st, deg) => { const sc = st.scale, o = Math.floor(deg / 5), k = ((deg % 5) + 5) % 5; return 440 * Math.pow(2, (st.root + o * 12 + sc[k] - 69) / 12); };
 function mNote(type, f, t, dur, vol, bend) { // 하나의 음: 가야금(뜯기) 또는 대금(불기)
@@ -1500,20 +1508,25 @@ function pickBotGoal(b) {
 }
 
 // ---- 나룻배: 소금나루 나루터 ↔ 저잣거리 연못가. 배 위에서 약 20초 동안 작은 일이 하나 생기고, '바로 가기'로 건너뛸 수 있다 ----
-const DOCKS = { jeojat: { x: 57.5, y: 32.6, to: 'sogeum', at: [64, 90.6] }, sogeum: { x: 67.6, y: 91.2, to: 'jeojat', at: [58, 34.8] } }; // 배가 매인 자리와 건너가 내리는 자리 (칸)
-const DECK = { x0: 366, x1: 906, y0: 372, y1: 470 }; // 배 위에서 걸을 수 있는 곳 (화면)
+// 지역마다 배가 매인 자리와 건너가 내리는 자리 (칸). dir: 배가 나아가는 쪽, open: 배를 띄우는가 (hide: 그 전에는 배가 보이지 않는다)
+const isleOpen = () => !!state.bossWon.geumdwaeji; // 금돼지를 물리치면 바람섬 배가 들어온다. 이미 이긴 저장도 바로 열린다
 const boatOpen = () => state.rp.sogeum.st >= 3;      // 이야기 둘째 마디를 마치면 뱃사공이 배를 띄운다
+const DOCKS = { jeojat: [{ x: 57.5, y: 32.6, to: 'sogeum', at: [64, 90.6], dir: -1, open: boatOpen }],
+  sogeum: [{ x: 67.6, y: 91.2, to: 'jeojat', at: [58, 34.8], dir: 1, open: boatOpen }, { x: 55.4, y: 91.2, to: 'baram', at: [24.5, 94.6], dir: -1, open: isleOpen, hide: true }],
+  baram: [{ x: 31.8, y: 95.6, to: 'sogeum', at: [59.4, 90.8], dir: 1, open: () => true }] };
+const docks = () => (DOCKS[REGION.id] || []).filter(D => !D.hide || D.open());
+const DECK = { x0: 366, x1: 906, y0: 372, y1: 470 }; // 배 위에서 걸을 수 있는 곳 (화면)
 function boatUse() { // 배 가까이에서 할 수 있는 일
-  const D = DOCKS[REGION.id]; if (!D || state.dun || Math.hypot(state.p.x - D.x * TS, state.p.y - D.y * TS) > 150) return null;
+  const D = docks().find(D => Math.hypot(state.p.x - D.x * TS, state.p.y - D.y * TS) <= 150); if (!D || state.dun) return null;
   const to = REGIONS[D.to].town; return { label: `나룻배 타기: ${josa(to, '으로/로')} (${tune.boat_price}엽전)`, fn: () => {
-    const no = boatOpen() ? travelBlock() : '뱃사공이 아직 배를 띄우지 않는다'; if (no) { toast(no, UI.dim, 2.5); return; }
+    const no = D.open() ? travelBlock() : '뱃사공이 아직 배를 띄우지 않는다'; if (no) { toast(no, UI.dim, 2.5); return; }
     if (state.p.gold < tune.boat_price) { toast(`엽전이 모자란다 (${tune.boat_price}엽전)`, UI.dim, 2); return; }
-    state.p.gold -= tune.boat_price; startBoat(D.to, D.at); } };
+    state.p.gold -= tune.boat_price; startBoat(D.to, D.at, null, D.dir); } };
 }
-function startBoat(to, at, job) { // job: 퀘스트로 탈 때 { kind, time, done(이겼나) }. 그때는 건너뛸 수 없다
+function startBoat(to, at, job, dir) { // job: 퀘스트로 탈 때 { kind, time, done(이겼나) }. 그때는 건너뛸 수 없다
   const kinds = ['fish', 'ghost', 'rumor'].filter(k => k !== state.boatLast), kind = job ? job.kind : kinds[Math.floor(rng() * kinds.length)];
   if (!job) state.boatLast = kind;
-  state.boat = { to, at, job: job || null, kind, t: 0, go: 0, len: job && job.time || tune.boat_time, x: 560, y: 430, things: [], next: 1.6, got: 0, miss: 0, heavy: 0, act: 0, walk: 0, face: 1, sights: null };
+  state.boat = { to, at, dir: dir || (to === 'jeojat' ? 1 : -1), job: job || null, kind, t: 0, go: 0, len: job && job.time || tune.boat_time, x: 560, y: 430, things: [], next: 1.6, got: 0, miss: 0, heavy: 0, act: 0, walk: 0, face: 1, sights: null };
   if (kind === 'rumor') { const S = REGIONS[to].SIGHTS.filter((_, i) => !(state.sightsBy[to] || [])[i]); state.boat.sight = S.length ? S[Math.floor(rng() * S.length)] : null; }
   state.mode = 'boat'; down.clear(); hit.clear(); sfx.surf();
 }
@@ -1553,7 +1566,7 @@ function boatUpdate(dt) {
 }
 function drawBoatRide() {
   const B = state.boat, t = B.t, Q = v => Math.round(v / 3) * 3, r = (c, x, y, w, h) => { ctx.fillStyle = c; ctx.fillRect(Q(x), Q(y), Q(w), Q(h)); };
-  const dir = B.to === 'jeojat' ? 1 : -1, v = (B.heavy > 0 ? 0.35 : 1) * 130; B.scroll = (B.scroll || 0) + (t - (B.lastT || 0)) * v; B.lastT = t; const sc = B.scroll * dir;
+  const dir = B.dir, v = (B.heavy > 0 ? 0.35 : 1) * 130; B.scroll = (B.scroll || 0) + (t - (B.lastT || 0)) * v; B.lastT = t; const sc = B.scroll * dir;
   for (let i = 0; i < 12; i++) r(['#1b4a8c', '#1a4684', '#18427c', '#163c74'][Math.min(3, i >> 1)], 0, i * 60, W, 63);
   for (let i = 0; i < 90; i++) { const hx = hash(i, 11), hy = hash(i, 29), x = ((hx * 1500 - sc * (0.7 + hy * 0.5)) % 1500 + 1500) % 1500 - 100, y = 100 + hy * 610 + Math.sin(t * 1.4 + i) * 4, w = 24 + hash(i, 5) * 60; r(i % 3 ? 'rgba(120,176,220,0.35)' : 'rgba(226,244,248,0.5)', x, y, w, 3); if (i % 3 === 0) r('rgba(120,176,220,0.3)', x + 9, y + 6, w - 21, 3); }
   for (let x = -60; x < W + 90; x += 48) { const k = Math.floor((x + sc * 0.25) / 48), X = k * 48 - sc * 0.25, hh = 30 + hash(k, 77) * 42; r('#0f2a4a', X, 96 - hh, 51, hh); r('#18406a', X + 6, 96 - hh * 0.6, 39, hh * 0.6); } r('#dcecf2', 0, 96, W, 3); // 멀리 보이는 뭍
@@ -1627,6 +1640,7 @@ function tileAt(x, y) { const tx = Math.floor(x / TS), ty = Math.floor(y / TS); 
 function solidAt(x, y, who) {
   const c = tileAt(x, y);
   if (state.work && state.work.kind === 'rock' && rockAt(x, y)) return true;
+  if (REGION.solid && REGION.solid(x, y)) return true;
   if (c === TL.GATE) return !state.unlocked || who === 'enemy';
   if (c === TL.ROPE) return !(atHome() ? bulReady() : lairOpen()) || who === 'enemy';
   if (c === TL.ROPE2) return !state.imuOpen || who === 'enemy';
@@ -1655,7 +1669,7 @@ function friends() { // 요괴가 노리는 편: 사냥꾼, 동료, 레이드 �
   return out;
 }
 function foes() { const out = state.enemies.filter(e => !e.dead && e.st !== 'seal'); if (state.raid && state.raid.boss && state.raid.boss.hp > 0 && !(state.raid.boss.under > 0)) out.push(state.raid.boss); if (bossX() && bossX().foes) out.push(...bossX().foes(state.raid)); return out; } // 물에 숨은 이무기는 칠 수 없다
-const unseen = e => (e.hidden && Y[e.kind].guise) || (state.p.hood > 0 && !e.boss && !e.aggro && !e.target); // 동료가 먼저 건드리지 않는 요괴: 장꾼으로 둔갑한 쥐, 감투를 쓴 동안 모르고 있는 요괴
+const unseen = e => (e.hidden && Y[e.kind].guise) || (!e.boss && Y[e.kind].eye && !e.aggro && !e.target) || !!e.split || (state.p.hood > 0 && !e.boss && !e.aggro && !e.target); // 동료가 먼저 건드리지 않는 요괴: 장꾼으로 둔갑한 쥐, 감투를 쓴 동안 모르고 있는 요괴
 function nearestFoe(o, range) { let best = null, bd = range; for (const e of foes()) { if (unseen(e)) continue; const d = dist(o, e); if (d < bd) { bd = d; best = e; } } return best; }
 
 // ---- 채팅·알림 ----------------------------------------------------------------------------
@@ -1700,8 +1714,9 @@ function hurtFoe(e, att, atk, aType, mult, byPlayer) {
     return; }
   if (e.kind === 'bul') mult *= bulHit(e, aType);
   if (e.kind === 'geuseun') mult *= inLight(e) ? tune.lamp_weak : e.work ? tune.lamp_dark : 1; // 등불 곁의 그슨대는 약하다
-  if (bossX() && (raidBoss || e.fake) && bossX().hit) { const m = bossX().hit(e, att); if (!m) return; mult *= m; }
+  if (bossX() && (raidBoss || e.fake || e.part) && bossX().hit) { const m = bossX().hit(e, att); if (!m) return; mult *= m; }
   if (e.stuck > 0) mult *= tune.ogong_stuck_mult; // 괴오공이 장승에 걸려 있다
+  if (Y[e.kind] && Y[e.kind].onHit) { const m = Y[e.kind].onHit(e, att); if (!m) return; mult *= m; } // 바람섬 요괴의 빈틈 (foes-baram.js)
   if (e.hidden && Y[e.kind].guise) { e.hidden = false; e.stun = tune.guise_stun; pop(e.x, e.y - 120, '찍! 둔갑이 풀렸다', UI.gold, 22); burst(e.x, e.y - 40, '#b0a090', 20, 220); sfx.broke(); }
   const r = calcDmg(att, atk, aType, e, mult);
   e.hp -= r.d; e.hurt = 0.22; e.aggro = true;
@@ -1812,7 +1827,8 @@ const DEX_REWARDS = [[3, '봉인부 5개', p => { p.seals += 5; }], [5, '푸른 
   [16, '봉인부 10개 · 엽전 500', p => { p.seals += 10; p.gold += 500; }],
   [19, '보랏빛 동료 장신구', p => { p.bag.push(makeAllyGear(p.lv, 3)); }],
   [22, '보랏빛 장비 · 쇳조각 40', p => { p.bag.push(makeGear(p.lv + 2, 3)); p.shards = (p.shards || 0) + 40; }],
-  [25, '칭호 「만물 요괴 박사」 · 저잣거리 청사초롱', () => { state.title = '만물 요괴 박사'; }]];
+  [25, '칭호 「만물 요괴 박사」 · 저잣거리 청사초롱', () => { state.title = '만물 요괴 박사'; }],
+  [28, '보랏빛 장비 · 엽전 2000 · 칭호 「바다 건너 요괴 박사」', p => { p.bag.push(makeGear(p.lv + 2, 3)); p.gold += 2000; state.title = '바다 건너 요괴 박사'; }]];
 const dexFull = () => (state.dexR || []).includes(25); // 도감을 다 모으면 저잣거리 큰길에 청사초롱이 걸린다
 // 동료 장신구: 동료의 체력·공격을 몇 할 올린다. '오색 매듭'은 둘 다, 대신 덜 올린다
 function makeAllyGear(lv, minR = 0) {
@@ -2098,15 +2114,16 @@ const xName = () => { const L = jobL(); return L ? L.x[jobT()] : way() ? JOBS.li
 const cName = () => { const L = jobL(); return L ? L.c[jobT()] : way() ? JOBS.lines[way()].c[1] : JOBS.first.c; };
 const xcInfo = () => way() ? JOBS.lines[way()] : JOBS.first; // 설명 xd·cd
 const artName = () => jobL() ? jobL().art[jobT() - 1] : '비기';
-// 1차와 2차 전직 사이의 작은 보상 셋: 레벨과 전직만 보고 정하므로 예전 저장도 바로 받는다. 저장에는 어디까지 알려 줬는지(boonSeen)만 남긴다
+// 전직 사이의 작은 보상 다섯: 레벨과 전직만 보고 정하므로 예전 저장도 바로 받는다. 저장에는 어디까지 알려 줬는지(boonSeen)만 남긴다
 const boon = n => jobT() > 0 && state.p.lv >= tune['boon' + n + '_lv'];
-const xcBoon = () => boon(2) ? 1 + tune.boon2_mult : 1;
-const boonText = n => n === 1 ? `비기(D) 대기 ${tune.art_cd}초 → ${tune.art_cd - tune.boon1_cd}초` : n === 2 ? `X·C 기술 피해 +${Math.round(tune.boon2_mult * 100)}%` : `합동 게이지가 ${Math.round(tune.boon3_gain * 100)}% 빨리 찬다`;
+const xcBoon = () => 1 + (boon(2) ? tune.boon2_mult : 0) + (boon(4) ? tune.boon4_mult : 0);
+const uniBoon = () => 1 + (boon(3) ? tune.boon3_gain : 0) + (boon(5) ? tune.boon5_gain : 0);
+const boonText = n => n === 1 ? `비기(D) 대기 ${tune.art_cd}초 → ${tune.art_cd - tune.boon1_cd}초` : n === 2 || n === 4 ? `X·C 기술 피해 ${n === 4 ? '또 ' : ''}+${Math.round(tune[`boon${n}_mult`] * 100)}%` : `합동 게이지가 ${Math.round(tune[`boon${n}_gain`] * 100)}% ${n === 5 ? '더 ' : ''}빨리 찬다`;
 function boonTick() { // 새로 받은 보상을 한 번씩 알린다 (레벨이 올랐을 때, 늦게 전직했을 때, 예전 저장을 이었을 때)
   const p = state.p; let got = 0;
-  for (let n = (p.boonSeen || 0) + 1; n <= 3 && boon(n); n++) { p.boonSeen = n; got++; const s = `레벨 ${tune['boon' + n + '_lv']} 보상 · ${boonText(n)}`; toast(s, UI.gold, 5); addChat(null, s, UI.gold); }
+  for (let n = (p.boonSeen || 0) + 1; n <= 5 && boon(n); n++) { p.boonSeen = n; got++; const s = `레벨 ${tune['boon' + n + '_lv']} 보상 · ${boonText(n)}`; toast(s, UI.gold, 5); addChat(null, s, UI.gold); }
   if (!got) return;
-  pop(p.x, p.y - 150, got > 1 ? '기술이 세졌다!' : ['비기가 빨라졌다!', 'X·C가 세졌다!', '합동 게이지가 빨라졌다!'][p.boonSeen - 1], UI.gold, 26); p.glow = 1.6; sfx.quest(); burst(p.x, p.y - 40, jobL().col, 20, 200); save();
+  pop(p.x, p.y - 150, got > 1 ? '기술이 세졌다!' : ['비기가 빨라졌다!', 'X·C가 세졌다!', '합동 게이지가 빨라졌다!', 'X·C가 또 세졌다!', '합동 게이지가 더 빨라졌다!'][p.boonSeen - 1], UI.gold, 26); p.glow = 1.6; sfx.quest(); burst(p.x, p.y - 40, jobL().col, 20, 200); save();
 }
 const artCd = () => Math.max(tune.cave_art_min, (tune.art_cd - (boon(1) ? tune.boon1_cd : 0)) * (1 - talV('art') * 0.5) - blessV('art'));
 const slashMult = () => (1 + tune.sword_mult * lineT('sword')) * (1 + talV('blade'));
@@ -2290,7 +2307,7 @@ function textPopBig(s, col) { pop(state.p.x, state.p.y - 150, s, col, 32); toast
 function uniteGain(att, e) { // 때릴 때마다 합동 게이지
   const p = state.p; if (!jobT() || UNITE_NOW) return;
   const k = att === p ? tune.unite_hit : att && att.m ? tune.unite_ally : 0;
-  if (k) p.unite = Math.min(100, (p.unite || 0) + k * (1 + talV('unite') * 1.5) * (boon(3) ? 1 + tune.boon3_gain : 1) * (1 + blessV('unite')));
+  if (k) p.unite = Math.min(100, (p.unite || 0) + k * (1 + talV('unite') * 1.5) * uniBoon() * (1 + blessV('unite')));
 }
 // ---- 마을 사람 부탁 ----
 function errS(id) { state.err = state.err || {}; return state.err[id] = state.err[id] || { step: 0, active: false, prog: 0, flags: {} }; }
@@ -2299,7 +2316,7 @@ const errDone = id => { const s = errS(id), st = errStep(id); return s.active &&
 const errMark = id => { const s = errS(id), st = errStep(id); return !!st && (s.active ? errDone(id) : state.p.lv >= st.lv); }; // 머리 위에 ! 를 띄울까
 function errandEvent(kind, zone, seal, lead) {
   for (const id in ERRANDS) { const s = errS(id), st = errStep(id); if (!s.active || !st || !st.goal || s.prog >= st.goal.n) continue;
-    const g = st.goal, ok = g.kind === 'lead' ? !!lead && g.k === kind : seal ? g.kind === 'seal' : (g.kind === 'kill' && g.zone === zone) || (g.kind === 'kind' && g.k === kind);
+    const g = st.goal, ok = g.kind === 'lead' ? !!lead && g.k === kind : seal ? g.kind === 'seal' : (g.kind === 'kill' && g.zone === zone) || (['kind', 'act'].includes(g.kind) && g.k === kind);
     if (ok) { s.prog++; if (s.prog >= g.n) { toast(`부탁 · ${st.title}: ${ERRANDS[id].name}에게 돌아가세요`, '#9ce0ff', 3.5); sfx.quest(); } } }
 }
 function giveReward(r, why) {
@@ -2533,8 +2550,9 @@ function playerUpdate(dt) {
   let my = (down.has('ArrowDown') ? 1 : 0) - (down.has('ArrowUp') ? 1 : 0);
   if (!mx && !my && (touchMove.x || touchMove.y)) { mx = touchMove.x; my = touchMove.y; } // 휴대폰 이동 막대
   const ml = Math.hypot(mx, my); if (ml) { mx /= ml; my /= ml; }
+  if (REGION.ride && REGION.ride(p, dt)) return; // 바람길을 타는 동안은 걷기와 기술을 쉰다
   const X = workKind() && state.work && state.work.kind === workKind() ? PLAY(workKind()) : null, tied = X && X.busy && X.busy(state.work);
-  const slow = carrying() ? tune.carry_speed : 1, wade = (inTide(p.x, p.y) ? tune.tide_slow : inStorm() && !food('hwangtae') ? tune.storm_slow : 1) * (X && X.slow ? X.slow(state.work) : 1) * (p.bind > 0 ? tune.bind_slow : 1);
+  const slow = carrying() ? tune.carry_speed : 1, wade = (inTide(p.x, p.y) ? tune.tide_slow : inStorm() && !food('hwangtae') ? tune.storm_slow : 1) * (X && X.slow ? X.slow(state.work) : 1) * (p.bind > 0 ? tune.bind_slow : 1) * (REGION.pace ? REGION.pace(mx, my) : 1);
   if (tied) for (const k of ['KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyF', 'KeyE', 'KeyR']) if (pressed(k)) { hit.delete(k); if (!(state.work.say > state.t)) { state.work.say = state.t + 3; toast(tied, UI.dim, 2); } } // 놀이로 손이 묶여 있다
   if (REGION.spring && p.hp < pStats().hpMax && REGION.spring(p.x / TS, p.y / TS)) p.hp = Math.min(pStats().hpMax, p.hp + pStats().hpMax * tune.spring_heal * dt); // 온천
   if (slow < 1) for (const k of ['KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyF', 'KeyE', 'Space']) if (pressed(k)) { hit.delete(k); if (!(state.work.say > state.t)) { state.work.say = state.t + 3; toast(`장승을 메고 있다 · ${KEYN()}로 내려놓기`, UI.dim, 2); } }
@@ -2661,6 +2679,7 @@ function enemyUpdate(e, dt) {
   if (e.loot > 0) { thiefRun(e, dt); return; }
   if (e.target && (e.target.dead || e.target.down || e.target.hp <= 0 || dist(e, e.target) > tune.aggro_range * 2.2)) e.target = null;
   if (Math.hypot(e.x - e.hx, e.y - e.hy) > 560) { e.target = null; e.st = 'home'; }
+  if (b.brain && b.brain(e, dt)) return;
   if (b.mimic) { // 장산범: 숨어서 사람 목소리를 흉내 내다 가까이 오면 덮친다
     if (!e.target) { e.hidden = !e.aggro; e.voice = (e.voice == null ? 2 + rng() * 4 : e.voice) - dt;
       if (e.hidden && e.voice <= 0 && dist(e, state.p) < 560) { e.voice = 6 + rng() * 5; pop(e.x, e.y - 100, ['"거기 누구 있어요…?"', '"살려 주세요…"', '"이리 와 봐요…"', '"사냥꾼님…?"'][Math.floor(rng() * 4)], '#d8d0f0', 16); } }
@@ -2746,10 +2765,11 @@ function teleOwned(tl) { // 이 표시를 띄운 요괴가 살아서 그 공격�
 function behindRock(a, b) { const n = Math.ceil(dist(a, b) / 12); for (let i = 1; i < n; i++) if (tileAt(a.x + (b.x - a.x) * i / n, a.y + (b.y - a.y) * i / n) === TL.ROCK) return true; return false; }
 function resolveHeavy(e) {
   const tl = e.tele; e.tele = null; state.tele = state.tele.filter(x => x !== tl); e.act = 0.35; if (AFX) fxAdd(AFX.heavy(e.kind, tl));
+  if (Y[e.kind].land && Y[e.kind].land(e, tl)) return;
   const song = Y[e.kind].heavy.song;
   if (Y[e.kind].heavy.slide) for (let i = 0; i < tl.len; i += 12) { // 달걀귀: 곧게 미끄러진다. 바위에 부딪히면 멍해진다
     if (!blocked(e.x + tl.dx * 12, e.y + tl.dy * 12, 16, 'enemy')) { e.x += tl.dx * 12; e.y += tl.dy * 12; continue; }
-    if ([24, 40, 56].some(r => tileAt(e.x + tl.dx * r, e.y + tl.dy * r) === TL.ROCK)) { e.stun = tune.egg_stun; pop(e.x, e.y - 90, '콩!', UI.gold, 24); } break;
+    if ([24, 40, 56].some(r => { const c = tileAt(e.x + tl.dx * r, e.y + tl.dy * r); return c === TL.ROCK || (REGION.tallWalls && c > 17); })) { e.stun = tune.egg_stun; pop(e.x, e.y - 90, '콩!', UI.gold, 24); } break;
   }
   if (tl.shape === 'leap') { e.x = tl.cx; e.y = tl.cy; if (e.kind === 'dokgak') { rockHit(tl); if (e.work) { e.heavyCd = tune.rock_leap; e.target = state.p; } } }
   state.shake = 6; burst(tl.cx || e.x + tl.dx * 100, tl.cy || e.y + tl.dy * 100, '#ff6a4a', 14, 220); sfx.hit();
@@ -3981,10 +4001,10 @@ function townSprites(L, cx, cy, t) {
 function drawTree(o, tr, t, a) {
   ctx.imageSmoothingEnabled = false; ctx.globalAlpha = a;
   const k = tr.px || PX, ww = tr.w * k, x0 = Math.round(o.x - ww / 2), y0 = Math.round(o.y - tr.h * k);
-  const band = 8, nb = Math.ceil(tr.h / band);
+  const band = 8, nb = Math.ceil(tr.h / band), gust = REGION.lean ? REGION.lean() * 0.32 : 0; // 섬에서는 바람 부는 쪽으로 눕는다
   for (let b = 0; b < nb; b++) {
     const sy = b * band, sh = Math.min(band, tr.h - sy), up = nb - 1 - b;
-    const off = Math.round(Math.sin(t * 1.3 + o.ph) * up * 0.28) * k;
+    const off = Math.round((Math.sin(t * 1.3 + o.ph) * 0.28 + gust) * up) * k;
     ctx.drawImage(tr.c, 0, sy, tr.w, sh, x0 + off, y0 + sy * k, ww, sh * k);
   }
   ctx.globalAlpha = 1;
@@ -4215,7 +4235,7 @@ function drawWorld() {
   // 서 있는 것들 (y 순서), 사람 뒤를 가리는 나무와 집은 반쯤 비친다
   const L = sceneryList(cx, cy, t);
   if (atHome() && dexFull()) for (const [x, y] of window.DEX_LANTERNS) if (Math.abs(x * TS - p.x) < W && Math.abs(y * TS - p.y) < H) L.push({ y: y * TS, d: () => drawBlueLantern(x * TS, y * TS, t) });
-  { const D = DOCKS[REGION.id]; if (D && !state.dun) L.push({ y: D.y * TS, d: () => { drawBoat(D.x * TS, D.y * TS, t, false); if (boatOpen()) nameTag('나룻배', D.x * TS, D.y * TS - 66, '#9cd8ff'); } }); }
+  if (!state.dun) for (const D of docks()) L.push({ y: D.y * TS, d: () => { drawBoat(D.x * TS, D.y * TS, t, false); if (D.open()) nameTag(DOCKS[REGION.id].length > 1 && isleOpen() ? `나룻배 · ${REGIONS[D.to].town}` : '나룻배', D.x * TS, D.y * TS - 66, '#9cd8ff'); } });
   L.push({ y: HEALER.y, d: () => { drawHealer(t); nameTag(REGION.healer ? REGION.healer.name : '무녀 · 치유', HEALER.x, HEALER.y - 92, UI.green); } });
   for (const n of NPCS) L.push({ y: n.y, d: () => { const h = drawActor(n, n.kind, n.x, n.y, CPX); nameTag(n.name, n.x, n.y - h - 12, '#d8c0ff');
     const bob = (Math.floor(t * 4) % 2) * 4;
@@ -4408,6 +4428,7 @@ function drawEnemy(e, t) {
   if (e.kind === 'eoduk') { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.3 + 0.1 * Math.sin(t * 3 + e.x); ctx.drawImage(glowSpr(150, 90, 255), e.x - 60, e.y - 120, 120, 120); ctx.restore(); }
   if (e.hidden && Y[e.kind].lurk) { const x = Math.round(e.x / 3) * 3, y = Math.round(e.y / 3) * 3, b = Math.floor(t * 4 + e.x) % 4, f = (c, a, q, w, h) => { ctx.fillStyle = c; ctx.fillRect(x + a, y + q, w, h); }; f('#2c2620', -30, -12, 60, 21); f('#5e5442', -27, -15, 54, 18); f('#7a6e58', -21, -18, 42, 6); f(INK, -12, -15, 6, 6); f(INK, 6, -15, 6, 6); f('#e8e0c0', -9, -15, 3, 3); f('#e8e0c0', 9, -15, 3, 3); if (b < 3) f('#d8ecf0', 15, -24 - b * 6, 6, 6); return; } // 뻘 속: 눈과 숨구멍만 보인다
   if (e.hidden && Y[e.kind].guise && e.st !== 'seal') { REGION.drawGuise ? REGION.drawGuise(e, t) : drawActor(e, 'peddler', e.x, e.y, CPX); return; }
+  if (Y[e.kind].look && Y[e.kind].look(e, t)) return;
   const h = drawActor(e, e.kind, e.x, e.y, px, null, { shakeX, alpha: e.hidden ? tune.mimic_alpha : null });
   if (e.st === 'seal') { talisman(e.x + shakeX, e.y - h * 0.55, 3); return; }
   if (e.hidden) return;
@@ -4613,7 +4634,7 @@ function drawMinimap() {
 // ---- 전체 지도 (Tab·M) ----------------------------------------------------------------------
 // 땅·나무·집·길·사람 자리를 모두 지금 지역의 자료(MAP·OBJ·HOUSES·REGION)에서 읽어 그린다. 마을을 넓히거나 집을 옮기면 지도도 따라 바뀐다
 const DUN_ZONE = '도깨비 굴', mapCave = () => zoneAt(state.p.x, state.p.y) === DUN_ZONE; // 파티 던전: 바깥과 이어지지 않아 따로 보인다
-const WORLD_AT = { jangseung: [150, 92], seolpi: [700, 92], jeojat: [420, 296], sogeum: [300, 500], dokjang: [720, 500] }; // 다섯 마을 지도에서 놓는 자리. 이어진 길은 exits와 DOCKS에서 읽는다
+const WORLD_AT = { jangseung: [150, 92], seolpi: [700, 92], jeojat: [420, 296], sogeum: [300, 500], dokjang: [720, 500], baram: [48, 296] }; // 여섯 마을 지도에서 놓는 자리. 이어진 길은 exits와 DOCKS에서 읽는다
 let MAPC = null; const WTHUMB = {};
 function mapForget() { MAPC = null; }
 function mapInfo() { // 구역마다 차지한 칸과 바깥 지도의 범위
@@ -4642,6 +4663,8 @@ function mapBake(V, s, near) { // 보일 범위 V [서, 북, 동, 남]를 한 �
   g.drawImage(MAP, (V[0] + OX) * m, (V[1] + OY) * m, (V[2] - V[0]) * m, (V[3] - V[1]) * m, 0, 0, c.width, c.height);
   for (const o of OBJ) if (o.k === 'tree') { const x = X(o.x / TS), y = Yy(o.y / TS) - k * 0.5; g.fillStyle = 'rgba(11,12,22,0.7)'; g.beginPath(); g.arc(x, y, k * 0.62, 0, TAU); g.fill(); g.fillStyle = TREE_COL[o.kind] || '#2c6a3a'; g.beginPath(); g.arc(x, y, k * 0.5, 0, TAU); g.fill(); }
   for (const h of HOUSES) { const x = X(h.x), y = Yy(h.y), w = h.w * k, hh = h.h * k; g.fillStyle = INK; g.fillRect(x - 2, y - 2, w + 4, hh + 4); g.fillStyle = h.roof === 'tile' ? '#4a5270' : '#c8a456'; g.fillRect(x, y, w, hh); g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillRect(x, y, w, hh / 3); }
+  if (REGION.tallWalls) { g.fillStyle = '#23242c'; for (const w of REGION.yard.walls) g.fillRect(X(w.x) + (w.l ? 0 : k * 0.2), Yy(w.y) + (w.u ? 0 : k * 0.2), k * (w.r ? 1 : 0.8), k * (w.d ? 1 : 0.6)); }
+  for (const w of REGION.WAYS || []) { g.setLineDash([k * 0.9, k * 0.7]); g.lineWidth = k * 0.45; g.strokeStyle = 'rgba(240,250,255,0.9)'; g.beginPath(); w.P.forEach(([x, y], i) => i ? g.lineTo(X(x), Yy(y)) : g.moveTo(X(x), Yy(y))); g.stroke(); g.setLineDash([]); } // 바람길
   mapFog(g, REGION.id, zoneOfTile, V, k); return B[key] = c;
 }
 function worldThumb(id, w, h) { // 다른 지역은 통째로 굽지 않고 칸마다 바탕색만 찍는다 (지도를 굽는 데는 1초쯤 걸린다)
@@ -4669,6 +4692,7 @@ const MICON = { // 자리 표시: [이름, 그리기]
   heal: ['치유', (x, y) => { mapSq(x, y, '#58b050', ''); ctx.fillStyle = '#ffffff'; ctx.fillRect(x - 1.5, y - 5, 3, 10); ctx.fillRect(x - 5, y - 1.5, 10, 3); }],
   boat: ['나룻배', (x, y) => mapSq(x, y, '#3a88b8', '배')],
   sight: ['명소', (x, y) => mapDot(x, y, 4, '#e8dcc0')],
+  way: ['바람길', (x, y) => { ctx.strokeStyle = '#f0faff'; ctx.lineWidth = 3; for (const o of [-9, 1]) { ctx.beginPath(); ctx.moveTo(x + o, y); ctx.lineTo(x + o + 7, y); ctx.stroke(); } }],
   road: ['다른 지역으로 가는 길', (x, y) => { mapDot(x, y, 7.5, '#9cf0d0'); ctx.fillStyle = INK; ctx.fillRect(x - 4, y - 1.5, 8, 3); ctx.fillRect(x - 1.5, y - 4, 3, 8); }],
   shut: ['막힌 길', (x, y) => { mapDot(x, y, 7.5, '#8a86a0'); ctx.fillStyle = INK; ctx.fillRect(x - 4, y - 1, 8, 6); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y - 1, 3, Math.PI, 0); ctx.stroke(); }],
 };
@@ -4684,8 +4708,8 @@ function drawMap() {
   const M = state.map, cave = mapCave(); if (M.world && !cave) { drawWorldMap(); return; }
   const near = M.near || cave, p = state.p, id = REGION.id, zone = zoneAt(p.x, p.y), I = mapInfo(), V = near ? REGION.box[zone] || REGION.box[REGION.town] : I.view;
   const ax = 40, ay = 74, aw = 936, ah = 610, s = Math.min(aw / (V[2] - V[0]), ah / (V[3] - V[1])), dw = (V[2] - V[0]) * s, dh = (V[3] - V[1]) * s, ox = ax + (aw - dw) / 2, oy = ay + (ah - dh) / 2;
-  Object.assign(window.HUD_CD, { KeyZ: [0, 0, near ? '전체' : '크게'], KeyX: [0, 0, '다섯 마을'] }); // 휴대폰 버튼 이름
-  mapFrame(cave ? `${zone} 지도` : near ? `${zone} 크게 보기` : `${REGION.town} 지도`, cave ? keyN('C 닫기', '지도 버튼 닫기') : keyN(`Z ${near ? '전체 보기' : '크게 보기'} · X 다섯 마을 · C 닫기`, '지도 버튼 닫기'));
+  Object.assign(window.HUD_CD, { KeyZ: [0, 0, near ? '전체' : '크게'], KeyX: [0, 0, '여섯 마을'] }); // 휴대폰 버튼 이름
+  mapFrame(cave ? `${zone} 지도` : near ? `${zone} 크게 보기` : `${REGION.town} 지도`, cave ? keyN('C 닫기', '지도 버튼 닫기') : keyN(`Z ${near ? '전체 보기' : '크게 보기'} · X 여섯 마을 · C 닫기`, '지도 버튼 닫기'));
   ctx.fillStyle = '#0c0a14'; ctx.fillRect(ax, ay, aw, ah); ctx.save(); ctx.beginPath(); ctx.rect(ax, ay, aw, ah); ctx.clip();
   ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(mapBake(V, s, near), ox, oy, dw, dh); ctx.imageSmoothingEnabled = false;
   const X = x => ox + (x - V[0]) * s, Yy = y => oy + (y - V[1]) * s, inV = (x, y) => x >= V[0] && y >= V[1] && x <= V[2] && y <= V[3], zt = (x, y) => zoneOfTile(Math.floor(x), Math.floor(y)), ok = (x, y) => zoneKnown(id, zt(x, y));
@@ -4696,10 +4720,11 @@ function drawMap() {
   const L = [], used2 = new Set(), icon = (k, x, y, force) => { if (!force && !inV(x, y)) return null; const a = Math.max(ax + 14, Math.min(ax + aw - 14, X(x))), b = Math.max(ay + 14, Math.min(ay + ah - 14, Yy(y))); L.push([k, a, b]); used2.add(k); const tri = k === 'quest' || k === 'bounty'; take(a, tri ? b - 9 : b, 24, tri ? 28 : 24); return [a, b]; };
   const T = [], tag = (str, size, c, spots, plain) => T.push([str, ...spot(str, size, spots), size, c, plain]);
   const seen = SIGHTS.map(S => ok(S.x, S.y) && icon('sight', S.x + 0.5, S.y + 0.5));
-  const post = NPCS.find(n => n.id === 'post'), D = DOCKS[id];
+  const post = NPCS.find(n => n.id === 'post');
   if (post && ok(post.x / TS, post.y / TS)) icon('post', post.x / TS, post.y / TS);
-  if (ok(HEALER.x / TS, HEALER.y / TS)) icon('heal', HEALER.x / TS, HEALER.y / TS); if (ok(...BOARD)) icon('board', BOARD[0] + 0.5, BOARD[1] + 0.5); if (D && ok(D.x, D.y)) icon('boat', D.x, D.y);
+  if (ok(HEALER.x / TS, HEALER.y / TS)) icon('heal', HEALER.x / TS, HEALER.y / TS); if (ok(...BOARD)) icon('board', BOARD[0] + 0.5, BOARD[1] + 0.5); for (const D of docks()) if (ok(D.x, D.y)) icon('boat', D.x, D.y);
   if (!near) for (const E of REGION.exits || []) { const open = !E.need || E.need(), q = icon(open ? 'road' : 'shut', E.tag[1], E.tag[2], true); tag(open ? E.tag[0].replace(' 가는 길', '') : '막힌 길', 13, open ? '#9cf0d0' : '#a8a2b8', around(q[0], q[1], 24)); }
+  if (REGION.WAYS) used2.add('way');
   const Bo = state.bounty; if (Bo && !Bo.done) icon('bounty', Bo.e.x / TS, Bo.e.y / TS);
   const st = storyTarget(), q = questTarget(); if (st) icon('story', st.x / TS, st.y / TS); if (q) icon('quest', q.x / TS, q.y / TS);
   const me = icon('me', p.x / TS, p.y / TS); if (me) tag('나', 13, '#ffffff', around(me[0], me[1], 24));
@@ -4721,12 +4746,12 @@ function drawMap() {
   for (const k in MICON) if (used2.has(k)) { MICON[k][1](lx + 12, y + (k === 'quest' || k === 'bounty' ? 8 : 0)); text(MICON[k][0], lx + 34, y, 14, UI.text, 'left'); y += 27; }
   if (!near && Object.keys(I.zones).some(z => z !== DUN_ZONE && !zoneKnown(id, z))) { ctx.fillStyle = '#6a6e96'; ctx.fillRect(lx + 2, y - 9, 20, 18); ctx.fillStyle = '#1d2038'; ctx.fillRect(lx + 3, y - 8, 18, 16); text('아직 못 가 본 곳', lx + 34, y, 14, UI.text, 'left'); }
 }
-function drawWorldMap() { // 다섯 마을을 한눈에. 걷는 길은 exits, 뱃길은 DOCKS에서 읽어 잇는다
+function drawWorldMap() { // 여섯 마을을 한눈에. 걷는 길은 exits, 뱃길은 DOCKS에서 읽어 잇는다
   const w = 264, h = 172, here = REGION.id, ids = Object.keys(WORLD_AT).filter(id => REGIONS[id]), mid = id => [WORLD_AT[id][0] + w / 2, WORLD_AT[id][1] + h / 2];
   Object.assign(window.HUD_CD, { KeyZ: [0, 0, '돌아가기'], KeyX: [0, 0, '돌아가기'] });
-  mapFrame('다섯 마을 지도', keyN('X 지금 지역으로 · C 닫기', '지도 버튼 닫기'));
+  mapFrame('여섯 마을 지도', keyN('X 지금 지역으로 · C 닫기', '지도 버튼 닫기'));
   const links = new Map(), link = (a, b) => { if (WORLD_AT[a] && WORLD_AT[b]) links.set([a, b].sort().join(), [a, b]); };
-  for (const id of ids) for (const E of REGIONS[id].exits || []) link(id, E.to); for (const id in DOCKS) link(id, DOCKS[id].to);
+  for (const id of ids) for (const E of REGIONS[id].exits || []) link(id, E.to); for (const id in DOCKS) for (const D of DOCKS[id]) link(id, D.to);
   for (const [a, b] of links.values()) { const [x1, y1] = mid(a), [x2, y2] = mid(b), on = state.towns[a] && state.towns[b]; ctx.setLineDash([10, 8]); ctx.lineWidth = 5; ctx.strokeStyle = on ? '#9cf0d0' : '#565a80'; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.setLineDash([]); }
   for (const id of ids) {
     const [x, y] = WORLD_AT[id], on = state.towns[id]; ctx.fillStyle = INK; ctx.fillRect(x - 5, y - 5, w + 10, h + 10); ctx.fillStyle = id === here ? UI.gold : on ? UI.frame : '#565a80'; ctx.fillRect(x - 3, y - 3, w + 6, h + 6); ctx.fillStyle = '#1c1e36'; ctx.fillRect(x, y, w, h);
@@ -4848,6 +4873,7 @@ function drawHud() {
     textO(state.zone, W / 2, 151, 38, '#fff4dc', 'center', true); ctx.globalAlpha = 1;
   }
   state.toasts.forEach((o, i) => { ctx.globalAlpha = Math.min(1, o.t * 2); ctx.font = `bold 17px ${FONT}`; const w = Math.min(760, ctx.measureText(o.txt).width + 40); box(W / 2 - w / 2, 190 + i * 46, w, 42); text(o.txt, W / 2, 211 + i * 46, 17, o.col, 'center', true); ctx.globalAlpha = 1; });
+  if (REGION.hud && !state.raid) REGION.hud(t);
   drawWorkHud();
   if (state.raid) {
     ctx.save(); if (touchUI) { ctx.translate(496, 636); ctx.scale(0.8, 0.8); ctx.translate(-496, -636); } // 휴대폰: 오른쪽 버튼에 걸리지 않게 줄인다
@@ -5130,7 +5156,7 @@ function drawMenu() {
       ['D', t ? artName() : '비기 (1차 전직)', t ? jobL().artDesc[t - 1] : '전직하면 길마다 다른 비기를 얻는다'], ['G', t ? `합동기 · ${jobL().unite}` : '합동기 (1차 전직)', `게이지 ${Math.floor(p.unite || 0)}% · 나와 동료가 함께 둘레를 친다`]];
     sk.forEach(([k2, nm, ds], i) => { const yy = y + 44 + i * 44; textO(k2, 214, yy, 15, UI.gold, 'center', true); textO(nm, 236, yy, 16, UI.text, 'left', true);
       ctx.font = `13px ${FONT}`; let d2 = ds; while (ctx.measureText(d2).width > 450 && d2.length > 4) d2 = d2.slice(0, -1); text(d2, 236, yy + 19, 13, UI.dim, 'left'); });
-    textO('레벨 보상', 214, 618, 13, UI.gold, 'left', true); [1, 2, 3].forEach(n => { const on = boon(n); text(`Lv${tune['boon' + n + '_lv']} ${['비기 대기 −' + tune.boon1_cd + '초', 'X·C 피해 +' + Math.round(tune.boon2_mult * 100) + '%', '합동 게이지 +' + Math.round(tune.boon3_gain * 100) + '%'][n - 1]}`, [284, 416, 548][n - 1], 618, 12, on ? '#9cf0d0' : UI.dim, 'left'); });
+    textO('레벨 보상', 214, 600, 13, UI.gold, 'left', true); [1, 2, 3, 4, 5].forEach(n => { const on = boon(n); text(`Lv${tune['boon' + n + '_lv']} ${n === 1 ? '비기 대기 −' + tune.boon1_cd + '초' : n % 2 ? '합동 게이지 +' + Math.round(tune[`boon${n}_gain`] * 100) + '%' : 'X·C 피해 +' + Math.round(tune[`boon${n}_mult`] * 100) + '%'}`, [284, 416, 548, 284, 416][n - 1], n > 3 ? 619 : 600, 12, on ? '#9cf0d0' : UI.dim, 'left'); });
     // 재주
     box(720, 148, 376, 488); textO('재주', 740, 180, 20, UI.gold, 'left', true); textO(`남은 점수 ${talPts()}`, 1076, 180, 16, talPts() > 0 ? '#9cf0d0' : UI.dim, 'right', true);
     rows.forEach((r, i) => { const k = r.tk, T = TALENTS[k], yy = 204 + i * 50, sel = i === M.i, lock = talLock(k);
