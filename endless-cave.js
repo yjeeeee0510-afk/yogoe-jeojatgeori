@@ -23,7 +23,7 @@ const CAVE_GIFTS = { // 처음 닿은 층에 한 번씩
   25: ['보랏빛 동료 장신구', p => { p.bag.push(makeAllyGear(p.lv, 3)); }],
   30: ['보랏빛 노리개 · 칭호 「굴의 주인」', p => { p.bag.push(makeCharm(p.lv + 2, 3)); state.title = '굴의 주인'; }],
 };
-const CAVE_FAR = ['엽전 500 · 쇳조각 30', p => { p.gold += 500; p.shards = (p.shards || 0) + 30; }]; // 40층부터 10층마다
+const CAVE_FAR = ['엽전 500 · 쇳조각 30 · 불씨 1 · 달 뜬 우물물 1', p => { p.gold += 500; p.shards = (p.shards || 0) + 30; giveGrowth({ ember: 1, moon: 1 }, '깊은 굴'); }]; // 40층부터 10층마다
 const CAVE_LINES = { sword: '칼의 길', talis: '부적의 길', spirit: '요괴의 길', none: '견습' };
 
 /** 지금 끝없는 굴 안인가 */

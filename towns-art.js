@@ -17,6 +17,7 @@
   }
   const LOG = ['#3c2820', '#573b2a', '#775238', '#96704b', '#b58d62'], SNOW = ['#9db6d4', '#c4d6ea', '#e2edf7', '#ffffff'], ROCK = ['#5c6068', '#757980', '#8e9298'], WARM = ['#6a645a', '#867e70', '#a0978a'];
   const BASALT = Object.assign(['#33353e', '#40424c', '#4e505a'], { d: '#17181e', l: '#6a6c76' }); // 바람섬의 검은 돌
+  const PALACE = Object.assign(['#b4a48c', '#c4b49a', '#d2c4aa'], { d: '#7a6a58', l: '#e6dcc6' }); // 궁궐 담: 회를 바른 돌에 기와를 얹었다
   Object.assign(ROCK, { d: '#3a3e48', l: '#b0b6bc' }); Object.assign(WARM, { d: '#443e38', l: '#c4baa8' });
   const FLAGS = ['#c83c34', '#3c5a9c', '#f0ead8', '#e0b040', '#3c8a5c'];
   const TILES = { ink: ['#1c202c', '#2c3242', '#3e4658', '#566078', '#7a869e'], sea: ['#1c2c36', '#2c4450', '#40606c', '#5c828c', '#8cb0b4'], plum: ['#221a30', '#352a4a', '#4c3e66', '#6a5a88', '#968ab4'], dusk: ['#121820', '#1e2832', '#2c3844', '#40505c', '#64767e'] };
@@ -114,7 +115,7 @@
 
   // ---- 담과 문 --------------------------------------------------------------------------------
   // 칸마다 이어진 쪽(l r u d)을 보고 윗면을 하나로 잇는다. 땅에 굽지 않고 세워서 사람과 앞뒤가 맞는다. 24×36점: 위 10점이 윗면, 아래가 앞면
-  const WALL = { snow: { P: ROCK, lid: 'snow' }, stone: { P: WARM, lid: 'stone' }, basalt: { P: BASALT, lid: 'basalt' }, brush: { lid: 'brush' } }, INK = '#1e1622', LID = { basalt: ['#3c3e48', '#4a4c56', '#585a64', '#6c6e78'], stone: ['#8e8678', '#a49b8c', '#b8af9e', '#cbc2b0'], brush: ['#8a6638', '#a8824a', '#c4a064', '#dcc088'] };
+  const WALL = { snow: { P: ROCK, lid: 'snow' }, stone: { P: WARM, lid: 'stone' }, basalt: { P: BASALT, lid: 'basalt' }, brush: { lid: 'brush' }, palace: { P: PALACE, lid: 'palace' } }, INK = '#1e1622', LID = { palace: ['#262a3a', '#343a4e', '#434a60', '#586078'], basalt: ['#3c3e48', '#4a4c56', '#585a64', '#6c6e78'], stone: ['#8e8678', '#a49b8c', '#b8af9e', '#cbc2b0'], brush: ['#8a6638', '#a8824a', '#c4a064', '#dcc088'] };
   function wallTile(mat, l, r, u, d, tx, ty) {
     const c = document.createElement('canvas'); c.width = U; c.height = 36; const g = c.getContext('2d'), f = (q, x, y, w = 1, h = 1) => { if (w > 0 && h > 0) { g.fillStyle = q; g.fillRect(x, y, w, h); } }, X = tx * U, Y = ty * U, a = l ? 0 : 5, b = r ? U : 19, hz = l || r || !d, M = WALL[mat], twig = mat === 'brush';
     const face = (p, q) => { if (q <= p) return;

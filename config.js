@@ -371,6 +371,87 @@ window.CONFIG = {
   clam_stun: { value: 2.6, min: 0, max: 8, step: 0.1 },      // 진주를 놓친 뒤 멍한 시간, 초
   glide_pad: { value: 0.8, min: 0.3, max: 3, step: 0.1 },       // 바람길 어귀의 넓이, 칸
   wind_end: { value: 0.4, min: 0, max: 1, step: 0.1 },       // 이야기가 끝난 뒤 맞바람이 남는 몫
+  // ---- 우물골 ----
+  palace_lv: { value: 50, min: 1, max: 100, step: 1 },        // 폐궁 우물골로 가는 길이 열리는 레벨 (큰 뱀도 물리쳐야 한다)
+  jar_max: { value: 3, min: 1, max: 9, step: 1 },             // 물동이로 물을 끼얹는 횟수
+  jar_r: { value: 130, min: 50, max: 300, step: 5 },          // 물이 닿는 반지름, px
+  fire_out: { value: 45, min: 5, max: 300, step: 5 },         // 불길이 꺼져 있는 시간, 초
+  fire_tick: { value: 0.6, min: 0.2, max: 3, step: 0.1 },     // 불길 위에서 다치는 간격, 초
+  fire_hurt: { value: 0.04, min: 0, max: 0.3, step: 0.01 },   // 한 번에 다치는 최대 체력의 몫
+  blaze_guard: { value: 0.65, min: 0.1, max: 1, step: 0.05 }, // 불붙은 요괴가 받는 피해 배율
+  blaze_soaked: { value: 1.4, min: 1, max: 3, step: 0.1 },    // 물에 젖어 멍한 동안 받는 피해 배율
+  blaze_stun: { value: 2.6, min: 0, max: 8, step: 0.1 },      // 물에 젖어 멍한 시간, 초
+  blaze_back: { value: 14, min: 3, max: 60, step: 1 },        // 꺼진 요괴에 다시 불이 붙기까지, 초
+  mul_see: { value: 300, min: 80, max: 700, step: 10 },       // 숨은 물괴가 사람을 알아채는 거리, px
+  mul_wait: { value: 1.7, min: 0.3, max: 6, step: 0.1 },      // 비린내가 다 짙어져 덮치기까지, 초
+  mul_stun: { value: 2.2, min: 0, max: 8, step: 0.1 },        // 헛물을 켜거나 들켰을 때 멍한 시간, 초
+  mul_far: { value: 210, min: 80, max: 500, step: 10 },       // 다시 숨을 때 떨어지는 거리, px
+  eo_gap: { value: 58, min: 30, max: 140, step: 2 },          // 어처구니가 줄을 서는 간격, px
+  eo_guard: { value: 0.3, min: 0.05, max: 1, step: 0.05 },    // 줄에 선 어처구니가 받는 피해 배율
+  eo_throw: { value: 3, min: 0.8, max: 10, step: 0.1 },       // 줄에서 기왓장을 던지는 간격, 초
+  eo_stun: { value: 2.4, min: 0, max: 8, step: 0.1 },         // 대장을 잃고 멍한 시간, 초
+  eo_loose: { value: 7, min: 1, max: 30, step: 0.5 },         // 흩어진 뒤 다시 줄을 서기까지, 초
+  myo_in: { value: 2.2, min: 0.3, max: 10, step: 0.1 },       // 묘두사가 바위틈에 숨어 있는 시간, 초
+  myo_out: { value: 3.4, min: 0.5, max: 12, step: 0.1 },      // 머리를 내밀고 있는 시간, 초
+  myo_guard: { value: 0.3, min: 0.05, max: 1, step: 0.05 },   // 바위틈에 있을 때 받는 피해 배율
+  myo_r: { value: 260, min: 80, max: 600, step: 10 },         // 푸른 연기가 닿는 거리, px
+  myo_heal: { value: 0.03, min: 0, max: 0.2, step: 0.005 },   // 연기가 1초에 고치는 체력의 몫
+  myo_flush: { value: 12, min: 2, max: 60, step: 1 },         // 물에 밀려 밖에 나와 있는 시간, 초
+  myo_cave: { value: 220, min: 80, max: 600, step: 10 },      // 끝없는 굴에서 새 틈을 파고 다가오는 거리, px
+  myo_stun: { value: 2.4, min: 0, max: 8, step: 0.1 },        // 물벼락에 멍한 시간, 초
+  unclog_slack: { value: 1.5, min: 0, max: 12, step: 0.5 },   // 우물 뚫기: 가장 덜 기우는 순서보다 더 기울어도 되는 정도
+  haul_speed: { value: 0.85, min: 0.4, max: 1, step: 0.05 },  // 물동이 나르기: 걷는 빠르기 배율
+  haul_rate: { value: 0.3, min: 0, max: 2, step: 0.02 },      // 걷는 동안 1초에 느는 출렁임
+  haul_turn: { value: 0.14, min: 0, max: 1, step: 0.01 },     // 확 꺾거나 멈출 때 느는 출렁임
+  haul_calm: { value: 1.1, min: 0.1, max: 5, step: 0.1 },     // 서 있을 때 1초에 가라앉는 출렁임
+  haul_spill: { value: 16, min: 0, max: 80, step: 1 },        // 넘칠 때 1초에 흘리는 물
+  haul_min: { value: 50, min: 0, max: 100, step: 5 },         // 드므에 부으려면 남아야 하는 물
+  dip_swing: { value: 1.15, min: 0.2, max: 4, step: 0.05 },   // 두레박이 흔들리는 빠르기
+  dip_fall: { value: 420, min: 100, max: 1200, step: 10 },    // 두레박이 내려가는 빠르기, 판 px/초
+  dip_r: { value: 36, min: 8, max: 120, step: 2 },            // 건졌다고 치는 거리, 판 px
+  break_step: { value: 1.9, min: 0.4, max: 6, step: 0.1 },    // 불길 끊기: 불이 옆 칸으로 번지는 간격, 초
+  break_burn: { value: 7, min: 1, max: 30, step: 0.5 },       // 한 칸이 타는 시간, 초
+  jig_hp: { value: 450000, min: 1000, max: 1500000, step: 5000 }, // 지귀 체력
+  jig_atk: { value: 330, min: 5, max: 1000, step: 5 },        // 지귀 공격
+  jig_speed: { value: 92, min: 20, max: 300, step: 2 },       // 지귀가 걷는 빠르기, px/초
+  jig_guard: { value: 0.5, min: 0.05, max: 1, step: 0.05 },   // 불옷을 둘렀을 때 받는 피해 배율
+  jig_open: { value: 1.15, min: 0.5, max: 4, step: 0.05 },    // 불옷이 벗겨졌을 때 받는 피해 배율
+  jig_soaked: { value: 1.5, min: 0.5, max: 5, step: 0.05 },   // 물벼락에 멍한 동안 받는 피해 배율
+  jig_bare: { value: 8,  min: 1, max: 60, step: 0.5 },        // 불옷이 벗겨져 있는 시간, 초
+  jig_flare: { value: 5, min: 0, max: 30, step: 0.5 },        // 불옷이 다시 붙은 뒤 불길이 거세 물이 안 듣는 시간, 초
+  jig_stun: { value: 1.8, min: 0, max: 8, step: 0.1 },        // 불옷이 벗겨질 때 멍한 시간, 초
+  jig_claw_cd: { value: 3, min: 0.8, max: 12, step: 0.1 },    // 불손 간격, 초
+  jig_ball_cd: { value: 6, min: 1, max: 20, step: 0.25 },     // 불덩이 간격, 초
+  jig_dash_cd: { value: 8.5, min: 2, max: 30, step: 0.5 },    // 불길 달리기 간격, 초
+  jig_ring_cd: { value: 9, min: 2, max: 40, step: 0.5 },      // 탑돌이 불 고리 간격, 초
+  jig_ring_v: { value: 170, min: 40, max: 600, step: 10 },    // 불 고리가 퍼지는 빠르기, px/초
+  jig_ring_mult: { value: 1.3, min: 0, max: 5, step: 0.05 },  // 불 고리 피해 배율
+  jig_gap: { value: 0.5, min: 0.1, max: 1.5, step: 0.05 },    // 불 고리의 끊긴 곳 반쪽 너비, 라디안
+  jig_pulse_cd: { value: 7, min: 2, max: 30, step: 0.5 },     // 타는 가슴 간격, 초
+  jig_fire_time: { value: 7, min: 1, max: 30, step: 0.5 },    // 땅에 남은 불이 타는 시간, 초
+  jig_fire_mult: { value: 0.35, min: 0, max: 3, step: 0.05 }, // 땅에 남은 불을 밟을 때 피해 배율
+  jig_dry: { value: 12, min: 2, max: 90, step: 1 },           // 3단계에서 우물이 마르는 간격, 초
+  // ---- 50레벨 뒤의 자람 (growth.js, boss-mirror.js) ----
+  mir_hp: { value: 310, min: 5, max: 2000, step: 5 },         // 비친 '나'의 체력 = 내 공격 × 이 값
+  mir_sword: { value: 1, min: 0.1, max: 5, step: 0.05 },      // 칼의 길일 때 체력 배율
+  mir_talis: { value: 1.25, min: 0.1, max: 5, step: 0.05 },      // 부적의 길일 때 체력 배율
+  mir_spirit: { value: 1, min: 0.1, max: 5, step: 0.05 },     // 요괴의 길일 때 체력 배율
+  mir_atk: { value: 0.11, min: 0.01, max: 1, step: 0.01 },    // 비친 '나'의 공격 = 내 최대 체력 × 이 값
+  mir_speed: { value: 120, min: 20, max: 400, step: 5 },      // 걷는 빠르기, px/초
+  mir_dash: { value: 1200, min: 200, max: 3000, step: 50 },   // 돌진 빠르기, px/초
+  mir_a_cd: { value: 2.2, min: 0.5, max: 12, step: 0.1 },     // 첫째 기술 간격, 초
+  mir_b_cd: { value: 5, min: 1, max: 20, step: 0.25 },        // 둘째 기술 간격, 초
+  mir_c_cd: { value: 7.5, min: 1, max: 30, step: 0.5 },       // 비기 간격, 초
+  mir_heal: { value: 0.06, min: 0, max: 0.5, step: 0.01 },    // 비친 굿을 못 끊으면 되찾는 체력 비율
+  mir_break: { value: 5, min: 1, max: 40, step: 1 },          // 비친 굿을 끊는 데 필요한 타격 수
+  keen_gap: { value: 0.5, min: 0, max: 5, step: 0.1 },        // 맑은 칼끝: 치명타가 다시 대기를 줄이기까지, 초
+  hold_cd: { value: 40, min: 5, max: 300, step: 5 },          // 질긴 인연: 같은 동료가 다시 버티기까지, 초
+  gild_ember: { value: 3, min: 1, max: 20, step: 1 },         // 금빛으로 올릴 때 드는 꺼지지 않는 불씨
+  gild_shard: { value: 60, min: 0, max: 500, step: 5 },       // 그때 드는 쇳조각
+  gild_gold: { value: 1500, min: 0, max: 20000, step: 50 },   // 그때 드는 엽전
+  evolve2_lv: { value: 50, min: 2, max: 100, step: 1 },       // 달 뜬 우물물을 마실 수 있는 동료 레벨
+  evolve2_mult: { value: 1.2, min: 1, max: 3, step: 0.05 },   // 두 번째 진화의 체력·공격 배율 (첫 진화에 더 곱한다)
+  evolve2_skill: { value: 1.25, min: 1, max: 3, step: 0.05 }, // 두 번째 진화의 필살기 배율 (첫 진화에 더 곱한다)
   // ---- 바람섬 놀이 ----
   dive_breath: { value: 14, min: 5, max: 60, step: 1 },      // 물질할 때 숨, 초
   dive_speed: { value: 190, min: 60, max: 500, step: 10 },   // 헤엄치는 빠르기, px/초
@@ -909,6 +990,11 @@ window.REGION_BOUNTIES = {
     { kind: 'saette', name: '밭을 덮은 새 떼', zone: '돌담밭', at: [112, 67], lv: 37 },
     { kind: 'samdu', name: '무덤 파는 삼두구미', zone: '곶자왈', at: [101, 28], lv: 40 },
   ],
+  palace: [ // 우물골 수배는 한 건마다 꺼지지 않는 불씨 하나, 한 바퀴마다 달 뜬 우물물 하나를 더 준다
+    { kind: 'mulgoe', name: '숙직청 덮친 물괴', zone: '무너진 궐문', at: [36, 27], lv: 53 },
+    { kind: 'eocheo', name: '줄을 버린 어처구니', zone: '빈 전각', at: [76, 74], lv: 57 },
+    { kind: 'myodusa', name: '연기 자욱한 묘두사', zone: '바위 뜰', at: [118, 87], lv: 60 },
+  ],
   jangseungN: [
     { kind: 'geuseun', name: '달을 삼킨 그슨대', zone: '솔숲', at: [34, 20], lv: 44 },
     { kind: 'samjok', name: '당산 불 노리는 삼족구', zone: '숯가마 골', at: [26, 75], lv: 45 },
@@ -1010,8 +1096,8 @@ window.JOBS = {
   // 전직 전의 X·C: 속성 없는 칼 기술. xd·cd는 사냥꾼 창에 보이는 설명
   first: { x: '힘껏 베기', c: '밀어 베기', xd: '한 발 내디디며 크게 벤다', cd: '앞을 베며 멀리 밀어낸다' },
   boss: [null, { flag: 'won', name: '구미호' }, { flag: 'won3', name: '이무기' }, { flag: 'won4', name: '산군' }],
-  // 시험: land는 다른 지역일 때만 적는다. soon: 시험을 볼 마을이 아직 없다 (3차는 50레벨 새 마을에서 연다. 생기면 zone과 land를 적고 soon을 지운다)
-  trial: [null, { zone: '대숲', n: 12 }, { zone: '안개 벌', land: '도깨비 장', n: 14 }, { zone: '설령', n: 16, soon: true }],
+  // 시험: land는 다른 지역일 때만 적는다. region이 있으면 그 지역 어디서나 센다. duel: 마릿수를 채운 뒤 마을 큰 우물에서 비친 '나'와 겨룬다 (boss-mirror.js)
+  trial: [null, { zone: '대숲', n: 12 }, { zone: '안개 벌', land: '도깨비 장', n: 14 }, { zone: '궁궐 안', land: '폐궁 우물골', region: 'palace', n: 12, duel: true }],
   oldZone: [null, '대숲', '용소 계곡', '설령'], // 6·12·18레벨 때 받은 시험(저장에 zone이 없다)은 받은 곳에서 그대로 끝낸다
   lines: {
     sword: { name: '칼의 길', tag: 'slash', how: '칼 기술(Z·X·C)이나 비기로', col: '#9cd0ff',
@@ -1047,7 +1133,7 @@ window.JOBS = {
   // 2차·3차 시험을 받을 때 훈장 어른이 하는 말
   next: [null, null,
     ['바다와 눈밭을 다 돌고 왔구나. 이번엔 도깨비 장 둘레의 안개 벌이다.', '안개 속에서는 눈이 너를 속인다. 네 길의 방식으로 요괴를 쓰러뜨리고 오너라.'],
-    ['이제 마지막 고비다. 설령의 눈보라 속에서 네 길을 증명하거라.', '거기서 돌아오면 더 가르칠 것이 없다.']],
+    ['마지막 고비다. 폐궁 우물골로 가거라. 요괴를 쓰러뜨리고 큰 우물을 들여다보아라.', '거기 비친 너를 이겨야 한다.']],
 };
 
 // 재주: 레벨이 하나 오를 때마다 재주 한 점. 사냥꾼 창(R)에서 고른다. [이름, 설명, 한 번에 오르는 값, 1차 전직이 필요한가 (길 이름이면 그 길만)]
@@ -1060,6 +1146,10 @@ window.TALENTS = {
   sealer: ['봉인 손', '봉인 확률 +2%', 0.02],
   art: ['비기 단련', '비기 피해·회복 +10%, 대기 −5%', 0.1, true],
   unite: ['합동 수련', '합동 게이지가 15% 빨리 차고 합동기 피해 +10%', 0.1, true],
+  // 3차 전직 뒤에 길마다 하나씩 (끝이 3이면 그 길의 3차부터, 다른 길에는 보이지 않는다)
+  keen: ['맑은 칼끝', '칼로 치명타를 내면 X·C·비기 대기 −0.1초', 0.1, 'sword3'],
+  bind: ['매듭 글씨', '묶이거나 멍한 요괴에게 부적 피해 +6%', 0.06, 'talis3'],
+  hold: ['질긴 인연', '동료가 쓰러질 때 체력 8%로 한 번 버틴다', 0.08, 'spirit3'],
 };
 
 // 마을 사람 부탁: 사람마다 차례로 이어지는 이야기. 단계마다 필요한 레벨(lv), 할 일(goal)과 보상. choice가 있으면 둘 중 하나를 고른다.
@@ -1103,7 +1193,7 @@ window.ERRANDS = {
   ] },
 };
 
-// 장비: 등급 0 흰 · 1 초록 · 2 파랑 · 3 보라
+// 장비: 등급 0 흰 · 1 초록 · 2 파랑 · 3 보라 · 4 금빛(떨어지지 않고 대장간에서 보라를 올려서만 얻는다)
 window.GEAR = {
   slots: { weapon: '무기', armor: '옷', charm: '노리개', ally: '동료 장신구' },
   // 동료 장신구: 동료 하나에 하나씩 단다. [이름, 무엇을 올리나] — hp 체력, atk 공격, both 둘 다 조금씩
@@ -1113,11 +1203,11 @@ window.GEAR = {
     armor: ['무명 도포', '철릭', '쾌자'],
     charm: ['나무 노리개', '옥 노리개', '호박 노리개'],
   },
-  rarity: ['낡은', '단단한', '푸른 기운의', '보랏빛 전설의'],
-  rarity_col: ['#e8e2d0', '#7ce070', '#5ca8ff', '#c27cff'],
-  rarity_weight: [60, 28, 10, 2],
-  armor_col: ['#e8e2d0', '#6fae62', '#4a6fc0', '#7a4aa8'],
-  weapon_col: ['#b8c0c8', '#9ce090', '#9cd0ff', '#e0b0ff'],
+  rarity: ['낡은', '단단한', '푸른 기운의', '보랏빛 전설의', '금빛 전설의'],
+  rarity_col: ['#e8e2d0', '#7ce070', '#5ca8ff', '#c27cff', '#ffd24a'],
+  rarity_weight: [60, 28, 10, 2, 0],
+  armor_col: ['#e8e2d0', '#6fae62', '#4a6fc0', '#7a4aa8', '#d8a030'],
+  weapon_col: ['#b8c0c8', '#9ce090', '#9cd0ff', '#e0b0ff', '#ffe28a'],
 };
 
 // 봇 플레이어 (모두 봇이라고 표시된다)
