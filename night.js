@@ -70,7 +70,7 @@ const NIGHT = (() => {
     if (!state.raid && N.extra.length) N.extra = [];
     const L = lights(); N.boost = Math.max(0, (N.boost || 0) - dt); const sung = state.enemies.some(e => e.sing > 0 && !e.dead && dist(e, state.p) < 520), lampTo = state.raid && state.raid.lamp ? state.raid.lamp : sung ? tune.night_song_lamp : N.boost > 0 ? tune.night_ember_lamp : 1; N.lamp += Math.max(-dt * 0.8, Math.min(dt * 0.8, lampTo - N.lamp));
     for (const e of state.enemies) { if (e.dead) continue; const h = HABIT[e.kind]; if (h && h.tick) h.tick(e, dt); const v = e.bared > 0 ? 1 : lightAt(e.x, e.y, L); e.lit = e.lit === undefined ? v : e.lit + Math.max(-dt * 4, Math.min(dt * 4, v - e.lit)); }
-    if (!N.told && !inTown()) { N.told = true; if (!state.nightHint) { state.nightHint = true; toast(`불빛 밖에서는 요괴의 눈빛만 보인다 · 장승 곁의 등은 ${KEYN()}로 켠다`, '#ffd890', 6); } }
+    if (!N.told && !inTown()) { N.told = true; if (!state.nightHint) { state.nightHint = true; toast(`불빛 밖에서는 요괴의 눈빛만 보인다 · 장승 곁의 등은 ${KEYRO()} 켠다`, '#ffd890', 6); } }
   }
   /** 등을 켠다 */
   function light(i) { const a = lampAt(posts()[i]); S().lit[i] = tune.night_post_time; sfx.fire(); burst(a.x, a.y - 70, '#ffd070', 18, 170); pop(a.x, a.y - 120, '등을 켰다', '#ffd890', 18); events.push({ t: 'lamp', i }); }

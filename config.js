@@ -10,6 +10,12 @@ window.CONFIG = {
   amb_volume: { value: 0.5, min: 0, max: 1, step: 0.05 },       // 지역 바탕 소리(바람·물·굴 물방울) 크기 (전체 소리 크기에 곱해짐)
   heart_cut: { value: 0.25, min: 0, max: 0.6, step: 0.05 },       // 체력이 이 비율 아래면 심장 소리
 
+  // ---- 휴대폰 버튼 ----
+  touch_fight_r: { value: 340, min: 150, max: 700, step: 10 },     // 요괴가 이만큼 가까우면 큰 버튼은 늘 베기
+  touch_fight_keep: { value: 1.2, min: 0, max: 5, step: 0.1 },     // 요괴가 사라져도 이만큼은 베기로 둔다, 초
+  touch_potion_at: { value: 0.7, min: 0.1, max: 1, step: 0.05 },   // 체력이 이 몫보다 적으면 약재 버튼이 보인다
+  touch_hold: { value: 0.35, min: 0.15, max: 1, step: 0.05 },      // 필살을 이만큼 누르고 있으면 셋이 펼쳐진다, 초
+
   // ---- 창의 목록 ----
   nav_delay: { value: 0.35, min: 0.15, max: 1, step: 0.05 },    // 위아래를 누르고 있을 때 이어서 움직이기 시작할 때까지, 초
   nav_every: { value: 0.09, min: 0.03, max: 0.4, step: 0.01 },  // 이어서 움직일 때 한 칸마다, 초

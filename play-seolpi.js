@@ -125,7 +125,7 @@
       }
       const d = dist(b, p) || 1, r = b.r + 20; if (p.dead || d >= r) return;
       const ox = b.x, oy = b.y, was = snowball.big(W); move(b, (b.x - p.x) / d * (r - d), (b.y - p.y) / d * (r - d), 10, 'p'); const m = Math.hypot(b.x - ox, b.y - oy); b.a += m; b.r = Math.min(tune.snow_big, b.r + m * tune.snow_grow);
-      if (!was && snowball.big(W)) { sfx.quest(); toast(`눈덩이가 다 컸다 · 팔척귀 반대쪽에 서서 ${KEYN()}로 굴리세요`, '#ffffff', 3.5); }
+      if (!was && snowball.big(W)) { sfx.quest(); toast(`눈덩이가 다 컸다 · 팔척귀 반대쪽에 서서 ${KEYRO()} 굴리세요`, '#ffffff', 3.5); }
     },
     target(W) { return snowball.big(W) && gap(W.b, 200) ? nearest(left(D().giants), '팔척귀') : { x: W.b.x, y: W.b.y, label: '눈덩이' }; },
     ground(W) { const b = W.b; if (!snowball.big(W) || b.go > 0 || !gap(b, b.r + 90)) return; const p = me(), d = dist(b, p) || 1, u = { x: b.x, y: b.y, vx: (b.x - p.x) / d, vy: (b.y - p.y) / d }, g = snowball.aim(u), [x, y] = g || [u.vx, u.vy]; for (let k = 1; k < 9; k++) { ctx.fillStyle = g ? `rgba(255,190,60,${1 - k * 0.07})` : `rgba(240,248,255,${0.8 - k * 0.07})`; ctx.fillRect(Math.round((b.x + x * (b.r + k * 40)) / 3) * 3 - 6, Math.round((b.y + y * (b.r + k * 40)) / 3) * 3 - 6, 12, 12); } },

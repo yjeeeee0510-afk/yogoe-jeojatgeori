@@ -47,7 +47,7 @@
     round: () => D().wrestle && [0, 1, 2].find(i => !done(i)),
     use(W) {
       const o = at(D().wrestle);
-      if (!W.on) return W.rest > 0 || !gap(o, 110) ? null : { label: `씨름 ${wrestle.round() + 1}판 시작`, fn: () => { W.on = true; W.pos = 0; W.st = 'push'; W.n = 0; W.len = 1.6; sfx.strong(); toast(`→ 쪽으로 밀며 버티다가, 힘이 빠지면 ${KEYN()}로 넘기세요`, '#ffd0a0', 4); } };
+      if (!W.on) return W.rest > 0 || !gap(o, 110) ? null : { label: `씨름 ${wrestle.round() + 1}판 시작`, fn: () => { W.on = true; W.pos = 0; W.st = 'push'; W.n = 0; W.len = 1.6; sfx.strong(); toast(`→ 쪽으로 밀며 버티다가, 힘이 빠지면 ${KEYRO()} 넘기세요`, '#ffd0a0', 4); } };
       return { label: W.st === 'tired' ? '넘기기!' : '버티는 중', fn: () => {
         if (W.st !== 'tired') { W.pos -= tune.wrestle_slip; sfx.broke(); pop(o.x, o.y - 130, '아직 힘이 세다', UI.red, 18); return; }
         const i = wrestle.round(); W.on = false; W.rest = 1.6; W.next = true; state.shake = 12; sfx.strong(); sfx.quest(); burst(o.x + 60, o.y, '#d8c090', 34, 280); pop(o.x + 40, o.y - 130, '한판!', UI.gold, 32); workDone(i, ['도깨비가 넘어갔다 · 삼세판이라며 바로 다시 붙는다', '또 넘어갔다 · 마지막 한 판!', ''][i]);
@@ -64,12 +64,12 @@
       if (W.pos <= -1) { W.on = false; W.rest = 1; bump(0.08); state.shake = 10; pop(p.x, p.y - 120, '넘어졌다!', UI.red, 26); toast('도깨비에게 넘어갔다 · 다시 붙어 보세요', UI.dim, 3); return; }
       p.x = o.x - 36 + W.pos * 48; p.y = o.y; p.roll = 0; p.face = 1; p.inv = Math.max(p.inv || 0, 0.2);
     },
-    busy(W) { return W.on ? `씨름 중이다 · ${KEYN()}로 넘기기` : null; },
+    busy(W) { return W.on ? `씨름 중이다 · ${KEYRO()} 넘기기` : null; },
     target(W) { return { ...at(D().wrestle), label: '씨름판' }; },
     dok(o, x, t, pose) { const a = wrestle.o = wrestle.o || { walk: 0, face: -1 }; a.face = -1; const h = drawActor(a, 'club', x, o.y, CPX); nameTag(pose === 'tired' ? '헉헉…' : pose === 'surge' ? '으랏차!' : '씨름꾼 도깨비', x, o.y - h - 12, pose === 'tired' ? UI.gold : pose === 'surge' ? '#ff9a8a' : '#ffc0a0'); },
     ground() { const o = at(D().wrestle); ctx.fillStyle = 'rgba(236,214,164,0.5)'; ctx.beginPath(); ctx.ellipse(o.x, o.y + 6, 190, 92, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = '#8a6a3c'; ctx.lineWidth = 6; ctx.beginPath(); ctx.ellipse(o.x, o.y + 6, 190, 92, 0, 0, TAU); ctx.stroke(); },
     sprites(W, L, t, near) { const o = at(D().wrestle); if (near(o.x, o.y)) L.push({ y: o.y + 1, d: () => wrestle.dok(o, o.x + 40 + (W.on ? W.pos * 48 : 0) + (W.st === 'surge' && W.on ? (Math.floor(t * 30) % 2 ? 3 : -3) : 0), t, W.on ? W.st : '') }); },
-    hud(W) { if (!W.on) return; panel(W.st === 'tired' ? `힘이 빠졌다! ${KEYN()}로 넘기세요` : W.st === 'surge' ? '힘껏 민다! → 쪽으로 버티세요' : '→ 쪽으로 밀며 버티세요', W.st === 'tired' ? UI.gold : W.st === 'surge' ? '#ff9a8a' : '#ffd0a0', (W.pos + 1) / 2); },
+    hud(W) { if (!W.on) return; panel(W.st === 'tired' ? `힘이 빠졌다! ${KEYRO()} 넘기세요` : W.st === 'surge' ? '힘껏 민다! → 쪽으로 버티세요' : '→ 쪽으로 밀며 버티세요', W.st === 'tired' ? UI.gold : W.st === 'surge' ? '#ff9a8a' : '#ffd0a0', (W.pos + 1) / 2); },
   };
 
   // ---- 메밀묵 나르기: 소반을 들면 느려지고 칼을 못 쓴다. 맞을 때마다 묵이 하나씩 떨어진다 ----

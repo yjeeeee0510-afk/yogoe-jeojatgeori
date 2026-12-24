@@ -19,7 +19,7 @@
       const f = { side: 'enemy', boss: true, kind: 'jigwi', x: m.x, y: m.y, hp: tune.jig_hp, hpMax: tune.jig_hp, ghost: tune.jig_hp, atk: tune.jig_atk, def: 16, type: D().type,
         phase: 1, face: 1, hurt: 0, act: 0, t: 0, walk: 0, claw: 1.6, ball: 3, dash: 6, ring: 1.5, pulse: 3, tele: null, target: null, retarget: 0, stun: 0, dead: false };
       state.raid = { boss: f, kind: 'jigwi', bots: [tank, heal], t: 0, bare: 0, flare: 0, rings: [], fires: [], dry: [false, false, false], dryT: tune.jig_dry, fireT: 0, told: 0 }; // bare: 불옷이 벗겨져 있는 남은 초, flare: 불길이 거세 물이 안 듣는 남은 초
-      REGION.water.S().n = tune.jar_max; sfx.bossIntro(); state.shake = 8; toast(`지귀가 깨어났다! 불옷에는 칼이 안 든다 · 곁에서 ${KEYN()}로 물을 끼얹으세요`, UI.red, 4.5);
+      REGION.water.S().n = tune.jar_max; sfx.bossIntro(); state.shake = 8; toast(`지귀가 깨어났다! 불옷에는 칼이 안 든다 · 곁에서 ${KEYRO()} 물을 끼얹으세요`, UI.red, 4.5);
       addChat(tank.name, '탑 터 우물 셋에서 물을 길을 수 있어요!', UI.text); addChat(heal.name, '물을 맞으면 불옷이 벗겨져요~', UI.text); events.push({ t: 'jigwi_start' });
     },
     phase(f, n) { const R = state.raid; if (n === 2) f.ring = 1; else { f.ring = 4; f.pulse = 1.5; R.dryT = tune.jig_dry; } },

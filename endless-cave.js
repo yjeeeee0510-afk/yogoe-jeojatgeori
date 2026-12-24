@@ -128,8 +128,8 @@ function drawCaveHud() {
   rows.forEach((r, i) => text(r.join(' · '), 638, 56 + i * 20, 13, '#9cf0d0', 'center'));
 }
 function drawCaveWin() {
-  const w = state.caveWin; if (!w) return; const rows = caveRows(), R = caveRec(), D = state.dun || w.D, x = 330, wd = 620, y = 130, mid = x + wd / 2, h = { door: 386, pick: 420, end: 430 }[w.page]; let y0;
-  ctx.fillStyle = 'rgba(11,12,22,0.55)'; ctx.fillRect(0, 0, W, H); box(x, y, wd, h);
+  const w = state.caveWin; if (!w) return; hotClear(); const rows = caveRows(), R = caveRec(), D = state.dun || w.D, x = 330, wd = 620, y = 130, mid = x + wd / 2, h = { door: 386, pick: 420, end: 430 }[w.page]; let y0;
+  ctx.fillStyle = 'rgba(11,12,22,0.55)'; ctx.fillRect(0, 0, W, H); box(x, y, wd, h); if (w.page !== 'pick') winClose(x + wd, y);
   const line = (s, yy, c = UI.text, sz = 16) => text(s, mid, yy, sz, c, 'center');
   if (w.page === 'door') {
     const by = Object.keys(CAVE_LINES).filter(k => R.by[k]).map(k => `${CAVE_LINES[k]} ${R.by[k]}층`).join(' · '), f = nextGift();
@@ -147,7 +147,7 @@ function drawCaveWin() {
     D.gifts.slice(-4).forEach((g, i) => line(g, y + 242 + i * 24, '#ffd870', 14)); line('얻은 것은 모두 그대로 가진다', y + 346, UI.dim, 14); y0 = y + 366;
   }
   for (const [i, r] of rows.entries()) {
-    const on = i === w.i, rh = r.desc ? 56 : 40; ctx.fillStyle = on ? 'rgba(255,214,120,0.18)' : 'rgba(255,255,255,0.04)'; ctx.fillRect(x + 24, y0, wd - 48, rh);
+    const on = i === w.i, rh = r.desc ? 56 : 40; ctx.fillStyle = on ? 'rgba(255,214,120,0.18)' : 'rgba(255,255,255,0.04)'; ctx.fillRect(x + 24, y0, wd - 48, rh); hotRow(x + 24, y0, wd - 48, rh + 4, i, () => w.i, v => { w.i = v; });
     const have = r.k && D.bless[r.k] ? ` (지금 ${D.bless[r.k]}번)` : '';
     textO((on ? '▶ ' : '') + r.name + have, r.desc ? x + 44 : mid, y0 + 20, 18, on ? UI.gold : UI.text, r.desc ? 'left' : 'center', true);
     if (r.desc) text(r.desc, x + 44, y0 + 42, 14, on ? '#c8d8ff' : UI.dim, 'left'); y0 += rh + 6;

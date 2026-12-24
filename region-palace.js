@@ -139,7 +139,7 @@
   const wettable = e => !e.dead && e.st !== 'seal' && (blazing(e) || !!(YOKAI[e.kind] && YOKAI[e.kind].wet && YOKAI[e.kind].wettable(e)));
   function fill() {
     const s = S(); s.n = tune.jar_max; sfx.wave(); burst(state.p.x, state.p.y - 40, '#9ce0ff', 14, 150); pop(state.p.x, state.p.y - 100, '물동이를 채웠다', '#9ce0ff', 18); events.push({ t: 'fill' });
-    if (!s.told) { s.told = true; toast(`불길과 불붙은 요괴 곁에서 ${keyN('F를', '확인 버튼을')} 누르면 물을 끼얹는다`, '#9ce0ff', 4); }
+    if (!s.told) { s.told = true; toast(`불길과 불붙은 요괴 곁에서 ${keyN('F를', '금빛 버튼을')} 누르면 물을 끼얹는다`, '#9ce0ff', 4); }
   }
   function splash(x, y) { for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2, v = 150 + rng() * 130; state.fx.push({ k: 'pt', x, y: y - 40, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.6 - 130, col: i % 3 ? '#6ac0f8' : '#e4f6ff', r: 5, t: 0, life: 0.5 }); } }
   /** 둘레에 물을 끼얹는다. 꺼진 불의 수를 돌려준다 */
