@@ -1943,10 +1943,11 @@ function talkNpc(n) {
     return;
   }
   if (ERRANDS[n.id] && (!ERRANDS[n.id].shop || errMark(n.id))) { talkErrand(n); return; }
-  const g = storyGoal(), mine = prog().st > 0 && story()[prog().st - 1].npc === n.id && !storyReady() && g;
-  if (SHOPS[n.id] && !mine) { openShop(n); const s = ERRANDS[n.id] && errS(n.id), st = s && s.active && errStep(n.id); if (st) state.shop.msg = `${st.hint}, 잊지 않았겠지? (${s.prog}/${st.goal.n})`; return; }
+  const g = storyGoal(), mine = prog().st > 0 && story()[prog().st - 1].npc === n.id && !storyReady() && !jobFirst() && g;
+  const nag = mine ? `${n.id === 'jangin' || n.polite ? '부탁드린 일, 잊지 않으셨죠?' : '부탁한 일 잊지 말게.'} ${story()[prog().st - 1].hint}.` : '';
+  if (SHOPS[n.id]) { openShop(n); if (nag) state.shop.msg = nag; const s = ERRANDS[n.id] && errS(n.id), st = s && s.active && errStep(n.id); if (st) state.shop.msg = `${st.hint}, 잊지 않았겠지? (${s.prog}/${st.goal.n})`; return; }
   const pool = SMALLTALK[n.id] || ['…'];
-  startTalk(n, [mine ? `${n.id === 'jangin' || n.polite ? '부탁드린 일, 잊지 않으셨죠?' : '부탁한 일 잊지 말게.'} ${story()[prog().st - 1].hint}.` : pool[Math.floor(state.t) % pool.length]], null);
+  startTalk(n, [nag || pool[Math.floor(state.t) % pool.length]], null);
 }
 // ---- 마을 생활: 주모는 음식, 대장장이는 강화, 훈장은 부적 비법. 말을 걸면 고르는 창이 뜬다 ----
 const FOOD = { hwangtae: '황태국', gukbap: '국밥', makgeolli: '막걸리', sam: '산삼', eojuk: '어죽', bapsang: '우렁각시 밥상' };
