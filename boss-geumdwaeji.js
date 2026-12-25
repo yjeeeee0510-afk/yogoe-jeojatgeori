@@ -70,7 +70,7 @@
     down() {
       const R = state.raid, f = R.boss, p = state.p, first = !state.bossWon.geumdwaeji; f.dead = true; f.hp = 0; R.coins = []; sfx.sealed(); sfx.victory(); state.shake = 12; burst(f.x, f.y - 60, '#ffe08a', 80, 460);
       gainXp(Math.round(xpNeed(D().lv) * D().xpF)); p.gold += D().gold; const it = makeGear(p.lv + 2, 3); p.bag.push(it); toast(`금돼지가 삼켰던 ${it.name}! (${EQN()}에서 끼기)`, GEAR.rarity_col[it.r], 5); sfx.rare(); if (first) p.potions += 3;
-      state.bossWon.geumdwaeji = true; state.stats.timeGeumdwaeji = state.t; state.lastBoss = 'geumdwaeji'; questAuto(); save(); events.push({ t: 'geumdwaeji_won' }); state.raidWin = 1.6;
+      state.bossWon.geumdwaeji = true; state.lastBoss = 'geumdwaeji'; questAuto(); save(); events.push({ t: 'geumdwaeji_won' }); state.raidWin = 1.6;
     },
     // ---- 그림 ----
     ground(R, t) {
@@ -97,7 +97,7 @@
     hud(R) { const f = R.boss, s = bare(R) ? ` · 갑옷이 벗겨졌다! ${Math.ceil(R.bare)}초` : dizzy(f) ? B.behind(f) ? ` · 멍하다! 다가가 ${KEYN()}` : ' · 멍하다! 등 뒤로 가세요' : ` · 갑옷 ${Math.round(R.thick * 100)}%${R.coins.length ? ' · 엽전을 먼저 주우세요' : ' · 금 무더기로 꾀세요'}`;
       textO(`금돼지${s}`, 516, 594, 17, bare(R) || dizzy(f) ? UI.gold : '#ffd0a0', 'left', true); text('약점: 물', 1048, 594, 13, TYPE_COL['물'], 'right'); },
     pose(x, y, t) { B.body(x, y, -1, t, { act: Math.floor(t) % 2, thick: 1 }); },
-    result: { title: '금돼지를 물리쳤다!', time: 'timeGeumdwaeji', say: '[봇] 포졸 막걸리왕: 보물이다! 상인 양반께 돌려드려요' },
+    result: { title: '금돼지를 물리쳤다!', say: '[봇] 포졸 막걸리왕: 보물이다! 상인 양반께 돌려드려요' },
   };
   (window.BOSSX = window.BOSSX || {}).geumdwaeji = B;
 })();

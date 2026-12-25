@@ -134,11 +134,12 @@ function craftRows(page) {
 }
 /** 창을 열 때 대장장이가 하는 말 */
 function craftHello(page) {
+  if (page === 'melt') return '안 쓰는 건 녹여서 다시 쓰는 게 대장간 법이야.';
   const S = window.SETS[page.split(':')[1]]; if (S) return `${S.name} 세트 · 두 개: ${S.two()} · 세 개: ${S.three()}`;
   return page === 'craft:mats' ? '어디, 뭘 모아 왔나 보세.' : '재료만 넉넉하면 뭐든 만들어 주지.';
 }
 /** 뒤로 가면 나올 창 */
-const craftUp = page => page && page.startsWith('craft:') ? 'craft' : null;
+const craftUp = page => page && page.includes(':') ? page.split(':')[0] : null;
 /** 장비 창에 적는 세트 설명 두 줄 */
 const setLines = it => { const S = window.SETS[it.set]; return S ? [`${S.name} 세트 (지금 ${setN(it.set)}/3)`, `두 개: ${S.two()}`, `세 개: ${S.three()}`] : []; };
 /** 바닥에 떨어진 재료: 속성 빛깔의 작은 꾸러미 */

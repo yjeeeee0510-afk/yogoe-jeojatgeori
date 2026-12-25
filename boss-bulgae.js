@@ -69,7 +69,7 @@
     down() {
       const R = state.raid, f = R.boss, p = state.p, first = !state.bossWon.bulgae; f.dead = true; f.hp = 0; R.sun = 0; R.dark = 0; R.puddles = []; sfx.sealed(); sfx.victory(); state.shake = 12;
       gainXp(Math.round(xpNeed(D().lv) * D().xpF)); p.gold += D().gold; const it = makeGear(p.lv + 2, 3); p.bag.push(it); toast(`불개가 두고 간 ${it.name}! (${EQN()}에서 끼기)`, GEAR.rarity_col[it.r], 5); sfx.rare(); if (first) p.potions += 3;
-      state.bossWon.bulgae = true; state.stats.timeBulgae = state.t; state.lastBoss = 'bulgae'; questAuto(); save(); events.push({ t: 'bulgae_won' }); state.raidWin = 1.6;
+      state.bossWon.bulgae = true; state.lastBoss = 'bulgae'; questAuto(); save(); events.push({ t: 'bulgae_won' }); state.raidWin = 1.6;
     },
     // ---- 그림 ----
     ground(R, t) { for (const w of R.puddles) { const k = Math.min(1, w.t / 2), q = brush(w.x, w.y); ctx.save(); ctx.globalAlpha = k; for (let y = -30; y <= 30; y += 6) { const s = Math.round(Math.sqrt(1 - (y / 36) ** 2) * w.r / 6) * 6; q('#cfe8f4', -s - 6, y, s * 2 + 12, 6); } for (let y = -27; y <= 27; y += 6) { const s = Math.round(Math.sqrt(1 - (y / 33) ** 2) * (w.r - 6) / 6) * 6; q(y < 0 ? '#4a8ac0' : '#3a74b0', -s, y, s * 2, 6); } q('#e2f4f8', -36 + Math.round(Math.sin(t * 2) * 3) * 3, -15, 30, 3); q('#e2f4f8', 9 - Math.round(Math.sin(t * 2) * 3) * 3, 9, 24, 3); ctx.restore(); } },
@@ -100,7 +100,7 @@
     hud(R) { const f = R.boss, need = R.sun > 0 ? Math.max(0, Math.ceil((1 - (R.sunHp - f.hp) / (f.hpMax * tune.bul2_sun_part)) * 100)) : 0, s = R.sun > 0 ? ` · 해를 물었다! 뱉을 때까지 ${need}% (${Math.ceil(R.sun)}초)` : cold(f) ? ` · 불이 꺼졌다! 지금 때리세요 ${Math.ceil(f.cold)}초` : R.puddles.length ? ' · 웅덩이로 꾀어내세요' : f.phase >= 2 ? ' · 성났다' : '';
       textO(`불개${s}`, 516, 594, 17, cold(f) ? UI.gold : R.sun > 0 ? '#ffd070' : R.puddles.length ? '#9cd8ff' : '#ffb0a0', 'left', true); text('약점: 물', 1048, 594, 13, TYPE_COL['물'], 'right'); },
     pose(x, y, t) { B.body(x, y, -1, t, { act: Math.floor(t) % 2 }); },
-    result: { title: '불개를 물리쳤다!', time: 'timeBulgae', say: '[봇] 포졸 막걸리왕: 해가 떠요! 덕장 할멈께 알려 드려요' },
+    result: { title: '불개를 물리쳤다!', say: '[봇] 포졸 막걸리왕: 해가 떠요! 덕장 할멈께 알려 드려요' },
   };
   (window.BOSSX = window.BOSSX || {}).bulgae = B;
 })();

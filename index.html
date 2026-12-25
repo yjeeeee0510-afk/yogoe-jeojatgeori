@@ -1343,7 +1343,7 @@ function reset() {
     ev: null, evT: tune.event_gap * 0.5, talk: null, region: 'jeojat', towns: { jeojat: true }, zones: { jeojat: { [REGIONS.jeojat.town]: true } }, lastTown: 'jeojat', travel: null, lairOpen: false, bossWon: {}, rp: Object.fromEntries(LANDS.map(D => [D.id, newProg()])), tide: { t: 0, k: 0 }, storm: { t: 0, k: 0, see: 0 }, posts: null, sightsBy: {}, sights: null, mart: null, feast: null, irons: IRON_SPOTS.map(([x, y]) => ({ x: (x + 0.5) * TS, y: (y + 0.6) * TS, got: false })),
     allies: [], calls: [], enemies: [], packs: [], bots: [], raid: null, shots: [], loot: [], herbs: [], fx: [], pops: [], tele: [],
     chat: [], chatT: 2, toasts: [], zone: '저잣거리', zoneT: 2, menu: { tab: 0, i: 0 }, cam: { x: 0, y: 0 },
-    stats: { seals: 0, kills: 0, deaths: 0, time: 0 },
+    stats: { seals: 0, kills: 0, deaths: 0 },
   };
   state.p.hp = pStats().hpMax;
   fillRegion();
@@ -1984,7 +1984,12 @@ function hammer(it, say) {
   events.push({ t: 'forge', slot: it.slot, up, to }); return d;
 }
 const salvageGain = it => tune.salvage_shard * Math.pow(2, it.r) + (it.up || 0) * 2;
-const weakGear = () => state.p.bag.filter(it => it.slot !== 'ally' && compare(it) === '▼' && !it.set); // 세트는 한꺼번에 녹이지 않는다
+const keepGear = it => it.slot === 'ally' || !!it.set || it.r >= 4 || (it.up || 0) > 0; // 아끼는 것(동료 장신구·세트·금빛·강화한 장비)은 한꺼번에 녹이지 않는다
+const weakGear = () => state.p.bag.filter(it => !keepGear(it) && compare(it) === '▼');
+/** 녹이기 전에 묻는 말: 등급마다 몇 개인지와 나올 쇳조각 */
+const meltAsk = list => `${GEAR.rarity.map((nm, r) => [nm.split(' ')[0], list.filter(it => it.r === r).length]).filter(x => x[1]).map(x => x.join(' ')).join(' · ')}, 모두 ${list.length}개. 녹이면 쇳조각 ${list.reduce((t, it) => t + salvageGain(it), 0)}개일세. 정말 녹일까? 한 번 더 고르면 녹이네.`;
+/** 하나씩 고를 때 한 번 더 묻는 까닭. 빈 글이면 바로 녹인다 */
+const meltWhy = it => it.slot === 'ally' ? '동료 장신구' : it.set ? '세트 장비' : it.r >= 4 ? '금빛 장비' : it.up ? '강화한 장비' : compare(it) === '▲' ? '지금 낀 것보다 센 장비' : '';
 function smithRows() {
   const S = state.shop, p = state.p;
   if (!S.page) return [
@@ -2007,10 +2012,17 @@ function smithRows() {
     return rows.length ? rows : [{ name: '(장신구를 단 동료가 없음)', desc: `${keyN('W 동료 창', '도감 창 동료 탭')}에서 동료를 고르고 ${keyN('X로', '[장신구] 버튼으로')} 장신구를 달아 주세요`, cost: null, none: '장신구를 단 동료부터 데려오게.' }]; }
   if (S.page === 'gild') return gildRows();
   if (S.page.startsWith('craft')) return craftRows(S.page); // craft.js
-  if (S.page === 'melt') { const old = p.bag.filter(it => it.r <= 1 && it.slot !== 'ally'), weak = weakGear(), sum = a => a.reduce((t, it) => t + salvageGain(it), 0);
+  if (S.page === 'melt') { const weak = weakGear(), low = weak.filter(it => it.r <= 1), sum = a => a.reduce((t, it) => t + salvageGain(it), 0);
     return [
-      { name: `낡은·단단한 장비 모두 녹이기 (${old.length}개 → 쇳조각 ${sum(old)})`, desc: '흰색·초록 장비를 모두 녹인다 (동료 장신구는 빼고)', cost: old.length ? 0 : null, none: '녹일 낡은 장비가 없구먼.', buy: () => melt(old) },
-      { name: `지금 것보다 약한 장비 모두 녹이기 (${weak.length}개 → 쇳조각 ${sum(weak)})`, desc: '가방에서 ▼ 표시가 붙은 장비를 모두 녹인다', cost: weak.length ? 0 : null, none: '지금 낀 것보다 약한 건 없네.', buy: () => melt(weak) }]; }
+      { name: `약한 장비 모두 녹이기 (${weak.length}개 → 쇳조각 ${sum(weak)})`, desc: '지금 낀 것보다 약한(▼) 장비를 모두. 세트·금빛·강화한 장비·동료 장신구는 남긴다', cost: weak.length ? 0 : null, none: '지금 낀 것보다 약한 건 없네.', ask: weak.length ? meltAsk(weak) : '', buy: () => melt(weak) },
+      { name: `약한 장비 가운데 흰색·초록만 녹이기 (${low.length}개 → 쇳조각 ${sum(low)})`, desc: '약한(▼) 장비 가운데 낡은 것과 단단한 것만 녹인다', cost: low.length ? 0 : null, none: '녹일 만한 낡은 장비가 없구먼.', ask: low.length ? meltAsk(low) : '', buy: () => melt(low) },
+      { name: `하나씩 골라 녹이기 ▶ (가방 ${p.bag.length}개)`, desc: '가방의 장비를 보면서 하나씩 녹인다', page: 'melt:pick' }]; }
+  if (S.page === 'melt:pick') { // 바로 녹여도 되는 것이 먼저, 한 번 더 묻는 것은 뒤에
+    const rows = bagSorted().map(it => ({ it, why: meltWhy(it) })).sort((a, b) => !!a.why - !!b.why).map(({ it, why }) => { const cur = p.gear[it.slot];
+      return { name: `${it.slot === 'ally' ? '동료' : GEAR.slots[it.slot]}  ${it.name}`, col: GEAR.rarity_col[it.r], mark: compare(it), gain: salvageGain(it), cost: 0,
+        desc: `${gearLine(it)}${it.slot === 'ally' ? '' : ` · 지금 낀 것: ${cur ? gearLine(cur) : '없음'}`}`, ask: why && `${it.name}, ${why}일세. 녹이면 쇳조각 ${salvageGain(it)}개. 정말 녹일까? 한 번 더 고르면 녹이네.`,
+        buy: () => { melt([it]); S.i = Math.min(S.i, Math.max(0, p.bag.length - 1)); } }; });
+    return rows.length ? rows : [{ name: '(가방이 비었음)', desc: '', cost: null, none: '녹일 게 없구먼. 요괴를 잡고 다시 오게.' }]; }
   return [];
 }
 function openShop(n) { state.shop = { n, i: 0, top: 0, page: null, msg: SHOPS[n.id].hello }; state.mode = 'shop'; sfx.ok(); }
@@ -2027,6 +2039,7 @@ function melt(list) {
 }
 function shopUpdate() {
   const S = state.shop, rows = shopRows();
+  if (S.ask && (S.ask.i !== S.i || S.ask.page !== S.page)) S.ask = null; // 다른 줄로 가면 되묻던 것을 그만둔다
   if (pressed('Escape') && S.page) { S.page = craftUp(S.page); S.msg = S.page ? craftHello(S.page) : S.msg; S.i = 0; S.top = 0; sfx.ok(); return; }
   if (pressed('Escape') || pressed('Tab')) { state.shop = null; state.mode = 'world'; save(); return; }
   if (navKey('ArrowUp') && (S.i > 0 || pressed('ArrowUp'))) { S.i = (S.i + rows.length - 1) % rows.length; sfx.ok(); } // 끝에서 반대쪽으로 도는 것은 새로 눌렀을 때만
@@ -2035,15 +2048,16 @@ function shopUpdate() {
     const r = rows[S.i];
     if (r.bye) { state.shop = null; state.mode = 'world'; save(); return; }
     if (r.back) { S.page = craftUp(S.page); S.msg = S.page ? craftHello(S.page) : S.msg; S.i = 0; S.top = 0; sfx.ok(); return; }
-    if (r.page) { S.page = r.page; S.i = 0; S.top = 0; S.msg = { gild: '그 불씨… 꺼지질 않는구먼. 보랏빛 쇠라면 견딜 게야.', moon: '물 위에 달이 떠 있다. 누구에게 먹일까?', forge: '어느 걸 두드려 줄까?', ally: '작은 장신구도 쇠는 쇠지.', melt: '안 쓰는 건 녹여서 다시 쓰는 게 대장간 법이야.', job: jobT() >= 3 ? '허허, 이제 내가 배울 차례구나.' : '사냥꾼에게는 세 갈래 길이 있느니라. 칼, 부적, 그리고 요괴와 함께 가는 길.' }[r.page] || craftHello(r.page); sfx.ok(); return; }
+    if (r.page) { S.page = r.page; S.i = 0; S.top = 0; S.msg = { gild: '그 불씨… 꺼지질 않는구먼. 보랏빛 쇠라면 견딜 게야.', moon: '물 위에 달이 떠 있다. 누구에게 먹일까?', forge: '어느 걸 두드려 줄까?', ally: '작은 장신구도 쇠는 쇠지.', 'melt:pick': '어느 걸 화로에 넣을까? 골라 보게.', job: jobT() >= 3 ? '허허, 이제 내가 배울 차례구나.' : '사냥꾼에게는 세 갈래 길이 있느니라. 칼, 부적, 그리고 요괴와 함께 가는 길.' }[r.page] || craftHello(r.page); sfx.ok(); return; }
     if (r.talk) { const pool = SMALLTALK[S.n.id] || ['…']; S.msg = pool[Math.floor(state.t * 7) % pool.length]; sfx.ok(); return; }
     if (r.look) { S.msg = r.desc; return; }
     if (r.cost == null) { S.msg = r.none || '그건 지금은 안 돼요.'; return; }
     if (state.p.gold < r.cost) { S.msg = `엽전이 모자라요. (${r.cost - state.p.gold}엽전 더 필요)`; sfx.no ? sfx.no() : 0; return; }
-    if (r.shard && (state.p.shards || 0) < r.shard) { S.msg = `쇳조각이 모자라네. (${r.shard - (state.p.shards || 0)}개 더 필요) 안 쓰는 장비를 녹여 오게.`; return; }
+    if (r.shard && (state.p.shards || 0) < r.shard) { S.msg = `쇳조각이 모자라네. (${r.shard - (state.p.shards || 0)}개 더 필요) 안 쓰는 장비를 여기서 녹이게.`; return; }
     if (r.ember && (state.p.embers || 0) < r.ember) { S.msg = `불씨가 모자라네. (${r.ember - (state.p.embers || 0)}개 더 필요) 폐궁 우물골에서 난다더군.`; return; }
     if (r.moon && (state.p.moons || 0) < r.moon) { S.msg = '달 뜬 우물물이 없다.'; return; }
     if (r.lack) { S.msg = r.lack; return; }
+    if (r.ask && !S.ask) { S.ask = { i: S.i, page: S.page }; S.msg = r.ask; sfx.ok(); return; } S.ask = null;
     state.p.gold -= r.cost; if (r.shard) state.p.shards -= r.shard; if (r.ember) state.p.embers -= r.ember; if (r.moon) state.p.moons -= r.moon; r.buy(); save();
   }
 }
@@ -2344,7 +2358,9 @@ function drawShop() {
     if (on) { ctx.fillStyle = 'rgba(255,214,120,0.16)'; ctx.fillRect(338, big ? y - 22 : y - 20, 728, RH - 4); }
     hotRow(338, y - RH / 2, 728, RH, k, () => S.i, i => { S.i = i; }, r.bye || r.back || r.talk || r.page);
     const off = r.cost == null && !r.talk && !r.bye && !r.back && !r.page && !r.look;
-    textO((on ? '▶ ' : '   ') + r.name, 350, y, 17, off ? UI.dim : on ? UI.gold : UI.text, 'left', on);
+    const sure = on && S.ask && S.ask.i === k && S.ask.page === S.page;
+    textO((on ? '▶ ' : '   ') + r.name, 350, y, 17, off ? UI.dim : sure ? UI.red : r.col || (on ? UI.gold : UI.text), 'left', on);
+    if (r.gain) { text(sure ? '정말 녹이기' : `쇳조각 +${r.gain}`, 1056, y, 14, sure ? UI.red : '#c8b89a', 'right'); textO(r.mark, 950, y, 17, r.mark === '▲' ? UI.green : r.mark === '▼' ? UI.red : UI.dim, 'center', true); }
     const pay = [r.mat ? `재료 ${r.mat[0]}/${r.mat[1]}` : '', r.cost ? `${r.cost}엽전` : '', r.shard ? `쇳조각 ${r.shard}` : '', r.ember ? `불씨 ${r.ember}` : '', r.moon ? `우물물 ${r.moon}` : ''].filter(Boolean).join(' · ');
     if (r.up != null) { ctx.font = `14px ${FONT}`; text(`성공 ${Math.round(forgeRate(r.up) * 100)}%${forgeFalls(r.up) ? ' ▼' : ''}`, 1056 - ctx.measureText(pay).width - 16, y, 14, forgeFalls(r.up) ? UI.red : UI.green, 'right'); }
     if (r.cost != null && pay) text(pay, 1056, y, 14, !r.lack && state.p.gold >= r.cost && (state.p.shards || 0) >= (r.shard || 0) && (state.p.embers || 0) >= (r.ember || 0) && (state.p.moons || 0) >= (r.moon || 0) ? UI.gold : UI.red, 'right'); });
@@ -2888,14 +2904,14 @@ function foxTails() { const f = state.raid.boss; return Math.max(1, Math.ceil(f.
 function foxDown() {
   const f = state.raid.boss; f.dead = true; f.hp = 0; sfx.sealed(); sfx.victory(); state.shake = 10;
   gainXp(window.FOX.xp); state.p.gold += window.FOX.gold;
-  bossMats('fox'); state.won = true; state.stats.time = state.t; state.lastBoss = 'fox'; questAuto(); save();
+  bossMats('fox'); state.won = true; state.lastBoss = 'fox'; questAuto(); save();
   events.push({ t: 'raid_won' });
   state.gained = `구미호를 물리쳤다 · 레벨 ${state.p.lv} · 봉인 ${state.stats.seals}마리`;
   setTimeout(() => {}, 0);
   state.raidWin = 1.6;
 }
 function raidUpdate(dt) {
-  const R = state.raid, f = R.boss, p = state.p; R.t += dt;
+  const R = state.raid, f = R.boss, p = state.p; if (!f.dead) state.fightT = R.t += dt; // 걸린 시간: 싸움을 시작한 때부터 이길 때까지 (결과 화면과 밤 보스 기록이 쓴다)
   for (const b of R.bots) {
     b.hurt = Math.max(0, b.hurt - dt); b.act = Math.max(0, b.act - dt); b.t += dt;
     if (b.hp <= 0) { b.reviveT -= dt; if (b.reviveT <= 0) { b.hp = Math.round(b.hpMax * 0.6); pop(b.x, b.y - 90, '부활', UI.green, 16); } continue; }
@@ -3050,7 +3066,7 @@ function bulResolve(R) {
 function bulDown() {
   const f = state.raid.boss; f.dead = true; f.hp = 0; f.melt = 0; sfx.sealed(); sfx.victory(); state.shake = 12;
   gainXp(window.BUL.xp); state.p.gold += window.BUL.gold;
-  bossMats('bul'); state.won2 = true; state.stats.time2 = state.t; state.lastBoss = 'bul'; questAuto(); save();
+  bossMats('bul'); state.won2 = true; state.lastBoss = 'bul'; questAuto(); save();
   events.push({ t: 'boss2_won' });
   state.raidWin = 1.6;
 }
@@ -3134,7 +3150,7 @@ function imuDown() {
   gainXp(window.IMUGI.xp); state.p.gold += window.IMUGI.gold;
   const it = makeGear(state.p.lv + 2, 3); state.p.bag.push(it); toast(`이무기의 비늘로 만든 ${it.name}! (${EQN()}에서 끼기)`, GEAR.rarity_col[it.r], 5); sfx.rare();
   if (!state.won3) state.p.potions += 3;
-  bossMats('imugi'); state.won3 = true; state.stats.time3 = state.t; state.lastBoss = 'imugi'; questAuto(); save();
+  bossMats('imugi'); state.won3 = true; state.lastBoss = 'imugi'; questAuto(); save();
   events.push({ t: 'boss3_won' });
   state.raidWin = 1.6;
 }
@@ -3224,7 +3240,7 @@ function ogongDown() {
   gainXp(Math.round(xpNeed(D.lv) * D.xpF)); p.gold += D.gold;
   const it = makeGear(p.lv + 2, 3); p.bag.push(it); toast(`괴오공의 껍데기로 만든 ${it.name}! (${EQN()}에서 끼기)`, GEAR.rarity_col[it.r], 5); sfx.rare();
   if (!state.bossWon.ogong) p.potions += 3;
-  state.bossWon.ogong = true; state.stats.timeOgong = state.t; state.lastBoss = 'ogong'; questAuto(); save();
+  state.bossWon.ogong = true; state.lastBoss = 'ogong'; questAuto(); save();
   events.push({ t: 'ogong_won' }); state.raidWin = 1.6;
 }
 // 괴오공 그림 (임시, 코드로 그림): 붉은 등딱지 마디와 노란 다리, 앞에는 독니 달린 머리
@@ -3344,7 +3360,7 @@ function sanDown() {
   gainXp(window.SANGUN.xp); state.p.gold += window.SANGUN.gold;
   const it = makeGear(state.p.lv + 2, 3); state.p.bag.push(it); toast(`산군의 흰 털로 지은 ${it.name}! (${EQN()}에서 끼기)`, GEAR.rarity_col[it.r], 5); sfx.rare();
   if (!state.won4) state.p.potions += 4;
-  bossMats('sangun'); state.won4 = true; state.stats.time4 = state.t; state.lastBoss = 'sangun'; questAuto(); save();
+  bossMats('sangun'); state.won4 = true; state.lastBoss = 'sangun'; questAuto(); save();
   events.push({ t: 'boss4_won' });
   state.raidWin = 1.6;
 }
@@ -3509,7 +3525,7 @@ function load() {
   if (!d.region) try { if (!localStorage.getItem(SAVE_KEY + '-before-regions')) localStorage.setItem(SAVE_KEY + '-before-regions', JSON.stringify(d)); } catch (e) { /* 자리가 없으면 따로 남기지 못한다 */ } // 지역이 생기기 전 저장은 한 벌 따로 남긴다
   const p = state.p; Object.assign(p, { lv: d.lv, xp: d.xp, gold: d.gold, seals: d.seals, potions: d.potions, gear: d.gear, bag: d.bag || [], scrolls: d.scrolls || {}, food: d.food || null, shards: d.shards || 0, embers: d.embers || 0, moons: d.moons || 0, emberTold: !!(d.told || [])[0], moonTold: !!(d.told || [])[1], job: d.job || { line: null, tier: 0, trial: null }, tal: d.tal || {}, talX: d.talX || 0, unite: d.unite || 0, boonSeen: d.boonSeen || 0, charms: d.charms || 0, ward: d.ward || 0, salts: d.salts || 0, shoes: !!d.shoes, hood: d.hood || 0 }); state.mart = d.mart || null; state.err = d.err || {};
   state.party = d.party || []; state.box = d.box || []; state.dex = d.dex || {}; state.seen = d.seen || {};
-  state.q = savedQuest(d); state.qState = d.qState || 'none'; state.qProg = d.qProg || 0; state.unlocked = !!d.unlocked; state.won = !!d.won; state.stats = d.stats || state.stats;
+  state.q = savedQuest(d); state.qState = d.qState || 'none'; state.qProg = d.qProg || 0; state.unlocked = !!d.unlocked; state.won = !!d.won; state.stats = d.stats || state.stats; for (const k of Object.keys(state.stats)) if (/^time/.test(k)) delete state.stats[k]; /* 예전 판이 남긴 시간은 싸운 시간이 아니라 버린다 */
   state.won2 = !!d.won2; state.bulOpen = !!d.bulOpen; state.won3 = !!d.won3; state.imuOpen = !!d.imuOpen; state.won4 = !!d.won4; state.sanOpen = !!d.sanOpen; state.week = d.week || null; state.st = d.st || 0; state.stProg = d.stProg || 0; (d.irons || []).forEach((g, i) => { if (state.irons[i]) state.irons[i].got = g; });
   (d.sights || []).forEach((f, i) => { if (i < state.sights.length) state.sights[i] = !!f; }); state.sightsBy = Object.assign({}, d.sightsBy, { jeojat: state.sights }); state.towns = Object.assign({ jeojat: true }, d.towns); state.lastTown = REGIONS[d.lastTown] ? d.lastTown : 'jeojat'; state.bountyN = d.bountyN || 0; state.bountyBy = d.bountyBy || {}; state.bountyLen = Object.assign({}, d.bountyLen); state.cave = d.cave || null; state.dexR = d.dexR || []; state.title = d.title || null; dexReward();
   state.lairOpen = !!d.lairOpen; state.bossWon = d.bossWon || {}; [state.nightSeen, state.nightNews, state.nightHint] = d.night || [];
@@ -3557,7 +3573,7 @@ function worldUpdate(dt) {
   state.t += dt; state.shake = Math.max(0, (state.shake || 0) - dt * 30); state.redT = Math.max(0, (state.redT || 0) - dt);
   if (state.raidWin) { state.raidWin -= dt; if (state.raidWin <= 0) { state.raidWin = 0; scene = 'results'; state.rt = 0; return; } }
   if (pressed('Map')) { openMap(); return; }
-  { const k = [0, 1, 2, 3].find(i => pressed('Menu' + i)); if (k !== undefined || pressed('Tab')) { state.mode = 'menu'; if (k !== undefined) state.menu.tab = k; state.menu.i = 0; state.menu.melt = state.menu.swap = null; sfx.ok(); return; } }
+  { const k = [0, 1, 2, 3].find(i => pressed('Menu' + i)); if (k !== undefined || pressed('Tab')) { state.mode = 'menu'; if (k !== undefined) state.menu.tab = k; state.menu.i = 0; state.menu.swap = null; sfx.ok(); return; } }
   if (pressed('KeyT') && !p.dead) { // 자판의 귀환 부적은 두 번 눌러야 쓴다
     if (!(p.charms > 0) || travelBlock() || zoneAt(p.x, p.y) === REGION.town || state.charmAsk > state.t) { state.charmAsk = 0; useCharm(); if (state.travel) return; }
     else { state.charmAsk = state.t + tune.confirm_time; toast(`T를 한 번 더 누르면 ${josa(REGIONS[state.lastTown].town, '으로/로')} 돌아간다`, '#f0d870', tune.confirm_time); }
@@ -4907,11 +4923,13 @@ function drawStarter() { hotClear();
 // ---- 도감·동료·장비·사냥꾼 (Q W E R) ------------------------------------------------------------------
 const ALLYGEAR = () => `${keyN('W 동료 창', '동료 탭')}에서 동료를 고르고 ${keyN('X로', '[장신구] 버튼으로')} 달아 줘요`;
 const TABS = ['도감', '동료', '장비', '사냥꾼'], DEX_PAGE = 16;
+/** 가방의 장비: 칸 순서, 같은 칸은 센 것부터 */
+function bagSorted() { const ord = { weapon: 0, armor: 1, charm: 2, ally: 3 };
+  return state.p.bag.slice().sort((a, b) => ord[a.slot] - ord[b.slot] || (a.slot === 'ally' ? allyScore(b) - allyScore(a) : gearScore(b) - gearScore(a))); }
 function menuRows() {
   if (state.menu.tab === 1) return [...state.party.map(m => ({ m, inParty: true })), ...state.box.map(m => ({ m, inParty: false }))];
   if (state.menu.tab === 3) return Object.keys(TALENTS).filter(k => !tal3(k) || (jobL() && state.p.job.line === tal3(k))).map(k => ({ tk: k }));
-  if (state.menu.tab === 2) { const ord = { weapon: 0, armor: 1, charm: 2, ally: 3 }; // 칸 순서, 같은 칸은 센 것부터
-    return state.p.bag.slice().sort((a, b) => ord[a.slot] - ord[b.slot] || (a.slot === 'ally' ? allyScore(b) - allyScore(a) : gearScore(b) - gearScore(a))).map(it => ({ it })); }
+  if (state.menu.tab === 2) return bagSorted().map(it => ({ it }));
   return [];
 }
 // 동료 바꾸기: 자리가 다 찼을 때 데려갈 동료를 고르면, 데리고 다니는 동료 가운데 누구와 바꿀지 고른다. 둘은 서로의 자리로 들어간다
@@ -4931,8 +4949,7 @@ function menuUpdate() {
   if (M.swap) { swapUpdate(); return; }
   const k = [0, 1, 2, 3].find(i => pressed('Menu' + i));
   if (pressed('Tab') || pressed('Escape') || k === M.tab) { state.mode = 'world'; save(); return; } // 연 키를 한 번 더 눌러도 닫힌다
-  if (k !== undefined) { M.tab = k; M.i = 0; M.melt = null; sfx.ok(); return; }
-  if (M.melt && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Enter', 'KeyZ'].some(pressed)) M.melt = null; // 다른 것을 누르면 녹이기를 그만둔다
+  if (k !== undefined) { M.tab = k; M.i = 0; sfx.ok(); return; }
   if (pressed('ArrowLeft')) { M.tab = (M.tab + TABS.length - 1) % TABS.length; M.i = 0; sfx.ok(); }
   if (pressed('ArrowRight')) { M.tab = (M.tab + 1) % TABS.length; M.i = 0; sfx.ok(); }
   if (M.tab === 0) { // 도감은 열여섯 종씩 쪽을 나눠 넘긴다
@@ -4947,10 +4964,6 @@ function menuUpdate() {
     const m = rows[M.i].m, p = state.p, opts = p.bag.filter(x => x.slot === 'ally').sort((a, b) => allyScore(b) - allyScore(a));
     if (!opts.length && !m.eq) toast('가방에 동료 장신구가 없어요. 요괴·도깨비 굴·도감 보상에서 얻어요', UI.dim, 2.5);
     else { const old = m.eq; const next = opts[0]; if (old) p.bag.push(old); if (next && (!old || allyScore(next) > allyScore(old) || opts.length > 1)) { p.bag = p.bag.filter(x => x !== next); m.eq = next; toast(`${mName(m)}에게 ${next.name}`, GEAR.rarity_col[next.r], 2); } else { m.eq = null; toast(`${mName(m)}의 장신구를 뗐다`, UI.dim, 1.8); } syncAllies(); sfx.loot(); }
-  }
-  if (M.tab === 2 && pressed('KeyX') && rows[M.i]) { // 녹이기: 가방의 장비를 쇳조각으로. 같은 장비에서 두 번 눌러야 녹는다
-    const it = rows[M.i].it, n = salvageGain(it), p = state.p; if (M.melt !== it) { M.melt = it; sfx.ok(); return; } M.melt = null; p.bag = p.bag.filter(x => x !== it); p.shards = (p.shards || 0) + n;
-    toast(`${it.name} 녹임 · 쇳조각 +${n} (모두 ${p.shards})`, '#c8b89a', 2); sfx.loot(); M.i = Math.min(M.i, Math.max(0, p.bag.length - 1));
   }
   if ((pressed('Enter') || pressed('KeyZ')) && rows[M.i] && M.tab === 3) { // 재주 한 점 쓰기
     const k = rows[M.i].tk, T = TALENTS[k], p = state.p;
@@ -5069,10 +5082,10 @@ function drawMenu() {
     // 왼쪽: 가방 목록 (스크롤)
     textO(`가방 ${rows.length}개`, 200, 284, 16, UI.gold, 'left', true); text(`${p.embers ? `불씨 ${p.embers} · ` : ''}${p.moons ? `우물물 ${p.moons} · ` : ''}쇳조각 ${p.shards || 0}`, 716, 284, 14, '#c8b89a', 'right');
     if (!rows.length) text('가방이 비었어요. 요괴를 쓰러뜨리면 장비가 떨어져요', 200, 326, 15, UI.dim, 'left');
-    const VIS = tch ? 6 : 9, RH = tch ? 51 : 34; M.top2 = listTop(M.i, M.top2 || 0, rows.length, VIS); rolls(160, 262, 580, 388, RH, d => { M.melt = null; rollList(M, 'i', 'top2', menuRows().length, VIS, d); });
+    const VIS = tch ? 6 : 9, RH = tch ? 51 : 34; M.top2 = listTop(M.i, M.top2 || 0, rows.length, VIS); rolls(160, 262, 580, 388, RH, d => rollList(M, 'i', 'top2', menuRows().length, VIS, d));
     let lastSlot = rows[M.top2 - 1] ? rows[M.top2 - 1].it.slot : null;
     rows.slice(M.top2, M.top2 + VIS).forEach((r, ii) => {
-      const i = ii + M.top2, y = 301 + (ii + 0.5) * RH, it = r.it, cmp = compare(it), on = i === M.i; hotRow(184, y - RH / 2, 544, RH, i, () => M.i, v => { M.i = v; M.melt = null; });
+      const i = ii + M.top2, y = 301 + (ii + 0.5) * RH, it = r.it, cmp = compare(it), on = i === M.i; hotRow(184, y - RH / 2, 544, RH, i, () => M.i, v => { M.i = v; });
       if (it.slot !== lastSlot && ii) { ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(200, y - RH / 2 - 1, 520, 1); } lastSlot = it.slot;
       if (on) { ctx.fillStyle = UI.bg2; ctx.fillRect(196, y - RH / 2 + 2, 530, RH - 4); ctx.fillStyle = UI.gold; ctx.fillRect(184, y - 6, 8, 12); }
       ctx.fillStyle = GEAR.rarity_col[it.r]; ctx.fillRect(204, y - 9, 4, 18); // 등급 띠
@@ -5101,8 +5114,8 @@ function drawMenu() {
       if (sel.slot === 'ally') wrapText(ALLYGEAR(), 290, 14).forEach((l, k) => text(l, 770, y + 14 + k * 20, 14, UI.dim, 'left'));
       else { text('지금 낀 것', 770, y + 14, 14, UI.dim, 'left'); text(cur ? cur.name : '(없음)', 770, y + 38, 15, cur ? GEAR.rarity_col[cur.r] : UI.dim, 'left', true); }
       setLines(sel).forEach((l, k) => text(l, 770, y + 62 + k * 18, 13, k ? UI.text : GEAR.rarity_col[sel.r], 'left', !k));
-      text(`녹이면 쇳조각 ${salvageGain(sel)}`, 770, 580, 14, '#c8b89a', 'left');
-      { const sure = M.melt === sel; if (sel.slot !== 'ally') winBtn(keyN('F ', '') + '끼기', 764, 596, 148, 34, 'Enter'); winBtn(keyN('X ', '') + (sure ? '정말 녹이기' : '녹이기'), 918, 596, 148, 34, 'KeyX', sure ? UI.red : UI.gold); }
+      text(`대장간에서 녹이면 쇳조각 ${salvageGain(sel)}`, 770, 580, 14, '#c8b89a', 'left');
+      if (sel.slot !== 'ally') winBtn(keyN('F ', '') + '끼기', 764, 596, 302, 34, 'Enter');
     }
   }
   if (M.tab === 3) { // 사냥꾼: 전직 사다리 · 지금 기술 · 재주
@@ -5273,7 +5286,7 @@ const scenes = {
       if (!X && !ogo && !san && !imu && !bul && A.SPR.fox.v6) textO('구미호를 물리쳤다!', W / 2, 110, 64, UI.gold, 'center', true); // 150칸판 구미호는 키가 커서 제목을 그림 위에 한 번 더
       ctx.globalAlpha = 0.9; seal(W / 2 + 110, 230, 70, '봉!'); ctx.globalAlpha = 1;
       box(330, 380, 620, 230);
-      const tt = X ? (state.stats[X.result.time] || state.t) : ogo ? (state.stats.timeOgong || state.t) : san ? (state.stats.time4 || state.t) : imu ? (state.stats.time3 || state.t) : bul ? (state.stats.time2 || state.t) : state.stats.time, mins = Math.floor(tt / 60), secs = Math.floor(tt % 60);
+      const tt = state.fightT || 0, mins = Math.floor(tt / 60), secs = Math.floor(tt % 60);
       text(`사냥꾼 레벨 ${p.lv} · 걸린 시간 ${mins}분 ${secs}초`, W / 2, 420, 22, UI.text, 'center', true);
       text(`봉인한 요괴 ${state.stats.seals}마리 · 도감 ${Object.keys(Y).filter(k => state.dex[k]).length}/${Object.keys(Y).length} · 쓰러뜨린 요괴 ${state.stats.kills}`, W / 2, 458, 18, UI.text);
       text(`쓰러진 횟수 ${state.stats.deaths} · 동료: ${state.party.map(m => `${mName(m)} Lv${m.lv}`).join(', ')}`, W / 2, 492, 17, UI.dim);

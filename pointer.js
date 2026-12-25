@@ -96,7 +96,7 @@ function touchPlan() {
     left(m.swap ? '그만' : '닫기'); const r = m.tab && menuRows()[m.i];
     if (m.swap) act('바꾸기');
     else if (r && m.tab === 1) { act(r.inParty ? '보관함으로' : state.party.length >= tune.ally_max ? '바꾸기' : '데려가기'); two('장신구', 'KeyX'); }
-    else if (r && m.tab === 2) { if (r.it.slot !== 'ally') act('끼기'); two(m.melt === r.it ? '정말 녹이기' : '녹이기', 'KeyX'); }
+    else if (r && m.tab === 2) { if (r.it.slot !== 'ally') act('끼기'); }
     else if (r && m.tab === 3) act('배우기');
   } else if (M === 'boat') { const b = state.boat; if (b.kind === 'ghost') B.act = { t: '베기', c: 'KeyZ' }; if (!b.job) { if (B.act) B.use = { t: '바로 가기', c: 'Enter', k: 'gold' }; else act('바로 가기'); } }
   else if (M === 'world') {

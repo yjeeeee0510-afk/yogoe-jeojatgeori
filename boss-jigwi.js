@@ -70,7 +70,7 @@
     down() {
       const R = state.raid, f = R.boss, p = state.p, first = !state.bossWon.jigwi; f.dead = true; f.hp = 0; f.run = null; R.rings = []; R.fires = []; sfx.sealed(); sfx.victory(); state.shake = 12; burst(f.x, f.y - 60, '#ffe0a0', 80, 460);
       gainXp(Math.round(xpNeed(D().lv) * D().xpF)); p.gold += D().gold; const it = makeGear(p.lv + 2, 3); p.bag.push(it); toast(`${first ? '금팔찌를 돌려주자 지귀가 웃었다' : '지귀가 다시 잠들었다'} · 재 속에서 ${it.name}! (${EQN()}에서 끼기)`, GEAR.rarity_col[it.r], 5.5); sfx.rare(); if (first) { p.potions += 3; giveGrowth({ ember: 1 }, '불이 된 사람'); }
-      state.bossWon.jigwi = true; state.stats.timeJigwi = state.t; state.lastBoss = 'jigwi'; questAuto(); save(); events.push({ t: 'jigwi_won' }); state.raidWin = 1.6;
+      state.bossWon.jigwi = true; state.lastBoss = 'jigwi'; questAuto(); save(); events.push({ t: 'jigwi_won' }); state.raidWin = 1.6;
     },
     // ---- 그림 ----
     ground(R, t) { if (!R || !R.rings) return; const m = mid(); for (const g of R.rings) if (g.r > 20) { ctx.save(); ctx.globalAlpha = 0.35; ctx.strokeStyle = '#ff7a30'; ctx.lineWidth = 26; ctx.beginPath(); ctx.ellipse(m.x, m.y, g.r, g.r / 1.25, 0, g.a + g.gap, g.a + Math.PI * 2 - g.gap); ctx.stroke(); ctx.restore(); } },
@@ -97,7 +97,7 @@
     over(R, t) { const s = REGION.water.S(); if (R.boss.dead) return; for (const w of wells()) if (!R.dry[w.i]) { const on = s.n < 1 && Math.floor(t * 3) % 2; if (on || dist(w, state.p) < 420) textO(on ? '▼ 물' : '우물', w.x, w.y - 92, on ? 20 : 15, '#9ce0ff', 'center', true); } const f = R.boss; if (!robed(R)) bar(f.x - 45, f.y - 182, 90, 7, R.bare / tune.jig_bare, null, '#6ac0f8'); },
     hud(R) { const f = R.boss, s = REGION.water.S(), n = R.dry.filter(v => !v).length, jar = `물동이 ${s.n}/${tune.jar_max}`; textO(`지귀 · ${!robed(R) ? `불옷이 벗겨졌다! ${Math.ceil(R.bare)}초` : R.flare > 0 ? `불길이 거세다! 피하세요 ${Math.ceil(R.flare)}초` : s.n ? '곁에서 물을 끼얹으세요' : n ? '우물에서 물을 길으세요' : '물이 없다 · 버티며 치세요'} · ${jar}`, 516, 594, 17, !robed(R) ? UI.gold : '#ffc890', 'left', true); text('약점: 물', 1048, 594, 13, TYPE_COL['물'], 'right'); },
     pose(x, y, t) { B.body(x, y + 30, -1, t, { robe: Math.floor(t / 2) % 2 === 0, act: Math.floor(t) % 2 }); },
-    result: { title: '지귀를 잠재웠다!', time: 'timeJigwi', say: '[봇] 무녀 초보무녀: 울음소리가 그쳤어요… 상궁마마께 가 보세요' },
+    result: { title: '지귀를 잠재웠다!', say: '[봇] 무녀 초보무녀: 울음소리가 그쳤어요… 상궁마마께 가 보세요' },
   };
   (window.BOSSX = window.BOSSX || {}).jigwi = B;
 })();

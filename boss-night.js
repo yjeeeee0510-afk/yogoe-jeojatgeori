@@ -15,8 +15,8 @@
   function won(R, key, name) {
     const f = R.boss, p = state.p, first = !state.bossWon[key], old = best(key), B = D(); f.dead = true; f.hp = 0; f.under = 0; f.stuck = 0; R.fakes = []; R.pools = []; R.fog = 0; R.water = 0; if (state.night) state.night.extra = []; sfx.sealed(); sfx.victory(); state.shake = 12;
     gainXp(Math.round(xpNeed(Math.min(p.lv, B.lv)) * B.xpF * (first ? 1 : tune.nboss_again))); p.gold += Math.round(B.gold * (first ? 1 : tune.nboss_again)); const it = makeGear(p.lv + 1, first ? 3 : 2); p.bag.push(it); if (first) p.potions += 4;
-    (state.stats.best = state.stats.best || {})[key] = old ? Math.min(old, R.sec) : R.sec; toast(old && R.sec < old ? `새 기록! ${clock(R.sec)} (예전 ${clock(old)})` : `${name}에게서 얻은 ${it.name} (${EQN()}에서 끼기)`, GEAR.rarity_col[it.r], 5); sfx.rare();
-    state.bossWon[key] = true; state.stats[B.time] = R.sec; state.lastBoss = key; questAuto(); save(); events.push({ t: key + '_won' }); state.raidWin = 1.6;
+    (state.stats.best = state.stats.best || {})[key] = old ? Math.min(old, R.t) : R.t; toast(old && R.t < old ? `새 기록! ${clock(R.t)} (예전 ${clock(old)})` : `${name}에게서 얻은 ${it.name} (${EQN()}에서 끼기)`, GEAR.rarity_col[it.r], 5); sfx.rare();
+    state.bossWon[key] = true; state.lastBoss = key; questAuto(); save(); events.push({ t: key + '_won' }); state.raidWin = 1.6;
   }
 
   // ---- 그믐 괴오공 ----
@@ -28,7 +28,7 @@
     start() {
       const p = state.p, [tank, heal] = raidBots(p), f = boss('ogongN', tune.ogongN_hp, tune.ogongN_atk, 12, { bite: 2.5, sweep: 4, dive: 3, pool: 4, gloom: 5, under: 0, rise: 0, stuck: 0, post: -1, run: null, trail: [] });
       for (let i = 0; i <= OGONG_SEG * OGONG_GAP / 4; i++) f.trail.push({ x: f.x + i * 1.5, y: f.y - i * 3.6 });
-      state.raid = { boss: f, kind: 'ogongN', bots: [tank, heal], t: 0, sec: 0, pools: [], fire: [0, 0, 0, 0] };
+      state.raid = { boss: f, kind: 'ogongN', bots: [tank, heal], t: 0, pools: [], fire: [0, 0, 0, 0] };
       sfx.bossIntro(); state.shake = 8; toast(`장승에 불을 켜야 솟을 자리가 보인다 · 장승 곁에서 ${KEYN()}`, UI.red, 5);
       addChat(tank.name, '깜깜해서 어디서 솟는지 안 보여요! 장승에 불을 켜 주세요!', UI.text); addChat(heal.name, '불 켜진 장승 옆으로 꾀면 이빨이 걸려요~', UI.text); events.push({ t: 'ogongN_start' });
     },
@@ -53,7 +53,7 @@
     },
     hit: () => 1, // 걸렸을 때의 배율은 index.html의 stuck이 곱한다
     update(R, dt) {
-      const f = R.boss; R.sec += dt; f.hurt = Math.max(0, f.hurt - dt); f.act = Math.max(0, f.act - dt); f.t += dt; f.rise = Math.max(0, f.rise - dt); f.ghost = Math.max(f.hp, f.ghost - f.hpMax * dt * 0.25);
+      const f = R.boss; f.hurt = Math.max(0, f.hurt - dt); f.act = Math.max(0, f.act - dt); f.t += dt; f.rise = Math.max(0, f.rise - dt); f.ghost = Math.max(f.hp, f.ghost - f.hpMax * dt * 0.25);
       R.fire = R.fire.map(v => Math.max(0, v - dt)); NIGHT.S().extra = posts().filter(o => R.fire[o.i] > 0).map(o => ({ x: o.x, y: o.y - 60, r: tune.ogongN_see }));
       for (const pl of R.pools) { pl.t += dt; pl.tick -= dt; if (pl.tick <= 0) { pl.tick = 0.5; for (const x of friends()) if (Math.hypot(x.x - pl.x, (x.y - pl.y) * 1.3) < pl.r) hurtFriend(x, f.atk, '나무', 0.4); } } R.pools = R.pools.filter(pl => pl.t < tune.ogong_pool_time);
       if (f.under > 0) { f.under -= dt; const T = f.tele; if (T) { T.t += dt; for (const tl of T.list) tl.t = T.t; if (T.dark && f.under < tune.ogongN_late) O.reveal(T); if (f.under <= 0) O.rise(R); } return; }
@@ -91,7 +91,7 @@
       textO(`그믐 괴오공${s}`, 516, 594, 17, f.stuck > 0 ? UI.gold : n ? '#ffd8a0' : '#ffb0a0', 'left', true); text('약점: 불', 1048, 594, 13, TYPE_COL['불'], 'right');
     },
     pose(x, y, t) { ogongPose(x, y + 25, t); glow(x, y - 65, 190, 0.3, [130, 70, 220]); textO(O.result.title, x, 110, 64, UI.gold, 'center', true); } /* 키가 커서 제목을 그림 위에 한 번 더 */,
-    result: { title: '그믐 괴오공을 물리쳤다!', time: 'timeOgongN', say: '[봇] 포졸 막걸리왕: 장승 넷이 켜지니 대낮 같았어요! 장승장이에게 알려 드려요' },
+    result: { title: '그믐 괴오공을 물리쳤다!', say: '[봇] 포졸 막걸리왕: 장승 넷이 켜지니 대낮 같았어요! 장승장이에게 알려 드려요' },
   };
 
   // ---- 그믐 역신 ----
@@ -102,7 +102,7 @@
     canStart: () => REGION.id === 'sogeumN' && !!prog().lair,
     start() {
       const p = state.p, [tank, heal] = raidBots(p), f = boss('yeoksinN', tune.yeoksinN_hp, tune.yeoksinN_atk, 14, { touch: 2.5, boil: 4, wind: 6, stun: 0 });
-      state.raid = { boss: f, kind: 'yeoksinN', bots: [tank, heal], t: 0, sec: 0, fog: 0, fogK: 0, fogCd: 7, fakes: [], fire: [0, 0, 0, 0], rest: [0, 0, 0, 0], turn: 0, water: 0, tideT: 0 };
+      state.raid = { boss: f, kind: 'yeoksinN', bots: [tank, heal], t: 0, fog: 0, fogK: 0, fogCd: 7, fakes: [], fire: [0, 0, 0, 0], rest: [0, 0, 0, 0], turn: 0, water: 0, tideT: 0 };
       sfx.bossIntro(); state.shake = 8; toast('손님이 다시 문을 두드린다! 나무 공격이 잘 들어요', UI.red, 4); addChat(tank.name, '안개 속에서는 그림자를 보세요! 헛것은 그림자가 없어요!', UI.text); addChat(heal.name, '처용 얼굴 앞에 불을 켜면 헛것이 사라져요~', UI.text); events.push({ t: 'yeoksinN_start' });
     },
     foes: R => R.fakes,
@@ -126,7 +126,7 @@
       toast('안개가 등불을 삼켰다! 그림자가 있는 것이 진짜다', '#c8f0b0', 3);
     },
     update(R, dt) {
-      const f = R.boss, p = state.p; R.sec += dt; f.hurt = Math.max(0, f.hurt - dt); f.act = Math.max(0, f.act - dt); f.t += dt; f.ghost = Math.max(f.hp, f.ghost - f.hpMax * dt * 0.25);
+      const f = R.boss, p = state.p; f.hurt = Math.max(0, f.hurt - dt); f.act = Math.max(0, f.act - dt); f.t += dt; f.ghost = Math.max(f.hp, f.ghost - f.hpMax * dt * 0.25);
       R.rest = R.rest.map(v => Math.max(0, v - dt)); R.fire = R.fire.map(v => Math.max(0, v - dt)); R.fogK += ((R.fog > 0 ? 1 : 0) - R.fogK) * Math.min(1, dt * 2.5); R.lamp = R.fog > 0 ? tune.yeoksinN_lamp : 1;
       NIGHT.S().extra = gates().filter(g => R.fire[g.i] > 0).map(g => ({ x: g.x, y: g.y - 40, r: 300 }));
       if (f.phase >= 3) R.tideT += dt; const u = R.tideT % (tune.yeok_tide_in + tune.yeok_tide_out); R.water += ((f.phase >= 3 && u < tune.yeok_tide_in ? 1 : 0) - R.water) * Math.min(1, dt * 0.8);
@@ -167,7 +167,7 @@
       textO(`그믐 역신${s}`, 516, 594, 17, f.stun > 0 ? UI.gold : R.fog > 0 ? '#c8f0b0' : '#ffb0a0', 'left', true); text('약점: 나무', 1048, 594, 13, TYPE_COL['나무'], 'right');
     },
     pose(x, y, t) { glow(x, y - 80, 180, 0.35, [90, 120, 200]); base.pose(x, y, t); },
-    result: { title: '그믐 역신을 물리쳤다!', time: 'timeYeoksinN', say: '[봇] 포졸 막걸리왕: 그림자가 이렇게 반가울 줄이야! 뱃사공에게 알려 드려요' },
+    result: { title: '그믐 역신을 물리쳤다!', say: '[봇] 포졸 막걸리왕: 그림자가 이렇게 반가울 줄이야! 뱃사공에게 알려 드려요' },
   };
   Object.assign(window.BOSSX, { ogongN: O, yeoksinN: Y2 });
 })();

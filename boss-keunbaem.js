@@ -81,7 +81,7 @@
     down() {
       const R = state.raid, f = R.boss, p = state.p, first = !state.bossWon.keunbaem; f.dead = true; f.hp = 0; f.under = 0; R.wall = null; R.fog = 0; R.fogK = 0; sfx.sealed(); sfx.victory(); state.shake = 12; burst(f.x, f.y - 60, '#d8f4a0', 80, 460);
       gainXp(Math.round(xpNeed(D().lv) * D().xpF)); p.gold += D().gold; const it = makeGear(p.lv + 2, 3); p.bag.push(it); toast(`큰 뱀이 품고 있던 ${it.name}! (${EQN()}에서 끼기)`, GEAR.rarity_col[it.r], 5); sfx.rare(); if (first) p.potions += 3;
-      state.bossWon.keunbaem = true; state.stats.timeKeunbaem = state.t; state.lastBoss = 'keunbaem'; questAuto(); save(); events.push({ t: 'keunbaem_won' }); state.raidWin = 1.6;
+      state.bossWon.keunbaem = true; state.lastBoss = 'keunbaem'; questAuto(); save(); events.push({ t: 'keunbaem_won' }); state.raidWin = 1.6;
     },
     // ---- 그림 ----
     ground() {},
@@ -117,7 +117,7 @@
     hud(R) { const f = R.boss, w = R.wall, s = weak(R) ? ` · 약해졌다! ${Math.ceil(R.weak)}초` : w && !w.open ? ` · 비늘 벗겨진 곳을 때리세요 ${w.hits}/${tune.baem_bald_hits}` : f.phase >= 3 && R.fog >= tune.baem_fog_hurt * 0.7 ? ' · 독안개! 바람구멍을 여세요' : f.under > 0 ? ' · 눈빛이 새는 구멍을 찾으세요' : ' · 머리가 나왔다! 지금 때리세요';
       textO(`큰 뱀${s}`, 516, 594, 17, weak(R) ? UI.gold : R.fog >= tune.baem_fog_hurt ? '#c8f0b0' : '#ffd0a0', 'left', true); text('약점: 불', 1048, 594, 13, TYPE_COL['불'], 'right'); },
     pose(x, y, t) { B.body(x, y + 30, -1, t, { act: Math.floor(t) % 2 }); },
-    result: { title: '큰 뱀을 물리쳤다!', time: 'timeKeunbaem', say: '[봇] 포졸 막걸리왕: 바람길이 뚫렸어요! 심방 할머니께 알려 드려요' },
+    result: { title: '큰 뱀을 물리쳤다!', say: '[봇] 포졸 막걸리왕: 바람길이 뚫렸어요! 심방 할머니께 알려 드려요' },
   };
   (window.BOSSX = window.BOSSX || {}).keunbaem = B;
 })();

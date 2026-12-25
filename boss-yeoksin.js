@@ -87,7 +87,7 @@
     down() {
       const R = state.raid, f = R.boss, p = state.p, first = !state.bossWon.yeoksin; f.dead = true; f.hp = 0; R.fakes = []; R.split = 0; R.fog = 0; R.water = 0; sfx.sealed(); sfx.victory(); state.shake = 12;
       gainXp(Math.round(xpNeed(D().lv) * D().xpF)); p.gold += D().gold; const it = makeGear(p.lv + 2, 3); p.bag.push(it); toast(`역신이 두고 간 ${it.name}! (${EQN()}에서 끼기)`, GEAR.rarity_col[it.r], 5); sfx.rare(); if (first) p.potions += 3;
-      state.bossWon.yeoksin = true; state.stats.timeYeoksin = state.t; state.lastBoss = 'yeoksin'; questAuto(); save(); events.push({ t: 'yeoksin_won' }); state.raidWin = 1.6;
+      state.bossWon.yeoksin = true; state.lastBoss = 'yeoksin'; questAuto(); save(); events.push({ t: 'yeoksin_won' }); state.raidWin = 1.6;
     },
     // ---- 그림 ----
     ground(R, t) { // 바닥의 물
@@ -122,7 +122,7 @@
     hud(R) { const f = R.boss, s = f.stun > 0 ? ' · 진짜를 찾았다! 지금 때리세요' : R.split > 0 ? (open(R) ? ' · 돌아선 것이 진짜다!' : ' · 넷 가운데 하나가 진짜') : R.mask > 0 ? ` · 약해졌다 ${Math.ceil(R.mask)}초` : R.fog > 0 ? ' · 독 안개! 문으로 가세요' : R.water > 0.4 ? ' · 밀물! 북쪽으로' : f.phase >= 2 ? ' · 성났다' : '';
       textO(`역신${s}`, 516, 594, 17, f.stun > 0 || R.mask > 0 ? UI.gold : R.fog > 0 ? '#c8f0b0' : '#ffb0a0', 'left', true); text('약점: 나무', 1048, 594, 13, TYPE_COL['나무'], 'right'); },
     pose(x, y, t) { B.body(x, y, -1, t, { act: Math.floor(t) % 2 }); },
-    result: { title: '역신을 물리쳤다!', time: 'timeYeoksin', say: '[봇] 포졸 막걸리왕: 처용 얼굴 덕에 살았어요! 소금 장수에게 알려 드려요' },
+    result: { title: '역신을 물리쳤다!', say: '[봇] 포졸 막걸리왕: 처용 얼굴 덕에 살았어요! 소금 장수에게 알려 드려요' },
   };
   (window.BOSSX = window.BOSSX || {}).yeoksin = B;
 })();
