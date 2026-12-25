@@ -81,7 +81,8 @@ function ultList() {
 /** 지금 화면에 보일 버튼: 이름 → { t: 글, c: 동작, k: 색, f: 기다리는 몫 } */
 function touchPlan() {
   const B = {}, act = (t, c = 'Enter') => { B.act = { t, c, k: 'gold' }; }, two = (t, c) => { B.two = { t, c }; }, left = (t, c = 'Escape') => { B.left = { t, c }; };
-  if (scene === 'title') { B.sound = { t: '소리', c: 'KeyM' }; if (fsOK) B.full = { t: '전체화면', c: 'FS' }; if (hasSave() && !state.askNew) B.fresh = { t: '처음부터', c: 'KeyN' }; return B; }
+  if (SETTINGS.on) { if (!SETTINGS.view.wait && !SETTINGS.view.clash) left('닫기'); return B; }
+  if (scene === 'title') { B.set = { t: '설정', c: 'Set' }; B.sound = { t: '소리', c: 'KeyM' }; if (fsOK) B.full = { t: '전체화면', c: 'FS' }; if (hasSave() && !state.askNew) B.fresh = { t: '처음부터', c: 'KeyN' }; return B; }
   if (scene === 'pause') { left('계속'); return B; }
   if (scene === 'results') { act('돌아가기'); return B; }
   if (scene !== 'play') return B;
@@ -91,13 +92,16 @@ function touchPlan() {
   else if (M === 'keys') act('알겠어요');
   else if (M === 'shop') { act('고르기'); left(state.shop.page ? '뒤로' : '닫기'); }
   else if (M === 'cave') { act('고르기'); if (state.caveWin && state.caveWin.page !== 'pick') left('닫기'); }
+  else if (M === 'tier') { act('겨루기'); left('닫기'); }
   else if (M === 'quest') { const o = QUEST.lists().all[state.quest.i]; if (o) act(state.track === o.id ? '그만' : '따라가기'); left('닫기'); }
   else if (M === 'map') { left('닫기'); if (!mapCave()) { act(state.map.world ? '돌아가기' : state.map.near ? '전체' : '크게', 'KeyZ'); if (!state.map.world) two('일곱 마을', 'KeyX'); } }
   else if (M === 'menu') {
-    left(m.swap ? '그만' : m.tree || m.seal ? '뒤로' : '닫기'); const r = m.tab && menuRows()[m.i];
-    if (m.swap) act('바꾸기');
+    left(m.swap ? '그만' : m.tree || m.seal || m.pot || allyWin() ? '뒤로' : '닫기'); const r = m.tab && menuRows()[m.i];
+    if (m.eqw) { const L = eqRows(m.eqw.m); if (L.length) act(L[m.eqw.i] ? '끼우기' : '떼기'); } else if (m.conv) act('바꾸기'); else if (m.feed) { act('주기'); two('최대', 'KeyX'); }
+    else if (m.swap) act('바꾸기');
     else if (m.seal) { act('고르기'); if (m.seal.i) two(m.seal.ask ? '정말 만들기' : '만들기', 'KeyX'); }
-    else if (m.tab === MAT_TAB) two(matWin().sub ? '재료' : '제작법', 'KeyX');
+    else if (m.pot) { act('고르기'); if (m.pot.i) two(m.pot.ask ? '정말 만들기' : '만들기', 'KeyX'); }
+    else if (m.tab === MAT_TAB) { const w = matWin(), t = w.sub < MAT_DEX ? bagActName() : ''; if (t) act(t); two(MAT_SUBS[(w.sub + 1) % MAT_SUBS.length], 'KeyX'); }
     else if (r && m.tab === 1) { act(r.inParty ? '보관함으로' : state.party.length >= tune.ally_max ? '바꾸기' : '데려가기'); two('장신구', 'KeyX'); }
     else if (r && m.tab === 2) { if (r.it.slot !== 'ally') act('끼기'); }
     else if (m.tree) act(treeAct());
@@ -113,7 +117,7 @@ function touchPlan() {
       const U = ultList(), go = U.find(u => u[2]); B.ult = { t: U.length > 1 ? '필살' : '동료기', s: U.length > 1 && go ? go[1] : '', c: 'ULT', f: go ? 0 : Math.min(...U.map(u => u[3])) };
     }
     if (state.enemies.some(e => !e.dead && !e.boss && !e.hidden && !unseen(e) && e.st !== 'seal' && e.hp / e.hpMax <= tune.seal_hint && dist(p, e) <= tune.seal_range)) B.seal = { t: `봉인 ${sealN(sealPick())}`, s: sealPick() > 1 ? SEAL_NAME[sealPick()] : '', c: 'KeyE', k: ['', 'seal', 'seal2', 'seal3'][sealPick()] };
-    if (p.potions > 0 && p.hp / pStats().hpMax < tune.touch_potion_at) B.heal = { t: `약재 ${p.potions}`, c: 'KeyQ', k: 'heal' };
+    if (potAll() > 0 && p.hp / pStats().hpMax < tune.touch_potion_at) B.heal = { t: `약재 ${potN(potPick())}`, s: POT_NAME[potPick()], c: 'KeyQ', k: 'heal' };
   }
   return B;
 }
@@ -143,7 +147,7 @@ function touchSetup() {
   for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) zone.addEventListener(t, end);
   // 자리: [오른쪽에서, 아래에서, 지름] (화면 높이 390 기준). 왼쪽 것은 ['L', 위에서 몇 번째]
   const AT = { act: [14, 16, 76], x: [100, 12, 54], c: [96, 76, 54], roll: [30, 104, 54], ult: [164, 12, 54], seal: [92, 140, 54], heal: [20, 168, 50], use: [156, 88, 58], two: [14, 104, 60],
-    u0: [226, 12, 54], u1: [226, 74, 54], u2: [226, 136, 54], left: ['L', 0], sound: ['L', 0], full: ['L', 1], fresh: ['L', 0] };
+    u0: [226, 12, 54], u1: [226, 74, 54], u2: [226, 136, 54], left: ['L', 0], sound: ['L', 0], full: ['L', 1], set: ['L', 2], fresh: ['L', 0] };
   const els = {}; let pickT = 0, holdT = 0, PLAN = {};
   const choose = on => { pickT = on ? performance.now() + 3000 : 0; };
   for (const id in AT) {

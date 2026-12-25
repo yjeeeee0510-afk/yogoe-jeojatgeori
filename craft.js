@@ -13,12 +13,14 @@ window.MATS = {
 };
 /** 들판에 적게 나와서 더 잘 떨어지는 요괴 */
 const MAT_RARE = ['samdu', 'sondol', 'saette', 'songaksi'];
-/** 보스 세트. mat 보스 재료, ks 함께 드는 요괴 재료 둘, cap 만들 수 있는 최고 레벨, won 이겼는지 적힌 자리 */
+/** 보스 세트. mat 보스 재료, ks 함께 드는 요괴 재료 둘, won 이겼는지 적힌 자리 (key가 있으면 state.bossWon 안) */
 window.SETS = {
-  fox: { name: '여우불', boss: '구미호', mat: '구미호 꼬리털', ks: ['wisp', 'toad'], cap: 16, won: 'won', two: () => `치명 +${pct(tune.set_fox2)}`, three: () => `구른 뒤 ${tune.set_fox3_t}초 동안 주는 피해 +${pct(tune.set_fox3)}` },
-  bul: { name: '쇠껍질', boss: '불가사리', mat: '녹지 않는 쇠 껍질', ks: ['jangsan', 'eoduk'], cap: 19, won: 'won2', two: () => `방어 +${pct(tune.set_bul2)}`, three: () => `받는 피해 -${pct(tune.set_bul3)}` },
-  imugi: { name: '용비늘', boss: '이무기', mat: '용이 못 된 비늘', ks: ['yeongno', 'dueok'], cap: 22, won: 'won3', two: () => `체력 +${pct(tune.set_imu2)}`, three: () => `X·C 기술 대기 -${pct(tune.set_imu3)}` },
-  sangun: { name: '흰 범', boss: '산군', mat: '흰 범의 수염', ks: ['changgwi', 'sammokgu'], cap: 25, won: 'won4', two: () => `공격 +${pct(tune.set_san2)}`, three: () => `체력이 절반 아래인 적에게 주는 피해 +${pct(tune.set_san3)}` },
+  fox: { name: '여우불', boss: '구미호', mat: '구미호 꼬리털', ks: ['wisp', 'toad'], won: 'won', two: () => `치명 +${pct(tune.set_fox2)}`, three: () => `구른 뒤 ${tune.set_fox3_t}초 동안 주는 피해 +${pct(tune.set_fox3)}` },
+  bul: { name: '쇠껍질', boss: '불가사리', mat: '녹지 않는 쇠 껍질', ks: ['jangsan', 'eoduk'], won: 'won2', two: () => `방어 +${pct(tune.set_bul2)}`, three: () => `받는 피해 -${pct(tune.set_bul3)}` },
+  imugi: { name: '용비늘', boss: '이무기', mat: '용이 못 된 비늘', ks: ['yeongno', 'dueok'], won: 'won3', two: () => `체력 +${pct(tune.set_imu2)}`, three: () => `${KXC()} 기술 대기 -${pct(tune.set_imu3)}` },
+  sangun: { name: '흰 범', boss: '산군', mat: '흰 범의 수염', ks: ['changgwi', 'sammokgu'], won: 'won4', two: () => `공격 +${pct(tune.set_san2)}`, three: () => `체력이 절반 아래인 적에게 주는 피해 +${pct(tune.set_san3)}` },
+  bulgae: { name: '해 삼킨 개', boss: '그믐 불개', mat: '불개의 식은 송곳니', ks: ['yagwang', 'palcheok'], won: 'bulgaeN', key: true, two: () => `약점을 찌를 때 주는 피해 +${pct(tune.set_bulgae2)}`, three: () => `멈춘 적에게 주는 피해 +${pct(tune.set_bulgae3)}` },
+  goldpig: { name: '황금', boss: '그믐 금돼지', mat: '금빛 엄니 조각', ks: ['geolgwi', 'dungap'], won: 'geumdwaejiN', key: true, two: () => `받는 피해 -${pct(tune.set_goldpig2)}`, three: () => `내 체력이 절반 넘게 있으면 주는 피해 +${pct(tune.set_goldpig3)}` },
 };
 const pct = v => `${Math.round(v * 100)}%`;
 const CRAFT_SLOTS = ['weapon', 'armor', 'charm'];
@@ -27,6 +29,11 @@ const RECIPE_REWARDS = [[10, '봉인부 10개 · 칭호 「손재주꾼」', p =
 /** 모은 재료와 제작법: m 요괴 재료, b 보스 재료, got 얻어 본 재료, n 보스를 이긴 횟수, rec 제작법, rew 받은 보상 */
 function mk() { const p = state.p; if (!p.mk || !p.mk.rew) p.mk = Object.assign({ m: {}, b: {}, got: {}, n: {}, rec: {}, rew: [] }, p.mk); return p.mk; }
 const matN = k => mk().m[k] || 0;
+
+/** 그 세트의 보스를 이겼나 */
+const setWon = S => S.key ? !!(state.bossWon || {})[S.won] : !!state[S.won];
+/** 보스 이름표(state.bossWon의 이름)로 세트를 찾는다. 없으면 undefined */
+const setOfBoss = key => Object.keys(window.SETS).find(id => window.SETS[id].key && window.SETS[id].won === key);
 
 // ---- 세트 효과 ----
 /** 지금 낀 장비 가운데 그 세트가 몇 개인가 */
@@ -37,9 +44,11 @@ const setCrit = () => setN('fox') >= 2 ? tune.set_fox2 : 0;
 /** X·C 대기 배율 (용비늘 셋) */
 const setCd = () => setN('imugi') >= 3 ? 1 - tune.set_imu3 : 1;
 /** 내가 받는 피해 배율 (쇠껍질 셋) */
-const setGuard = () => setN('bul') >= 3 ? 1 - tune.set_bul3 : 1;
-/** 내가 요괴 e에게 주는 피해 배율 (여우불 셋, 흰 범 셋) */
-const setHit = e => (setN('fox') >= 3 && state.t < (state.p.foxT || 0) ? 1 + tune.set_fox3 : 1) * (setN('sangun') >= 3 && e.hp < e.hpMax * 0.5 ? 1 + tune.set_san3 : 1);
+const setGuard = () => (setN('bul') >= 3 ? 1 - tune.set_bul3 : 1) * (setN('goldpig') >= 2 ? 1 - tune.set_goldpig2 : 1);
+/** 보스나 요괴가 멈추거나 멍한가 */
+const halted = e => e.stun > 0 || e.stuck > 0 || e.dizzy > 0;
+/** 내가 요괴 e에게 aType 속성으로 주는 피해 배율 */
+const setHit = (e, aType) => (setN('bulgae') >= 2 && typeMult(aType, e.type || null) > 1 ? 1 + tune.set_bulgae2 : 1) * (setN('bulgae') >= 3 && halted(e) ? 1 + tune.set_bulgae3 : 1) * (setN('goldpig') >= 3 && state.p.hp > pStats().hpMax * 0.5 ? 1 + tune.set_goldpig3 : 1) * (setN('fox') >= 3 && state.t < (state.p.foxT || 0) ? 1 + tune.set_fox3 : 1) * (setN('sangun') >= 3 && e.hp < e.hpMax * 0.5 ? 1 + tune.set_san3 : 1);
 /** 구르기를 시작했다 */
 function setRoll() { if (setN('fox') >= 3) state.p.foxT = state.t + tune.roll_time + tune.set_fox3_t; }
 
@@ -53,7 +62,7 @@ function dropMats(e) {
 /** 요괴 재료를 n개 얻는다 */
 function addMat(kind, n = 1) {
   const M = mk(), first = !Object.keys(M.got).length; M.m[kind] = (M.m[kind] || 0) + n; M.got[kind] = 1;
-  if (first) { toast(`요괴 재료 ${window.MATS[kind]} · 대장간 '장비 만들기'에서 쓰고, ${keyN('B 재료 창', '메뉴의 재료 창')}에서 본다`, UI.gold, 5); addChat(null, '요괴가 떨어뜨린 재료로 대장간에서 장비를 만들 수 있습니다', UI.gold); }
+  if (first) { toast(`요괴 재료 ${window.MATS[kind]} · 대장간 '장비 만들기'에서 쓰고, ${keyN(K('mats') + ' 가방', '메뉴의 가방')}에서 본다`, UI.gold, 5); addChat(null, '요괴가 떨어뜨린 재료로 대장간에서 장비를 만들 수 있습니다', UI.gold); }
   for (const id in window.SETS) if (window.SETS[id].ks.every(k => M.got[k])) learnRecipe(id, 'armor');
 }
 /** 제작법 한 장을 익힌다. 이미 있으면 아무 일도 없다 */
@@ -64,7 +73,7 @@ function learnRecipe(id, sl) {
 }
 /** 보스를 이겼다. 이긴 표시(won…)를 적기 전에 부른다 */
 function bossMats(id) {
-  const M = mk(), S = window.SETS[id], n = state[S.won] ? tune.mat_boss_again : tune.mat_boss_first; M.b[id] = (M.b[id] || 0) + n; M.n[id] = (M.n[id] || 0) + 1;
+  const M = mk(), S = window.SETS[id], n = state.raid ? BTIER.matN(BTIER.now(), BTIER.first(state.raid.kind)) : setWon(S) ? tune.mat_boss_again : tune.mat_boss_first; M.b[id] = (M.b[id] || 0) + n; M.n[id] = (M.n[id] || 0) + 1;
   toast(`${S.mat} ${n}개를 얻었다 (모두 ${M.b[id]}개)`, '#ffd870', 4.5); learnRecipe(id, 'weapon'); if (M.n[id] >= tune.set_charm_wins) learnRecipe(id, 'charm');
 }
 /** 끝없는 굴: 다섯 층마다 가 본 마을의 요괴 재료 */
@@ -76,7 +85,7 @@ function caveMats(f) {
 /** 저장을 읽은 뒤. 재료가 생기기 전 저장이면 이미 이긴 보스의 무기 제작법을 준다 */
 function loadCraft(d) {
   state.p.mk = d.mk || null; const M = mk(), old = !d.mk;
-  for (const id in window.SETS) if (state[window.SETS[id].won] && !M.rec[`${id}.weapon`]) M.rec[`${id}.weapon`] = 1;
+  for (const id in window.SETS) if (setWon(window.SETS[id]) && !M.rec[`${id}.weapon`]) M.rec[`${id}.weapon`] = 1;
   if (old && d.lv > 1) toast(`새 소식: 요괴가 재료를 떨어뜨려요 · 대장간 '장비 만들기'에서 쓰세요`, UI.gold, 6);
 }
 
@@ -98,12 +107,13 @@ const useLine = use => { const L = Object.keys(use), s = L.slice(0, 3).map(k => 
 /** 만든 장비를 가방에 넣고 알린다 */
 function madeGear(it) {
   const p = state.p; p.bag.push(it); sfx.rare(); state.shake = 3; burst(p.x, p.y - 30, GEAR.rarity_col[it.r], 16, 140);
-  state.shop.msg = `깡! 깡! 깡! …자, ${it.name}. ${gearLine(it)}. ${it.slot === 'ally' ? keyN('W 동료 창', '도감 창 동료 탭') : EQN()}에서 ${it.slot === 'ally' ? '달아 주게' : '끼게'}.`; toast(`${it.name} 만듦`, GEAR.rarity_col[it.r], 3); events.push({ t: 'craft', slot: it.slot, r: it.r, set: it.set || null });
+  state.shop.msg = `깡! 깡! 깡! …자, ${it.name}. ${gearLine(it)}. ${it.slot === 'ally' ? keyN(K('allies') + ' 동료 창', '도감 창 동료 탭') : EQN()}에서 ${it.slot === 'ally' ? '달아 주게' : '끼게'}.`; toast(`${it.name} 만듦`, GEAR.rarity_col[it.r], 3); events.push({ t: 'craft', slot: it.slot, r: it.r, set: it.set || null });
 }
-const setLv = id => Math.min(state.p.lv + 2, window.SETS[id].cap), setGold = id => tune.set_gold0 + tune.set_gold1 * setLv(id);
+/** 만들 때 나오는 레벨: 보랏빛 장비와 같이 내 레벨 +2. 세트마다 두던 최고 레벨은 없앴다 (SET-LV-001, A안) */
+const setLv = () => state.p.lv + 2, setGold = () => tune.set_gold;
 /** 세트 장비 하나를 만든다 */
 function craftSet(id, sl) {
-  const S = window.SETS[id], M = mk(), it = slotGear(sl, setLv(id), 3); M.b[id] -= tune.set_boss; spendMats({ [S.ks[0]]: tune.set_mat, [S.ks[1]]: tune.set_mat });
+  const S = window.SETS[id], M = mk(), it = slotGear(sl, setLv(), 3); M.b[id] -= tune.set_boss; spendMats({ [S.ks[0]]: tune.set_mat, [S.ks[1]]: tune.set_mat });
   it.set = id; it.name = `${S.name} ${it.base}`; madeGear(it);
 }
 const RECIPE_HOW = { weapon: S => `${josa(S.boss, '을/를')} 이기면`, armor: S => `${window.MATS[S.ks[0]]}, ${josa(window.MATS[S.ks[1]], '을/를')} 하나씩 얻으면`, charm: S => `${josa(S.boss, '을/를')} ${tune.set_charm_wins}번 이기면` };
@@ -128,8 +138,8 @@ function craftRows(page) {
       desc: `Lv${p.lv + 2} 보랏빛 등급 · ${use ? `쓸 재료: ${useLine(use)}` : `가장 많은 속성은 ${best} ${have}개`}`, buy: () => { spendMats(use); madeGear(slotGear(sl, p.lv + 2, 3)); } })); }
   const S = window.SETS[id], b = M.b[id] || 0, need = [[S.mat, b, tune.set_boss], ...S.ks.map(k => [window.MATS[k], matN(k), tune.set_mat])], miss = need.filter(x => x[1] < x[2]);
   return CRAFT_SLOTS.map(sl => M.rec[`${id}.${sl}`]
-    ? { name: `${S.name} ${GEAR.slots[sl]} 만들기`, cost: setGold(id), shard: tune.set_shard, mat: [need.reduce((t, x) => t + Math.min(x[1], x[2]), 0), need.reduce((t, x) => t + x[2], 0)], lack: miss.length ? `${miss.map(x => `${x[0]} ${x[2] - x[1]}개`).join(', ')}만 더 구해 오게.` : null,
-      desc: `Lv${setLv(id)} 보랏빛 · ${need.map(x => `${x[0]} ${x[1]}/${x[2]}`).join(' · ')}`, buy: () => craftSet(id, sl) }
+    ? { name: `${S.name} ${GEAR.slots[sl]} 만들기`, cost: setGold(), shard: tune.set_shard, mat: [need.reduce((t, x) => t + Math.min(x[1], x[2]), 0), need.reduce((t, x) => t + x[2], 0)], lack: miss.length ? `${miss.map(x => `${x[0]} ${x[2] - x[1]}개`).join(', ')}만 더 구해 오게.` : null,
+      desc: `Lv${setLv()} 보랏빛 · ${need.map(x => `${x[0]} ${x[1]}/${x[2]}`).join(' · ')}`, buy: () => craftSet(id, sl) }
     : { name: `${S.name} ${GEAR.slots[sl]} (제작법 없음)`, cost: null, desc: `${RECIPE_HOW[sl](S)} 제작법을 얻는다`, none: '만드는 법을 모르는 물건일세. 제작법부터 구해 오게.' });
 }
 /** 창을 열 때 대장장이가 하는 말 */

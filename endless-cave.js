@@ -13,7 +13,7 @@ const BLESS = {
   art: { name: '이어지는 비기', short: '비기', need: () => jobT() > 0, say: () => `비기 대기 −${tune.cave_b_art}초` },
   unite: { name: '한마음', short: '합동', need: () => jobT() > 0, say: () => `합동 게이지 +${cavePct(tune.cave_b_unite)}` },
   eat: { name: '도깨비 먹성', short: '먹성', say: () => `요괴를 쓰러뜨릴 때 체력 ${cavePct(tune.cave_b_eat)} 되찾기` },
-  potion: { name: '약초 주머니', short: '약재', once: true, say: () => `약재 ${tune.cave_b_potion}개를 바로 받기` },
+  potion: { name: '약초 주머니', short: '약재', once: true, say: () => `${POT_NAME[tune.pot_t_cave]} 약재 ${tune.cave_b_potion}개를 바로 받기` },
 };
 const CAVE_GIFTS = { // 처음 닿은 층에 한 번씩
   5: ['봉인부 5개', p => { p.seals += 5; }],
@@ -43,8 +43,8 @@ const nextGift = () => { const R = caveRec(); for (let f = 5; ; f += 5) if (cave
 function openCave() { state.caveWin = { page: 'door', i: 0, t: 0 }; state.mode = 'cave'; down.clear(); sfx.ok(); }
 function startEndless() {
   const p = state.p; if (p.lv < tune.dun_min_lv) { toast(`도깨비 굴은 레벨 ${tune.dun_min_lv}부터 들어갈 수 있어요`, UI.dim, 2.5); return; }
-  state.dun = { endless: true, floor: 1, cleared: 0, lv: p.lv, room: 2, t: 0, gap: 1.5, spawned: false, bots: [], bless: {}, picks: [], kept: p.potions, gold: 0, xp: 0, gifts: [], best0: caveRec().best, done: false };
-  p.potions = tune.cave_potions; p.x = CAVE_ROOM.cx * TS; p.y = 19 * TS; p.hp = pStats().hpMax;
+  state.dun = { endless: true, floor: 1, cleared: 0, lv: p.lv, room: 2, t: 0, gap: 1.5, spawned: false, bots: [], bless: {}, picks: [], gold: 0, xp: 0, gifts: [], best0: caveRec().best, done: false };
+  potCaveIn(state.dun); p.x = CAVE_ROOM.cx * TS; p.y = 19 * TS; p.hp = pStats().hpMax;
   state.shots = []; state.tele = []; state.allies.forEach((a, i) => { a.down = 0; a.hp = allyStats(a.m).hpMax; a.x = p.x - 50 + i * 100; a.y = p.y + 40; });
   sfx.warn(); toast('끝없는 도깨비 굴 · 1층', '#9cf0d0', 3); events.push({ t: 'cave_start' });
 }
@@ -81,7 +81,7 @@ function caveClear(D) {
   p.gold += tune.cave_gold; D.gold += tune.cave_gold;
   if (f <= tune.cave_xp_floors) { const x = Math.round(xpNeed(p.lv) * tune.cave_xp); D.xp += x; gainXp(x); }
   const m = pStats().hpMax; p.hp = Math.min(m, p.hp + m * tune.cave_rest);
-  if (caveBoss(f)) p.potions = Math.max(p.potions, Math.min(tune.cave_potions, p.potions + tune.cave_boss_potions));
+  if (caveBoss(f)) potAdd(tune.pot_t_cave, Math.max(0, Math.min(tune.cave_boss_potions, tune.cave_potions - potAll())));
   state.allies.forEach(a => { const am = allyStats(a.m).hpMax; a.down = 0; a.hp = Math.min(am, Math.max(0, a.hp) + am * tune.cave_ally_rest); });
   const G = caveGift(f); let gift = null;
   if (G && !R.got.includes(f)) { R.got.push(f); G[1](p); D.gifts.push(`${f}층: ${G[0]}`); gift = `${f}층에 처음 닿았다 · ${G[0]}`; addChat(null, gift, '#ffd870'); sfx.rare(); }
@@ -93,12 +93,12 @@ function caveClear(D) {
 /** 복 k를 받고 다음 층으로 내려간다 */
 function cavePick(k) {
   const D = state.dun, p = state.p, B = BLESS[k]; D.picks.push(k);
-  if (B.once) p.potions += tune.cave_b_potion; else { const r = p.hp / pStats().hpMax; D.bless[k] = (D.bless[k] || 0) + 1; p.hp = pStats().hpMax * r; }
+  if (B.once) potAdd(tune.pot_t_cave, tune.cave_b_potion); else { const r = p.hp / pStats().hpMax; D.bless[k] = (D.bless[k] || 0) + 1; p.hp = pStats().hpMax * r; }
   D.floor++; D.spawned = false; D.gap = 1.2; state.caveWin = null; state.mode = 'world'; sfx.ok(); toast(`${D.floor}층`, '#9cf0d0', 1.6);
 }
 /** 굴을 끝낸다. fell: 쓰러져서 나왔다 (이때는 이미 치유소 앞에 서 있다) */
 function caveEnd(fell) {
-  const D = state.dun, p = state.p; p.potions = D.kept; state.enemies = state.enemies.filter(e => !e.dun); state.shots = []; state.tele = []; state.dun = null;
+  const D = state.dun, p = state.p; potCaveOut(D); state.enemies = state.enemies.filter(e => !e.dun); state.shots = []; state.tele = []; state.dun = null;
   if (!fell) { p.x = DUN_DOOR.x; p.y = DUN_DOOR.y + 50; } p.hp = pStats().hpMax;
   state.allies.forEach(a => { a.down = 0; a.hp = allyStats(a.m).hpMax; a.x = p.x - 40; a.y = p.y + 30; });
   state.caveWin = { page: 'end', i: 0, t: 0, D, fell, fresh: D.cleared > D.best0 }; state.mode = 'cave'; down.clear(); events.push({ t: 'cave_end', floor: D.cleared }); save();

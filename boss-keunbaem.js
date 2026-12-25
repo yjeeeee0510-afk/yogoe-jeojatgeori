@@ -79,8 +79,8 @@
         toast('몸통이 길을 막았다! 비늘이 벗겨진 분홍 자리를 때리세요', '#ffd0a0', 3); B.dive(R); }
     },
     down() {
-      const R = state.raid, f = R.boss, p = state.p, first = !state.bossWon.keunbaem; f.dead = true; f.hp = 0; f.under = 0; R.wall = null; R.fog = 0; R.fogK = 0; sfx.sealed(); sfx.victory(); state.shake = 12; burst(f.x, f.y - 60, '#d8f4a0', 80, 460);
-      gainXp(Math.round(xpNeed(D().lv) * D().xpF)); p.gold += D().gold; const it = makeGear(p.lv + 2, 3); p.bag.push(it); toast(`큰 뱀이 품고 있던 ${it.name}! (${EQN()}에서 끼기)`, GEAR.rarity_col[it.r], 5); sfx.rare(); if (first) p.potions += 3;
+      const R = state.raid, f = R.boss, p = state.p, first = BTIER.first('keunbaem'); f.dead = true; f.hp = 0; f.under = 0; R.wall = null; R.fog = 0; R.fogK = 0; sfx.sealed(); sfx.victory(); state.shake = 12; burst(f.x, f.y - 60, '#d8f4a0', 80, 460);
+      gainXp(Math.round(xpNeed(D().lv) * D().xpF)); p.gold += D().gold; const it = makeGear(p.lv + 2, 3); p.bag.push(it); toast(`큰 뱀이 품고 있던 ${it.name}! (${EQN()}에서 끼기)`, GEAR.rarity_col[it.r], 5); sfx.rare(); if (first) potAdd(tune.pot_t_boss, 3);
       state.bossWon.keunbaem = true; state.lastBoss = 'keunbaem'; questAuto(); save(); events.push({ t: 'keunbaem_won' }); state.raidWin = 1.6;
     },
     // ---- 그림 ----

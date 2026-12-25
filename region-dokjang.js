@@ -171,11 +171,11 @@
   const FEAST = [['jumo', 55, 57.4, '주모'], ['smith', 57, 58.8, '대장장이'], ['hunjang', 58.4, 60.4, '훈장 어른'], ['smith', 59.2, 58, '장승 장인'], ['hunjang', 64.2, 58, '심마니'], ['hunjang', 66, 58.8, '뱃사공'], ['jumo', 67.8, 57.4, '해녀'], ['peddler', 56.6, 61.2, '소금 장수'], ['jumo', 60, 61.6, '덕장 할멈'], ['smith', 63.2, 61.6, '봉수꾼'], ['child', 66, 61, '아이']];
   const partying = () => !!state.feast && state.feast.t > 0;
   function scenery(L, t, near) {
-    LAMPS.forEach((P, i) => { const [x, y] = lampAt(P); if (near(x, y)) L.push({ y, d: () => drawLamp(x, y, t, i) }); });
+    if (!REGION.night) LAMPS.forEach((P, i) => { const [x, y] = lampAt(P); if (near(x, y)) L.push({ y, d: () => drawLamp(x, y, t, i) }); });
     for (const S of SIGHTS) { const x = (S.x + 0.5) * 48, y = (S.y + 0.9) * 48; if (!near(x, y)) continue;
       const d = { tower: drawTower, buddha: drawBuddha, mill: drawMill, gold: drawHoard }[S.k]; if (d) L.push({ y, d: () => d(x, y, t) });
       if (S.k === 'lamps') [[0, 0], [-2, -1], [2, -1], [-1, 1.4], [1.4, 1.2]].forEach(([a, b], i) => L.push({ y: y + b * 48, d: () => drawLamp(x + a * 48, y + b * 48, t, i + 40) })); }
-    for (const V of TRAVELERS) { const x = V.at[0] * 48, y = V.at[1] * 48; if (near(x, y)) L.push({ y, d: () => { const h = drawActor(V.o = V.o || { walk: 0, face: V.face }, 'peddler', x, y, CPX); nameTag('장꾼', x, y - h - 12, '#d8d0c0'); } }); }
+    if (!REGION.night) for (const V of TRAVELERS) { const x = V.at[0] * 48, y = V.at[1] * 48; if (near(x, y)) L.push({ y, d: () => { const h = drawActor(V.o = V.o || { walk: 0, face: V.face }, 'peddler', x, y, CPX); nameTag('장꾼', x, y - h - 12, '#d8d0c0'); } }); }
     if (state.bossWon.geumdwaeji && near(61.5 * 48, 54 * 48)) for (const [a, b] of [[54.4, 52.8], [68.6, 52.8], [58, 61.6], [65, 61.6]]) L.push({ y: b * 48, d: () => drawLamp(a * 48, b * 48, t, a) }); // 다시 선 장에는 등불이 더 걸린다
     if (partying()) FEAST.forEach(([k, a, b, n], i) => { const o = FEAST[i].o = FEAST[i].o || { walk: 0, face: a < 61.5 ? 1 : -1 }, x = a * 48, y = b * 48, hop = Math.max(0, Math.sin(t * 5 + i * 1.3)) * 12; L.push({ y, d: () => { const h = drawActor(o, k, x, y - Math.round(hop / 3) * 3, CPX); nameTag(n, x, y - h - 14, '#ffe0a0'); } }); });
   }
@@ -320,7 +320,7 @@
   function martRow(g) {
     const p = state.p; if (g.sold) return { name: '(팔린 자리)', desc: `${left()} 뒤에 새 물건이 들어온다`, cost: null, none: '그건 자네가 벌써 사 갔지. …내가 돈을 받았던가?' };
     if (g.k === 'hood') return { name: `도깨비 감투 (${tune.hood_price}엽전)`, desc: `${Math.round(tune.hood_time / 60)}분 동안 먼저 치지 않은 요괴는 덤비지 않는다`, cost: tune.hood_price, buy: () => { p.hood = tune.hood_time; sold(g, '쓰면 안 보인다네. 외상값 받으러 갈 때 좋지.'); burst(p.x, p.y - 30, '#c8b0ff', 16, 140); } };
-    if (g.k === 'pack') return { name: `사냥꾼 보따리 (${tune.mart_pack_price}엽전)`, desc: '봉인부 5장, 약재 3개, 귀환 부적 1장', cost: tune.mart_pack_price, buy: () => { p.seals += 5; p.potions += 3; p.charms = (p.charms || 0) + 1; sold(g, '보따리째 가져가게. 끈은 덤이야.'); } };
+    if (g.k === 'pack') return { name: `사냥꾼 보따리 (${tune.mart_pack_price}엽전)`, desc: '봉인부 5장, 중급 약재 3개, 귀환 부적 1장', cost: tune.mart_pack_price, buy: () => { p.seals += 5; potAdd(tune.pot_t_quest, 3); p.charms = (p.charms || 0) + 1; sold(g, '보따리째 가져가게. 끈은 덤이야.'); } };
     if (g.k === 'gear') return { name: `${g.it.name} (${tune.mart_gear_price}엽전)`, desc: `${gearLine(g.it)}${g.it.slot === 'ally' ? ' · 동료 장신구' : ''}`, cost: tune.mart_gear_price, buy: () => { p.bag.push(g.it); sfx.rare(); sold(g, `${g.it.name}, 좋은 물건이지. 주인이 누구였는지는 잊었네.`); } };
     const c = Math.round(tune[EATS[g.f]] * tune.mart_food), src = goodsFor(g.f); return { name: `${FOOD[g.f]} (${c}엽전)`, desc: src, cost: c, buy: () => { eat(g.f); sold(g, '다른 마을 솥에서 막 떠 온 걸세. 식기 전에 비우게.'); } };
   }
@@ -341,7 +341,7 @@
     if (F.next <= 0) { F.next = 0.5 + rng() * 0.6; burst((56 + rng() * 12) * 48, (43 + rng() * 5) * 48, ['#ff7a6a', '#ffe08a', '#8ad8ff', '#b0ffa0', '#e0a0ff'][Math.floor(rng() * 5)], 26, 260); }
   }
   const region = { id: 'dokjang', town: '도깨비 장', OX: 0, OY: 0, MW: W, MH: H, START: px(START), HOUSES, yard: YARD, BOARD, WELL, TENTS: STALLS, HEALER: px(HEALER), NPCS: NPCS.map(n => ({ ...n, ...px(n.at) })), SIGHTS, HERB_SPOTS: [], BUL_PILES: [], PROPS: [], PACKS, bots: false, view: [61, 52], plain: true, xpCap: 30, drawFind, drawHoard, PAGES, BOSS, LAIR, LAIR_GATES, bossKey: 'geumdwaeji', PLAY: window.PLAY_DOKJANG, shops, tick, feast, drawGuise,
-    healer: { name: '밥상 마루 · 치유', say: '우렁각시의 따뜻한 밥에 기운이 돌아왔다 (동료도 회복, 약재 2개까지 채움)', draw: drawMaru },
+    healer: { name: '밥상 마루 · 치유', say: '우렁각시의 따뜻한 밥에 기운이 돌아왔다 (동료도 회복, 중급 약재 2개까지 채움)', draw: drawMaru },
     boost: { wisp: [4.4, 2.6, 88], eoduk: [2, 1.4, 92], club: [2.6, 1.4, 92], dokgak: [1.6, 1.1, 96] }, // 저잣거리 요괴를 이 지역에 맞게: [체력 배율, 공격 배율, 경험치]
     lair: { zone: '금돼지 터', open: '금돼지 터의 금줄이 풀렸다', chat: '금돼지 터의 금줄이 풀렸습니다! 황금 굴 안쪽으로 가세요' }, goalAt: { '버려진 절': [40, 31, '버려진 절'], geumdwaeji: [114, 29, '금돼지 터'] },
     finds: { bits: { name: '금빛 털', col: '#ffe080', done: '금빛 털을 다 모았다 · 저승 차사에게 보여 주세요' }, sams: { npc: 'ureong', name: '우렁이 껍데기', col: '#c8d49a', done: '껍데기를 다 주웠다 · 우렁각시에게 돌아가세요' }, pages: { npc: 'chasa', name: '명부 쪽', col: '#efe6cc', done: '명부 쪽을 다 찾았다 · 저승 차사에게 돌아가세요' } },
@@ -350,5 +350,5 @@
     dirt: new Set(['도깨비 장']), pal: { '안개 벌': 'marsh', '메밀밭': 'buck', '버려진 절': 'moss', '황금 굴': 'gold', '금돼지 터': 'gold', '도깨비 장': 'marsh' },
     kinds: { '안개 벌': [dr, ws, ed], '메밀밭': [gg, dr, bj], '버려진 절': [md, sg], '황금 굴': [gg, cl, dk] }, zoneLv: { '안개 벌': 24, '메밀밭': 25, '버려진 절': 27, '황금 굴': 29 },
     box: { '도깨비 장': [38, 33, 84, 72], '안개 벌': [0, 45, 63, 102], '메밀밭': [60, 45, 146, 102], '황금 굴': [60, 0, 146, 48], '버려진 절': [0, 0, 63, 48], '금돼지 터': [99, 5, 129, 30] } };
-  window.REGION_DOKJANG = { region, id: 'dokjang', name: '도깨비 장', lv: [24, 30], w: W, h: H, T, TOWN: YARD.box, LAIR, ROADS: [...ROADS, ...TUNNELS], HOUSES, BOARD, WELL, START, EXIT, NPCS, HEALER, SIGHTS, FIRES: [...LAMPS, ...HALLS.map(h => [h[0], h[1]])], zoneOf, build, YOKAI, EVOLVE, QUESTS, STORY, ERRANDS, BITS, SAMS, PAGES, WORK, BOSS, LAIR_GATES, POSTS: [], LAIR_POSTS: [], SMALLTALK, PACKS };
+  window.REGION_DOKJANG = { LAMPS, HALLS, region, id: 'dokjang', name: '도깨비 장', lv: [24, 30], w: W, h: H, T, TOWN: YARD.box, LAIR, ROADS: [...ROADS, ...TUNNELS], HOUSES, BOARD, WELL, START, EXIT, NPCS, HEALER, SIGHTS, FIRES: [...LAMPS, ...HALLS.map(h => [h[0], h[1]])], zoneOf, build, YOKAI, EVOLVE, QUESTS, STORY, ERRANDS, BITS, SAMS, PAGES, WORK, BOSS, LAIR_GATES, POSTS: [], LAIR_POSTS: [], SMALLTALK, PACKS };
 })();

@@ -68,8 +68,8 @@
       if (T.kind === 'dash') { const l = T.list[0], e = { x: l.x + l.dx * l.len, y: l.y + l.dy * l.len }; clampIn(e); f.run = { x: f.x, y: f.y, x2: e.x, y2: e.y, t: 0, gone: 0 }; }
     },
     down() {
-      const R = state.raid, f = R.boss, p = state.p, first = !state.bossWon.jigwi; f.dead = true; f.hp = 0; f.run = null; R.rings = []; R.fires = []; sfx.sealed(); sfx.victory(); state.shake = 12; burst(f.x, f.y - 60, '#ffe0a0', 80, 460);
-      gainXp(Math.round(xpNeed(D().lv) * D().xpF)); p.gold += D().gold; const it = makeGear(p.lv + 2, 3); p.bag.push(it); toast(`${first ? '금팔찌를 돌려주자 지귀가 웃었다' : '지귀가 다시 잠들었다'} · 재 속에서 ${it.name}! (${EQN()}에서 끼기)`, GEAR.rarity_col[it.r], 5.5); sfx.rare(); if (first) { p.potions += 3; giveGrowth({ ember: 1 }, '불이 된 사람'); }
+      const R = state.raid, f = R.boss, p = state.p, first = BTIER.first('jigwi'); f.dead = true; f.hp = 0; f.run = null; R.rings = []; R.fires = []; sfx.sealed(); sfx.victory(); state.shake = 12; burst(f.x, f.y - 60, '#ffe0a0', 80, 460);
+      gainXp(Math.round(xpNeed(D().lv) * D().xpF)); p.gold += D().gold; const it = makeGear(p.lv + 2, 3); p.bag.push(it); toast(`${!state.bossWon.jigwi ? '금팔찌를 돌려주자 지귀가 웃었다' : '지귀가 다시 잠들었다'} · 재 속에서 ${it.name}! (${EQN()}에서 끼기)`, GEAR.rarity_col[it.r], 5.5); sfx.rare(); if (first) { potAdd(tune.pot_t_boss, 3); giveGrowth({ ember: 1 }, '불이 된 사람'); }
       state.bossWon.jigwi = true; state.lastBoss = 'jigwi'; questAuto(); save(); events.push({ t: 'jigwi_won' }); state.raidWin = 1.6;
     },
     // ---- 그림 ----

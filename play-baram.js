@@ -36,7 +36,7 @@
     const p = me(); W.T += dt; if (p.dead || (p.roll > 0 && W.T > 0.3)) { W.on = false; p.roll = 0; toast(bye, UI.dim, 2.5); return false; }
     p.roll = 0; p.x = W.px; p.y = W.py; p.inv = Math.max(p.inv || 0, 0.3); return true;
   }
-  const busy = W => W.on ? '구르기(Space)로 그만둘 수 있다' : null;
+  const busy = W => W.on ? `구르기(${K('roll')})로 그만둘 수 있다` : null;
 
   // ---- 숨 참고 물질: 숨이 다하기 전에 따서 떠오른다. 떠올라야 망사리에 담긴다 ----
   const SHELLS = [[90, 340], [214, 366], [322, 300], [436, 362], [556, 322], [650, 368]];

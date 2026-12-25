@@ -37,7 +37,7 @@ function craftSeal(t) {
 /** 봉인부가 처음 열 개 모이면 한 번 알려 준다 */
 function sealTell() {
   if (sealUp().told || state.p.seals < tune.seal_craft) return; sealUp().told = true;
-  toast(`봉인부 ${tune.seal_craft}개로 중급 봉인부를 만들 수 있다 · ${keyN('W 동료 창에서 V', '동료 창의 [봉인부]')}`, SEAL_COL[2], 6);
+  toast(`봉인부 ${tune.seal_craft}개로 중급 봉인부를 만들 수 있다 · ${keyN(`${K('allies')} 동료 창에서 ${K('seal')}`, '동료 창의 [봉인부]')}`, SEAL_COL[2], 6);
 }
 /** 저장을 읽은 뒤. 단계가 생기기 전 저장이면 가진 봉인부는 모두 초급이다 */
 function loadSeals(d) { state.p.sealUp = { 2: 0, 3: 0, pick: 1, ...(d.sealUp || {}) }; sealTell(); }
@@ -82,10 +82,10 @@ function drawSealWin() {
     if (!C) { text('요괴가 떨어뜨리고, 퀘스트와 보부상에게서도 얻는다', x0 + 96, y + 84, 14, UI.dim, 'left'); return; }
     let x = x0 + 96; C.need.forEach(([n, have, need], j) => { const s = `${j ? '· ' : ''}${n} ${have}/${need}`; text(s, x, ask ? y + 76 : y + 84, 15, have >= need ? UI.green : UI.dim, 'left'); ctx.font = `15px ${FONT}`; x += ctx.measureText(s).width + 8; });
     if (ask) text(C.use ? `정말 만들까요? 쓸 재료: ${useLine(C.use)}` : '정말 만들까요? 만들면 초급으로 되돌릴 수 없다', x0 + 96, y + 99, 14, UI.gold, 'left');
-    winBtn(ask ? '정말 만들기' : tch ? '만들기' : 'X 만들기', x0 + w - 176, y + 62, 142, 48, () => { S.i = i; if (S.ask !== t) S.ask = 0; hit.add('KeyX'); }, C.ok ? UI.gold : UI.dim);
+    winBtn(ask ? '정말 만들기' : tch ? '만들기' : K('x') + ' 만들기', x0 + w - 176, y + 62, 142, 48, () => { S.i = i; if (S.ask !== t) S.ask = 0; hit.add('KeyX'); }, C.ok ? UI.gold : UI.dim);
   });
   winClose(x0 + w, y0);
-  text(tch ? '줄을 누르고, 한 번 더 누르면 던질 봉인부로 고르기' : '↑ ↓ 고르기 · F 던질 봉인부로 · X 만들기 · C 돌아가기', W / 2, y0 + h - 24, 15, UI.gold, 'center');
+  text(tch ? '줄을 누르고, 한 번 더 누르면 던질 봉인부로 고르기' : `↑ ↓ 고르기 · ${K('act')} 던질 봉인부로 · ${K('x')} 만들기 · ${K('c')} 돌아가기`, W / 2, y0 + h - 24, 15, UI.gold, 'center');
 }
 /** 우두머리 동료 표시: 작은 금빛 관 */
 function chiefMark(x, y) {

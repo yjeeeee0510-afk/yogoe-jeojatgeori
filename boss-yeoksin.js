@@ -85,8 +85,8 @@
     },
     wet: (x, y) => { const R = state.raid; return R.water > 0.05 && zoneAt(x, y) === ZONE && y > waterY(R); },
     down() {
-      const R = state.raid, f = R.boss, p = state.p, first = !state.bossWon.yeoksin; f.dead = true; f.hp = 0; R.fakes = []; R.split = 0; R.fog = 0; R.water = 0; sfx.sealed(); sfx.victory(); state.shake = 12;
-      gainXp(Math.round(xpNeed(D().lv) * D().xpF)); p.gold += D().gold; const it = makeGear(p.lv + 2, 3); p.bag.push(it); toast(`역신이 두고 간 ${it.name}! (${EQN()}에서 끼기)`, GEAR.rarity_col[it.r], 5); sfx.rare(); if (first) p.potions += 3;
+      const R = state.raid, f = R.boss, p = state.p, first = BTIER.first('yeoksin'); f.dead = true; f.hp = 0; R.fakes = []; R.split = 0; R.fog = 0; R.water = 0; sfx.sealed(); sfx.victory(); state.shake = 12;
+      gainXp(Math.round(xpNeed(D().lv) * D().xpF)); p.gold += D().gold; const it = makeGear(p.lv + 2, 3); p.bag.push(it); toast(`역신이 두고 간 ${it.name}! (${EQN()}에서 끼기)`, GEAR.rarity_col[it.r], 5); sfx.rare(); if (first) potAdd(tune.pot_t_boss, 3);
       state.bossWon.yeoksin = true; state.lastBoss = 'yeoksin'; questAuto(); save(); events.push({ t: 'yeoksin_won' }); state.raidWin = 1.6;
     },
     // ---- 그림 ----

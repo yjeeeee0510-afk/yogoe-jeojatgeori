@@ -11,7 +11,7 @@ const QUEST = (() => {
   const COL = { 메인: '#ff9ad0', 퀘스트: '#f0c060', 이야기: '#d0b4ff', 전직: '#ff9a8a', 부탁: '#9ce0ff', 수배: '#ffb060', 주간: '#9cf0d0', 마을: '#c8e08a' }, WARN = '#ff9a8a';
   const VIS = 8, ROW = 62, SPAN = 0.25; // 창에 보이는 줄 수, 줄 높이, 목록을 다시 읽는 틈(초)
   // 손으로 하는 부탁(goal.kind 'act')을 어디서 하는가: 그 요괴가 나오는 곳이거나 사냥터 이름
-  const ACT = { crash: { k: 'geuseunsae' }, glide: { zone: '억새 오름' }, dodge: { k: 'mulgoe' }, douse: { zone: '그을린 뒤뜰' }, unline: { k: 'eocheo' }, flush: { k: 'myodusa' }, ember: { k: 'samjok' }, song: { k: 'ineo' }, fake: { k: 'jangja' } };
+  const ACT = { crash: { k: 'geuseunsae' }, glide: { zone: '억새 오름' }, dodge: { k: 'mulgoe' }, douse: { zone: '그을린 뒤뜰' }, unline: { k: 'eocheo' }, flush: { k: 'myodusa' }, ember: { k: 'samjok' }, song: { k: 'ineo' }, fake: { k: 'jangja' }, count: { k: 'yagwang' }, twin: { k: 'dalgyal' }, shrink: { k: 'palcheok' }, tail: { k: 'dungap' }, full: { k: 'geolgwi' }, ribbon: { k: 'mongdal' } };
   const day = id => REGIONS[id].day || id, townOf = id => REGIONS[id].town + (REGIONS[id].night ? '의 밤' : '');
   /** 다른 지역의 표를 잠깐 끼우고 읽는다 (땅은 굽지 않는다) */
   function inRegion(id, fn) { if (id === REGION.id) return fn(); const back = REGION.id; useRegion(id); try { return fn(); } finally { useRegion(back); } }
@@ -24,7 +24,7 @@ const QUEST = (() => {
   const homeOf = z => Object.keys(REGIONS).find(id => !REGIONS[id].night && REGIONS[id].box[z]);
   /** 보상 글 */
   function gift(r) {
-    if (!r) return ''; const L = []; if (r.gold) L.push(`엽전 ${r.gold}`); if (r.xp) L.push(`경험치 ${xpOf(r.xp, 'quest')}`); if (r.seals) L.push(`봉인부 ${r.seals}`); if (r.potions) L.push(`약재 ${r.potions}`); if (r.gear) L.push('장비'); if (r.ward) L.push('장승 부적');
+    if (!r) return ''; const L = []; if (r.gold) L.push(`엽전 ${r.gold}`); if (r.xp) L.push(`경험치 ${xpOf(r.xp, 'quest')}`); if (r.seals) L.push(`봉인부 ${r.seals}`); if (r.potions) L.push(potText(tune.pot_t_quest, r.potions)); if (r.gear) L.push('장비'); if (r.ward) L.push('장승 부적');
     if (r.talent) L.push(`재주 ${r.talent}점`); if (r.ember) L.push(`꺼지지 않는 불씨 ${r.ember}`); if (r.moon) L.push(`달 뜬 우물물 ${r.moon}`); return L.join(' · ');
   }
   const split = s => { const i = s.indexOf(' ('); return i < 0 ? [s, ''] : [s.slice(0, i), s.slice(i + 2).replace(/\)$/, '')]; }; // 괄호 안 도움말은 따로 적는다
@@ -74,7 +74,7 @@ const QUEST = (() => {
   }
   function weekTask() {
     const S = weekState(), I = weekInfo(S.w), B = WEEK_BONUS[S.bonus]; if (S.claimed) return null;
-    const o = { id: 'w', k: '주간', t: '이번 주 도전', gift: `엽전 ${tune.week_gold} · 봉인부 3 · 약재 3 · 장비`, sub: S.bonusGot ? '덤은 받았어요' : `덤: ${B.text(S)} (${Math.min(S.bn, B.n)}/${B.n})` };
+    const o = { id: 'w', k: '주간', t: '이번 주 도전', gift: `엽전 ${tune.week_gold} · 봉인부 3 · ${potText(tune.pot_t_quest, 3)} · 장비`, sub: S.bonusGot ? '덤은 받았어요' : `덤: ${B.text(S)} (${Math.min(S.bn, B.n)}/${B.n})` };
     if (weekDone()) return { ...o, s: '다 했어요! 게시판에서 보상을 받으세요', done: true, p: I.n + 1, n: I.n + 1, reg: REGION.id, at: board() };
     const hunt = S.kills < I.n, k = Math.min(S.kills, I.n), d = Math.min(1, S.dun); o.p = k + d; o.n = I.n + 1; o.s = `${Y[I.kind].name} 쓰러뜨리기 ${k}/${I.n}, 도깨비 굴 비우기 ${d}/1`;
     const reg = hunt ? [REGION.id, ...Object.keys(REGIONS).filter(id => !REGIONS[id].night)].find(id => kindAt(id, I.kind)) : 'jeojat'; if (!reg) return { ...o, reg: 'jeojat', at: null };
@@ -117,13 +117,13 @@ const QUEST = (() => {
     const R = REGIONS[to], lv = levels(to), L = trip(to), n = L && L.length, home = to === 'jeojat';
     const o = { id: 'm', k: '메인', t: home ? `${josa(R.town, '으로/로')} 돌아가기` : R.night ? `깊은 밤: ${R.town}` : `다음 마을: ${R.town}`, reg: to, at: null, way: n ? { x: L[0].x, y: L[0].y, label: L[0].label, way: true } : null, sub: home ? '남은 이야기가 기다리고 있어요' : `레벨 ${lv[0]}~${lv[1]}의 요괴가 나와요` };
     if (!n) return { ...o, s: whyShut(to) || '지금은 가는 길이 막혀 있어요', first: to === 'palace' && state.p.lv < tune.palace_lv ? `레벨 ${tune.palace_lv}까지 올리기` : '' };
-    if (R.night) o.sub += ` · 당산나무 아래 당산 등에 다가가 ${keyN('F를', '금빛 버튼을')} 누르세요`;
+    if (R.night) o.sub += ` · 당산나무 아래 당산 등에 다가가 ${keyN(KJ('act', '을/를'), '금빛 버튼을')} 누르세요`;
     return { ...o, s: L[0].say, list: n > 1 ? L.slice(1).map(w => `그다음: ${w.say}`) : null };
   }
   /** 다음에 갈 곳이 바뀌면 한 번 알린다 */
   function news() {
     if (state.raid || state.travel || state.dun || state.toasts.length || !memo && !state.t) return; const o = lists().all.find(o => o.id === 'm'); if (!o || !beaten(REGION.id) || !o.way || state.mainTo === o.reg) return;
-    state.mainTo = o.reg; toast(`${o.t} · ${o.s}`, COL.메인, 6); addChat(null, `메인 퀘스트 · ${o.t}. ${keyN('숫자 1을', '오른쪽 위 칸을')} 누르면 가는 길이 보입니다`, COL.메인); save();
+    state.mainTo = o.reg; toast(`${o.t} · ${o.s}`, COL.메인, 6); addChat(null, `메인 퀘스트 · ${o.t}. ${keyN(KJ('quest', '을/를'), '오른쪽 위 칸을')} 누르면 가는 길이 보입니다`, COL.메인); save();
   }
   /** 일곱 마을 지도에서 다음에 갈 마을. 없으면 null */
   const nextTown = () => { const o = lists().all.find(o => o.id === 'm'); return o ? day(o.reg) : null; };
@@ -169,7 +169,7 @@ const QUEST = (() => {
     if (!o) { textO('할 일을 모두 마쳤어요', x + 20, 34, 17, UI.gold, 'left', true); text(`${josa(REGION.town, '을/를')} 자유롭게 다녀 보세요`, x + 20, 58, 14, UI.text, 'left'); }
     else { const n = o.n > 1 ? `${o.p}/${o.n}` : '', room = 308 - (n ? wide(n, 15) + 10 : 0); badge(o.k, x + 18, 34); textO(cut((o.fresh && ['퀘스트', '이야기'].includes(o.k) ? `새 ${o.k}: ` : '') + o.t, 17, room, true), x + 74, 34, 17, UI.gold, 'left', true); if (n) text(n, x + 382, 34, 15, UI.text, 'right');
       const s = o.first ? `먼저 할 일: ${o.first}` : o.s, c = o.first ? WARN : o.done ? UI.green : UI.text; if (wide(s, 14) <= 362) text(s, x + 20, 58, 14, c, 'left'); else wrapText(s, 362, 13).slice(0, 2).forEach((l, i) => text(l, x + 20, 54 + i * 16, 13, c, 'left')); }
-    text([L.T.length ? `할 일 ${L.T.length}개` : '', L.F.length ? `새 일 ${L.F.length}개` : ''].filter(Boolean).join(' · '), x + 20, 87, 13, UI.dim, 'left'); textO(keyN('1  할 일 창', '눌러서 보기'), x + 382, 87, 13, UI.gold, 'right', true);
+    text([L.T.length ? `할 일 ${L.T.length}개` : '', L.F.length ? `새 일 ${L.F.length}개` : ''].filter(Boolean).join(' · '), x + 20, 87, 13, UI.dim, 'left'); textO(keyN(K('quest') + '  할 일 창', '눌러서 보기'), x + 382, 87, 13, UI.gold, 'right', true);
   }
 
   // ---- 할 일 창 ----
@@ -184,7 +184,7 @@ const QUEST = (() => {
   }
   function draw() {
     const M = state.quest, G = lists(), L = G.all, tch = isTouchUI(); hotClear(); ctx.fillStyle = 'rgba(11,12,22,.6)'; ctx.fillRect(0, 0, W, H); box(140, 60, 1000, 600);
-    textO('할 일', 168, 96, 24, UI.gold, 'left', true); text(`하고 있는 일 ${G.T.length} · 새로 할 수 있는 일 ${G.F.length}`, 248, 97, 15, UI.text, 'left'); text(tch ? '눌러서 고르기 · 끌어서 더 보기' : '↑↓ 고르기 · F 따라가기 · C 닫기', 1072, 97, 14, UI.dim, 'right'); winClose(1112, 92);
+    textO('할 일', 168, 96, 24, UI.gold, 'left', true); text(`하고 있는 일 ${G.T.length} · 새로 할 수 있는 일 ${G.F.length}`, 248, 97, 15, UI.text, 'left'); text(tch ? '눌러서 고르기 · 끌어서 더 보기' : `↑↓ 고르기 · ${K('act')} 따라가기 · ${K('c')} 닫기`, 1072, 97, 14, UI.dim, 'right'); winClose(1112, 92);
     if (!L.length) { text('지금은 할 일이 없어요. 마을 사람들과 게시판을 둘러보세요', W / 2, 340, 18, UI.dim); return; }
     M.i = Math.min(M.i, L.length - 1); M.top = listTop(M.i, M.top, L.length, VIS); rolls(160, 126, 404, VIS * ROW, ROW, d => rollList(M, 'i', 'top', L.length, VIS, d), 60); scrollBar(560, 130, VIS * ROW - 6, M.top, VIS, L.length);
     L.slice(M.top, M.top + VIS).forEach((o, j) => { const i = M.top + j, y = 130 + j * ROW, on = i === M.i, r = o.done ? '보고' : o.fresh ? '새 일' : o.n > 1 ? `${o.p}/${o.n}` : ''; hotRow(166, y, 388, 56, i, () => M.i, v => { M.i = v; });
@@ -201,7 +201,7 @@ const QUEST = (() => {
     if (o.reg !== REGION.id) { const g = goal(o); para(g ? `가는 길: ${g.label} (${far(g)}칸)` : whyShut(o.reg) || '지금은 가는 길이 막혀 있어요', 15, g ? UI.text : WARN); }
     if (o.n) { head('얼마나'); bar(x, y - 6, 400, 10, o.p / o.n, null, UI.gold); text(`${o.p}/${o.n}`, x + 480, y, 16, UI.text, 'right'); y += 18; }
     if (o.gift) { head('보상'); para(o.gift, 16, UI.text); }
-    winBtn(state.track === o.id ? keyN('F ', '') + '그만 따라가기' : keyN('F ', '') + '따라가기', 880, 596, 230, 44, 'Enter');
+    winBtn(state.track === o.id ? keyN(K('act') + ' ', '') + '그만 따라가기' : keyN(K('act') + ' ', '') + '따라가기', 880, 596, 230, 44, 'Enter');
   }
 
   // ---- 자리 표시 ----

@@ -358,7 +358,7 @@
   const region = { id: 'baram', town: '바람섬', OX: 0, OY: 0, MW: W, MH: H, START: px(START), HOUSES, yard: YARD, BOARD, WELL, TENTS: [], HEALER: px(HEALER), NPCS: NPCS.map(n => ({ ...n, ...px(n.at) })), SIGHTS, HERB_SPOTS: [], BUL_PILES: [], PROPS: [], PACKS, bots: false, view: [73, 52], sea: true, grassy: true, tallWalls: true, xpCap: 42,
     zoneOf, build, paint, scenery, over, hud, pace, lean, ride, tick, feast, solid, TOOLS, BOMAL, drawFind, windAt, DIR, WAYS, WORK, cave: (x, y) => inR(LAIR, x, y), safe: new Set(['바람섬', '큰 뱀의 굴', '섬 나루터']), ropes: [{ x: 116, y: 31 }], BOSS, LAIR, LAIR_GATES, LAIR_VENTS, bossKey: 'keunbaem', PLAY: window.PLAY_BARAM,
     lair: { zone: '큰 뱀의 굴', open: '큰 뱀의 굴 금줄이 풀렸다', chat: '큰 뱀의 굴 금줄이 풀렸습니다! 곶자왈 안쪽으로 가세요' },
-    healer: { name: '전복죽 솥 · 치유', say: '따끈한 전복죽에 기운이 돌아왔다 (동료도 회복, 약재 2개까지 채움)', draw: drawPot },
+    healer: { name: '전복죽 솥 · 치유', say: '따끈한 전복죽에 기운이 돌아왔다 (동료도 회복, 중급 약재 2개까지 채움)', draw: drawPot },
     boost: { water: [4, 1.7, 110], eoduk: [2.6, 1.7, 112] }, // 저잣거리 요괴를 이 지역에 맞게: [체력 배율, 공격 배율, 경험치]
     finds: { bits: { name: '빈 보말 껍데기', col: '#e8dcc8', done: '빈 껍데기를 다 모았다 · 돌챙이 할아버지에게 보여 주세요' }, sams: { npc: 'samchun', name: '테왁', col: '#ffb070', done: '테왁을 다 찾았다 · 해녀 삼춘에게 돌아가세요' }, tools: { npc: 'dolchaengi', name: '정', col: '#d8e0ec', done: '정을 다 찾았다 · 돌챙이 할아버지에게 돌아가세요' }, bomal: { npc: 'halmang', name: '살찐 보말', col: '#b8d0a8', done: '보말을 다 주웠다 · 할머니에게 돌아가세요' } },
     goalAt: { '억새 오름': [44, 32, '억새 오름'], '돌담밭': [105, 61, '돌담밭'], keunbaem: [116, 32, '큰 뱀의 굴'] },

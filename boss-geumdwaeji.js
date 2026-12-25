@@ -68,8 +68,8 @@
       for (const tl of T.list) burst(tl.cx, tl.cy - 10, '#ffd860', T.kind === 'suck' ? 40 : 14, T.kind === 'suck' ? 400 : 220); if (T.kind === 'suck') f.stun = 1.2;
     },
     down() {
-      const R = state.raid, f = R.boss, p = state.p, first = !state.bossWon.geumdwaeji; f.dead = true; f.hp = 0; R.coins = []; sfx.sealed(); sfx.victory(); state.shake = 12; burst(f.x, f.y - 60, '#ffe08a', 80, 460);
-      gainXp(Math.round(xpNeed(D().lv) * D().xpF)); p.gold += D().gold; const it = makeGear(p.lv + 2, 3); p.bag.push(it); toast(`금돼지가 삼켰던 ${it.name}! (${EQN()}에서 끼기)`, GEAR.rarity_col[it.r], 5); sfx.rare(); if (first) p.potions += 3;
+      const R = state.raid, f = R.boss, p = state.p, first = BTIER.first('geumdwaeji'); f.dead = true; f.hp = 0; R.coins = []; sfx.sealed(); sfx.victory(); state.shake = 12; burst(f.x, f.y - 60, '#ffe08a', 80, 460);
+      gainXp(Math.round(xpNeed(D().lv) * D().xpF)); p.gold += D().gold; const it = makeGear(p.lv + 2, 3); p.bag.push(it); toast(`금돼지가 삼켰던 ${it.name}! (${EQN()}에서 끼기)`, GEAR.rarity_col[it.r], 5); sfx.rare(); if (first) potAdd(tune.pot_t_boss, 3);
       state.bossWon.geumdwaeji = true; state.lastBoss = 'geumdwaeji'; questAuto(); save(); events.push({ t: 'geumdwaeji_won' }); state.raidWin = 1.6;
     },
     // ---- 그림 ----

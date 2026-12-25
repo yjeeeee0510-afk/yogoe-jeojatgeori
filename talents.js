@@ -1,6 +1,7 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 // 재주 나무 (TREE-001, 대표님 선택: B안 첫 번째 분): 길마다 다른 재주, 전직마다 둘 가운데 하나를 고르는 특기, 다시 찍기, 재주 나무 창.
 // 재주와 특기의 이름·설명은 config.js의 TALENTS·PERKS, 숫자는 TALENTS의 값과 tune의 perk_*. index.html이 부를 때 그쪽의 state·tune을 쓴다.
+// 3차의 새 재주·특기와 깊은 재주(모두의 재주를 10점까지)는 TREE-002.
 // 저장: p.tal 찍은 점수, p.perk 전직 단계마다 고른 특기, p.talN 다시 찍은 횟수.
 const PERKS = window.PERKS;
 let TAL_X = false;    // 지금 베는 것이 X 기술(불칼)인가
@@ -15,8 +16,10 @@ function talLearn(k) { if (k === 'blade' && !jobT()) return true; const { line, 
 const talOn = k => tal(k) && talLearn(k) ? talV(k) : 0;
 /** 그 특기를 골랐고, 지금 길에서 쓸 수 있나 */
 function perkOn(k) { const { line, tier } = talNeed(PERKS[k][2]); return lineT(line) >= tier && (state.p.perk || {})[tier] === k; }
+/** 그 재주에 지금 찍을 수 있는 가장 많은 점수. 모두의 재주는 3차 전직 뒤에 더 깊어진다 (깊은 재주) */
+const talCap = k => jobT() >= 3 && !talNeed(TALENTS[k][3]).line ? tune.tal_deep_max : tune.tal_max;
 /** 고를 특기가 남은 전직 단계 (없으면 0) */
-function perkOpen() { for (let t = 1; t <= Math.min(2, jobT()); t++) if (!(state.p.perk || {})[t]) return t; return 0; }
+function perkOpen() { for (let t = 1; t <= Math.min(3, jobT()); t++) if (!(state.p.perk || {})[t]) return t; return 0; }
 /** 견습 때 찍은 날붙이를 1차 전직한 길의 첫 재주로 옮긴다 */
 function talMove() {
   const p = state.p, to = { talis: 'ink', spirit: 'call' }[p.job.line], n = tal('blade'); if (!to || !n) return;
@@ -30,9 +33,18 @@ function talHit(e, att, d) {
   if (tal('stance')) att.stanceT = state.t + tune.stance_t;
   if (TAL_X && perkOn('ember')) e.burn = { n: tune.perk_ember_n, t: 1, d: d * tune.perk_ember / tune.perk_ember_n };
 }
-/** 내가 받는 피해 배율: 굳은 자세, 물결 방패, 부적 결계, 물귀신 그늘 */
+/** 구천 표식이 붙은 요괴가 X·C에 더 다치는 배율 */
+const talMark = (e, aType) => e.markT > state.t && !UNITE_NOW && (aType === '불' || aType === '물') && perkOn('mark') ? 1 + tune.perk_mark : 1;
+/** 마무리 천검: 체력이 적은 요괴에게 천검이 더 아픈 배율 */
+const talFinish = e => perkOn('finish') && e.hp < e.hpMax * tune.perk_finish_hp ? 1 + tune.perk_finish : 1;
+/** 신명: 만신굿 동안 부른 요괴의 피해 배율 */
+const talZeal = () => state.allyBuff > 0 && perkOn('zeal') ? 1 + tune.perk_zeal : 1;
+/** 나와 동료가 함께 덜 다치는 배율: 큰 울타리, 긴 매듭 */
+const talShelter = () => (state.allyBuff > 0 && perkOn('fence') ? 1 - tune.perk_fence : 1) * (state.t < (state.p.knotT || 0) ? 1 - tune.perk_knot : 1);
+/** 내가 받는 피해 배율: 굳은 자세, 물결 방패, 부적 결계, 물귀신 그늘, 천검의 그늘, 큰 울타리, 긴 매듭 */
 function talGuard() {
-  const p = state.p, t = state.t; let m = 1;
+  const p = state.p, t = state.t; let m = talShelter();
+  if (t < (p.duskT || 0)) m *= 1 - tune.perk_dusk;
   if (t < (p.stanceT || 0)) m *= 1 - talOn('stance');
   if (t < (p.shieldT || 0)) m *= 1 - tune.perk_shield;
   if (t < (p.wardT || 0)) m *= 1 - tune.perk_ward;
@@ -54,11 +66,12 @@ function talWave() { if (perkOn('shield')) { state.p.shieldT = state.t + tune.pe
 const talLater = (t, fn) => (state.talQ = state.talQ || []).push({ t, fn });
 /** 회오리 베기·천검을 쓴 바로 뒤 */
 function talWhirl(R, mult) {
-  const p = state.p;
+  const p = state.p, end = jobT() >= 3;
+  if (end && perkOn('dusk')) { p.duskT = state.t + tune.perk_dusk_t; talRing(60, [150, 170, 255], 0.8); }
   if (perkOn('pull')) for (const e of foes()) { const d = dist(p, e); if (e.boss || d > R + tune.perk_pull_r) continue; const v = Math.max(0, d - 50) / 0.2; e.kbx = (p.x - e.x) / (d || 1) * v; e.kby = (p.y - e.y) / (d || 1) * v; e.kbt = 0.2; }
   if (perkOn('twin')) talLater(tune.perk_again, () => {
     if (p.dead) return; const atk = pStats().atk;
-    for (const e of foes()) { const pad = e.boss ? 60 : 0; if (bodyDist(e, p.x, p.y, pad) <= R + pad) hurtFoe(e, p, atk, null, mult * tune.perk_twin, true); }
+    for (const e of foes()) { const pad = e.boss ? 60 : 0; if (bodyDist(e, p.x, p.y, pad) <= R + pad) hurtFoe(e, p, atk, null, mult * tune.perk_twin * (end ? talFinish(e) : 1), true); }
     const art = window.SWORD_FX && SWORD_FX.make('whirl', p.x, p.y, R, 0); if (art) state.fx.push(art); else talRing(R, [160, 210, 255]); sfx.slash();
   });
 }
@@ -71,6 +84,11 @@ function talBolt(e, mult) {
     hurtFoe(e, p, pStats().atk, '나무', mult * tune.perk_echo, true);
     fxAdd(AFX && AFX.make('tbolt_1', e.x, e.y), { k: 'bolt', x: e.x, y: e.y - 260, x2: e.x, y2: e.y - 30, t: 0, life: 0.3, seed: rng() * 1000 }); sfx.boom();
   });
+}
+/** 벼락 비기에 요괴 e가 맞았다: 구천 표식, 긴 매듭 */
+function talKnot(e) {
+  if (perkOn('mark')) { e.markT = state.t + tune.perk_mark_t; pop(e.x, e.y - foeTop(e) - 34, '표식', '#ffd860', 18); }
+  if (perkOn('knot')) { const p = state.p; if (!(p.knotT > state.t + tune.perk_knot_t - 0.01)) talRing(66, [255, 214, 120], 0.8); p.knotT = state.t + tune.perk_knot_t; }
 }
 /** 불꽃부가 터졌다: 한 번 던질 때 한 번만, 터진 자리 바로 옆의 요괴에게 튄다 */
 function talSpark(s) {
@@ -86,7 +104,7 @@ function talWet(e) { if (perkOn('wet') && !e.boss) { e.wetT = state.t + tune.per
 const talSlow = (e, b) => e.wetT > state.t ? Object.create(b, { speed: { value: b.speed * (1 - tune.perk_wet) } }) : b;
 /** 요괴 c를 불러냈다 */
 function talCall(c) {
-  if (c.kind !== 'wisp' || !perkOn('blast')) return; const r = tune.perk_blast_r, grow = (1 + tune.call_grow * Math.max(0, jobT() - 1)) * (1 + talV('bond')) * xcBoon();
+  if (c.kind !== 'wisp' || !perkOn('blast')) return; const r = tune.perk_blast_r, grow = (1 + tune.call_grow * Math.max(0, jobT() - 1)) * (1 + talV('bond')) * xcBoon() * talZeal();
   fxAdd(AFX && AFX.sized('sfire', r, tune.wisp_r, c.x, c.y), { k: 'boom', x: c.x, y: c.y - 10, r, t: 0, life: 0.3 }); STRIP = tune.call_strip;
   for (const f of foes()) { const pad = f.boss ? 60 : 0; if (bodyDist(f, c.x, c.y, pad) < r + pad) hurtFoe(f, c, pStats().atk, c.type, tune.wisp_mult * tune.perk_blast * grow, true); }
   STRIP = 1;
@@ -123,10 +141,11 @@ function talRows() {
 // ---- 예전 저장 ----
 /** 재주 나무가 생기기 전 저장이면 한 벌 따로 남기고, 못 쓰게 된 날붙이 점수를 돌려준다. d는 읽은 저장 */
 function loadTalents(d) {
-  if ((d.skills || 1) >= 3) return;
-  const KEY = SAVE_KEY + '-before-tree'; try { if (!localStorage.getItem(KEY)) localStorage.setItem(KEY, localStorage.getItem(SAVE_KEY)); } catch (e) { /* 자리가 없으면 따로 남기지 못한다 */ }
+  if ((d.skills || 1) >= 4) return; const tree = (d.skills || 1) === 3; // 재주 나무는 있고 3차 특기가 없던 저장
+  const KEY = SAVE_KEY + (tree ? '-before-tier3' : '-before-tree'); try { if (!localStorage.getItem(KEY)) localStorage.setItem(KEY, localStorage.getItem(SAVE_KEY)); } catch (e) { /* 자리가 없으면 따로 남기지 못한다 */ }
+  if (tree) { if (jobT() >= 3) toast(`3차 특기와 깊은 재주가 열렸어요 · ${keyN(K('hunter') + ' 사냥꾼 창', '메뉴의 사냥꾼')}에서 골라 보세요`, '#9cf0d0', 8); return; }
   const p = state.p, n = jobT() && !lineT('sword') ? tal('blade') : 0; if (n) delete p.tal.blade;
-  toast(`재주 나무가 생겼어요 · ${keyN('R 사냥꾼 창', '메뉴의 사냥꾼')}${perkOpen() ? '에서 특기를 골라 보세요' : ''}${n ? ` (날붙이 ${n}점은 돌려드렸어요)` : ''}`, '#9cf0d0', 8);
+  toast(`재주 나무가 생겼어요 · ${keyN(K('hunter') + ' 사냥꾼 창', '메뉴의 사냥꾼')}${perkOpen() ? '에서 특기를 골라 보세요' : ''}${n ? ` (날붙이 ${n}점은 돌려드렸어요)` : ''}`, '#9cf0d0', 8);
 }
 
 // ---- 재주 나무 창 ----
@@ -147,7 +166,8 @@ const treeAct = () => treeSel().perk ? '고르기' : '찍기';
 function treeState(n) {
   const p = state.p, need = talNeed(n.perk ? PERKS[n.perk][2] : TALENTS[n.k][3]), nth = `${need.tier}차 전직 뒤에 열린다`;
   if (n.perk) { const got = (p.perk || {})[n.tier]; return got === n.perk ? ['지금 쓰는 특기', false] : got ? ['다른 특기를 골랐다 · 바꾸려면 훈장 어른께 다시 찍기', false] : jobT() < n.tier ? [nth, false] : ['둘 중 하나만 고를 수 있다 · 점수는 들지 않는다', true]; }
-  return tal(n.k) >= tune.tal_max ? ['끝까지 올렸다', false] : !talLearn(n.k) ? [nth, false] : talPts() <= 0 ? ['재주 점수가 없다 · 레벨이 오를 때마다 한 점', false] : ['한 점을 쓴다', true];
+  const cap = talCap(n.k), deep = !need.line && cap === tune.tal_max;
+  return tal(n.k) >= cap ? [deep ? `끝까지 올렸다 · 3차 전직 뒤에는 ${tune.tal_deep_max}점까지` : '끝까지 올렸다', false] : !talLearn(n.k) ? [nth, false] : talPts() <= 0 ? ['재주 점수가 없다 · 레벨이 오를 때마다 한 점', false] : [tal(n.k) >= tune.tal_max ? '한 점을 쓴다 · 깊은 재주는 한 점의 효과가 절반이다' : '한 점을 쓴다', true];
 }
 /** 고른 칸에 점수를 쓰거나 특기를 정한다 */
 function treePick() {
@@ -166,7 +186,7 @@ function treeUpdate() {
   }
   if (pressed('Enter') || pressed('KeyZ')) treePick();
 }
-const treePips = (k, x, y, on) => { for (let j = 0; j < tune.tal_max; j++) { ctx.fillStyle = j < tal(k) ? (on ? PERK_COL : '#5c7a78') : '#141830'; ctx.fillRect(x + j * 21, y, 17, 10); } };
+const treePips = (k, x, y, on) => { const n = talCap(k), s = tune.tal_max * 21 / n; for (let j = 0; j < n; j++) { ctx.fillStyle = j < tal(k) ? (!on ? '#5c7a78' : j < tune.tal_max ? PERK_COL : UI.gold) : '#141830'; ctx.fillRect(x + j * s, y, s - (n > tune.tal_max ? 2.5 : 4), 10); } }; // 깊은 재주는 금빛
 /** 재주 나무 창을 그린다 */
 function drawTalTree() {
   const M = state.menu, T = M.tree, L = jobL(), sel = treeSel(), N = treeNodes(), tch = isTouchUI(), pts = talPts();
@@ -175,8 +195,7 @@ function drawTalTree() {
   textO('모두의 재주', 184, 148, 15, UI.text, 'left', true);
   if (L) for (let t = 1; t <= 3; t++) {
     const y = 166 + (t - 1) * 124, on = jobT() >= t; ctx.fillStyle = on ? L.col : '#3a4070'; if (t < 3) ctx.fillRect(768, y + 86, 4, 30); ctx.fillRect(440, y - 8, 658, 2);
-    textO(`${t}차 · ${L.names[t - 1]}`, 442, y - 19, 15, on ? L.col : UI.dim, 'left', true); if (t < 3) text(on && !(state.p.perk || {})[t] ? '특기 둘 중 하나를 고르세요' : '특기 · 둘 중 하나', 1096, y - 19, 13, on && !(state.p.perk || {})[t] ? UI.gold : UI.dim, 'right');
-    else { ctx.strokeStyle = '#4a5080'; ctx.setLineDash([6, 6]); ctx.lineWidth = 2; ctx.strokeRect(608, y + 2, 488, 82); ctx.setLineDash([]); text('3차의 새 재주와 특기는 다음 업데이트에서 열립니다', 852, y + 44, 15, UI.dim); }
+    textO(`${t}차 · ${L.names[t - 1]}`, 442, y - 19, 15, on ? L.col : UI.dim, 'left', true); text(on && !(state.p.perk || {})[t] ? '특기 둘 중 하나를 고르세요' : '특기 · 둘 중 하나', 1096, y - 19, 13, on && !(state.p.perk || {})[t] ? UI.gold : UI.dim, 'right');
   } else {
     text('1차 전직(훈장 어른) 때 고르는 길마다 다른 재주와 특기가 열립니다', 442, 148, 14, UI.dim, 'left');
     Object.entries(JOBS.lines).forEach(([k, W], i) => { const x = 440 + i * 222; box(x, 166, 214, 358); textO(W.name, x + 107, 194, 18, W.col, 'center', true);
@@ -193,9 +212,9 @@ function drawTalTree() {
   });
   // 고른 칸의 설명
   const D = sel.perk ? PERKS[sel.perk] : TALENTS[sel.k], [why, ok] = treeState(sel); box(176, 540, 928, 96);
-  textO(D[0], 198, 567, 19, UI.gold, 'left', true); ctx.font = `bold 19px ${FONT}`; text(sel.perk ? '특기' : `${tal(sel.k)}/${tune.tal_max}단계 · 한 점마다`, 212 + ctx.measureText(D[0]).width, 568, 13, UI.dim, 'left');
+  textO(D[0], 198, 567, 19, UI.gold, 'left', true); ctx.font = `bold 19px ${FONT}`; text(sel.perk ? '특기' : `${tal(sel.k)}/${talCap(sel.k)}단계 · 한 점마다`, 212 + ctx.measureText(D[0]).width, 568, 13, UI.dim, 'left');
   text(D[1], 198, 592, 15, UI.text, 'left'); text(why, 198, 615, 13, ok ? PERK_COL : UI.dim, 'left');
-  if (ok) winBtn(keyN('F ', '') + (sel.perk ? '이 특기 고르기' : '한 점 찍기'), 906, 562, 176, 52, 'Enter');
+  if (ok) winBtn(keyN(K('act') + ' ', '') + (sel.perk ? '이 특기 고르기' : '한 점 찍기'), 906, 562, 176, 52, 'Enter');
   else if (!tch) text('방향키: 고르기 · Esc: 뒤로', 1084, 588, 13, UI.dim, 'right');
 }
 /** 사냥꾼 창 오른쪽: 지금까지 찍은 재주와 특기, 재주 나무를 여는 버튼 */
@@ -203,9 +222,9 @@ function drawTreeCard() {
   const x = 720, L = jobL(), got = Object.keys(TALENTS).filter(tal), pts = talPts(), open = perkOpen(), two = got.length > 9, rows = two ? Math.ceil(got.length / 2) : got.length;
   box(x, 148, 376, 488); hot(x, 148, 376, 488, () => treeOpen()); textO('재주와 특기', x + 20, 180, 20, UI.gold, 'left', true); textO(`남은 점수 ${pts}`, x + 356, 180, 16, pts > 0 ? PERK_COL : UI.dim, 'right', true);
   if (!got.length) text('아직 찍은 재주가 없다', x + 20, 220, 14, UI.dim, 'left');
-  got.forEach((k, i) => { const cx = x + 20 + (two && i >= rows ? 176 : 0), y = 214 + (two ? i % rows : i) * 25; text(TALENTS[k][0], cx, y, 15, UI.text, 'left'); textO(`${tal(k)}/${tune.tal_max}`, two ? cx + 160 : x + 356, y, 14, tal(k) >= tune.tal_max ? UI.gold : PERK_COL, 'right', true); });
-  ctx.fillStyle = UI.frame; ctx.fillRect(x + 16, 452, 344, 1); textO('특기', x + 20, 474, 16, UI.gold, 'left', true);
-  if (!L) text('1차 전직 뒤에 고른다', x + 356, 474, 14, UI.dim, 'right');
-  else [1, 2].forEach((t, i) => { const k = (state.p.perk || {})[t]; text(`${t}차`, x + 20, 502 + i * 26, 14, UI.dim, 'left'); text(k ? PERKS[k][0] : jobT() >= t ? '고를 수 있다!' : `${t}차 전직 뒤`, x + 60, 502 + i * 26, 15, k ? UI.text : jobT() >= t ? UI.gold : UI.dim, 'left'); });
-  winBtn(keyN('F ', '') + '재주 나무' + (open ? ' · 특기 고르기' : pts > 0 ? ` · ${pts}점 남음` : ''), x + 20, 562, 336, 54, () => treeOpen(), open || pts > 0 ? UI.gold : UI.text, 18);
+  got.forEach((k, i) => { const cx = x + 20 + (two && i >= rows ? 176 : 0), y = 214 + (two ? i % rows : i) * 25; text(TALENTS[k][0], cx, y, 15, UI.text, 'left'); textO(`${tal(k)}/${talCap(k)}`, two ? cx + 160 : x + 356, y, 14, tal(k) >= talCap(k) ? UI.gold : PERK_COL, 'right', true); });
+  ctx.fillStyle = UI.frame; ctx.fillRect(x + 16, 436, 344, 1); textO('특기', x + 20, 459, 16, UI.gold, 'left', true);
+  if (!L) text('1차 전직 뒤에 고른다', x + 356, 459, 14, UI.dim, 'right');
+  else [1, 2, 3].forEach((t, i) => { const k = (state.p.perk || {})[t]; text(`${t}차`, x + 20, 485 + i * 26, 14, UI.dim, 'left'); text(k ? PERKS[k][0] : jobT() >= t ? '고를 수 있다!' : `${t}차 전직 뒤`, x + 60, 485 + i * 26, 15, k ? UI.text : jobT() >= t ? UI.gold : UI.dim, 'left'); });
+  winBtn(keyN(K('act') + ' ', '') + '재주 나무' + (open ? ' · 특기 고르기' : pts > 0 ? ` · ${pts}점 남음` : ''), x + 20, 562, 336, 54, () => treeOpen(), open || pts > 0 ? UI.gold : UI.text, 18);
 }

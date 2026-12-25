@@ -8,6 +8,7 @@ window.CONFIG = {
   volume: { value: 0.5, min: 0, max: 1, step: 0.05 },
   bgm_volume: { value: 0.32, min: 0, max: 1, step: 0.02 },     // 배경 음악 크기 (전체 소리 크기에 곱해짐)
   amb_volume: { value: 0.5, min: 0, max: 1, step: 0.05 },       // 지역 바탕 소리(바람·물·굴 물방울) 크기 (전체 소리 크기에 곱해짐)
+  shake_weak: { value: 0.4, min: 0, max: 1, step: 0.05 },       // 환경설정의 화면 흔들림 '약하게': 원래 흔들림에 곱하는 몫
   heart_cut: { value: 0.25, min: 0, max: 0.6, step: 0.05 },       // 체력이 이 비율 아래면 심장 소리
 
   // ---- 휴대폰 버튼 ----
@@ -15,6 +16,9 @@ window.CONFIG = {
   touch_fight_keep: { value: 1.2, min: 0, max: 5, step: 0.1 },     // 요괴가 사라져도 이만큼은 베기로 둔다, 초
   touch_potion_at: { value: 0.7, min: 0.1, max: 1, step: 0.05 },   // 체력이 이 몫보다 적으면 약재 버튼이 보인다
   touch_hold: { value: 0.35, min: 0.15, max: 1, step: 0.05 },      // 필살을 이만큼 누르고 있으면 셋이 펼쳐진다, 초
+
+  // ---- 조작 안내 ----
+  help_hint_t: { value: 9, min: 2, max: 20, step: 1 },           // 새로 시작할 때 '이동은 방향키, 도움말은 P'가 떠 있는 시간, 초
 
   // ---- 창의 목록 ----
   nav_delay: { value: 0.35, min: 0.15, max: 1, step: 0.05 },    // 위아래를 누르고 있을 때 이어서 움직이기 시작할 때까지, 초
@@ -44,7 +48,21 @@ window.CONFIG = {
   wave_mult: { value: 1.3, min: 0.5, max: 4, step: 0.1 },       // C 물결부·밀어 베기 피해 배율
   wave_range: { value: 150, min: 60, max: 260, step: 5 },       // C 부채꼴 거리, 픽셀
   knockback: { value: 260, min: 0, max: 600, step: 10 },        // C 밀쳐내는 힘, 픽셀/초
-  potion_heal: { value: 0.45, min: 0.1, max: 1, step: 0.05 },   // Q 약재 한 번에 최대 체력의 몇 할
+  pot_heal1: { value: 0.1, min: 0.05, max: 1, step: 0.05 },     // 초급 약재 하나에 최대 체력의 몇 할 (potions.js, POTION-TIER-001)
+  pot_heal2: { value: 0.25, min: 0.05, max: 1, step: 0.05 },    // 중급
+  pot_heal3: { value: 0.5, min: 0.05, max: 1, step: 0.05 },     // 고급
+  pot_craft: { value: 3, min: 1, max: 30, step: 1 },            // 위 단계를 한 번 만드는 데 드는 아래 단계 약재
+  pot_make: { value: 2, min: 1, max: 10, step: 1 },             // 한 번에 만들어지는 수 (1이면 만들수록 회복량이 준다: 30% → 25%)
+  pot2_gold: { value: 50, min: 0, max: 5000, step: 10 },        // 중급을 한 번 만드는 엽전
+  pot3_gold: { value: 200, min: 0, max: 10000, step: 10 },      // 고급을 한 번 만드는 엽전
+  pot3_mat: { value: 5, min: 0, max: 100, step: 1 },            // 고급을 한 번 만드는 요괴 재료 (아무 종류나)
+  pot_healer: { value: 2, min: 0, max: 10, step: 1 },           // 치유소가 채워 주는 약재 (세 단계를 합쳐 이만큼까지)
+  pot_t_start: { value: 1, min: 1, max: 3, step: 1 },           // 어디서 어느 단계가 나오나: 처음 가진 것
+  pot_t_drop: { value: 1, min: 1, max: 3, step: 1 },            // 요괴가 떨군 것·약초·궤짝·보부상
+  pot_t_healer: { value: 2, min: 1, max: 3, step: 1 },          // 치유소
+  pot_t_quest: { value: 2, min: 1, max: 3, step: 1 },           // 퀘스트·이야기·부탁·주간 도전·도깨비 굴·장 보따리
+  pot_t_boss: { value: 3, min: 1, max: 3, step: 1 },            // 보스 첫 승리
+  pot_t_cave: { value: 3, min: 1, max: 3, step: 1 },            // 끝없는 굴 안에서만 쓰는 것
   spread: { value: 0.1, min: 0, max: 0.3, step: 0.01 },         // 피해 흔들림 ±
   crit_chance: { value: 0.08, min: 0, max: 0.5, step: 0.01 },
   crit_mult: { value: 1.6, min: 1, max: 3, step: 0.1 },
@@ -96,7 +114,11 @@ window.CONFIG = {
   // ---- 성장과 보상 ----
   xp_base: { value: 55, min: 10, max: 200, step: 1 },           // 사냥꾼 레벨 n→n+1 필요 경험치 = xp_base × n^xp_pow
   xp_pow: { value: 1.65, min: 1, max: 2.5, step: 0.05 },        // 클수록 뒤 레벨이 천천히 오른다
+  ally_lv_max: { value: 200, min: 1, max: 999, step: 1 },       // 동료 요괴의 최고 레벨. 이미 넘긴 동료는 그대로 둔다
   ally_xp_base: { value: 27.2, min: 5, max: 200, step: 0.1 },   // 동료 레벨 n→n+1 필요 경험치 = ally_xp_base × n^1.2 (사냥꾼 표와 따로 둠)
+  orb_xp: { value: 100, min: 10, max: 1000, step: 10 },         // 기운 구슬 하나가 주는 동료 경험치 (ALLY-WIN-001)
+  orb_base: { value: 0.05, min: 0, max: 1, step: 0.01 },        // 동료를 구슬로 바꿀 때, 잡은 레벨까지의 경험치에서 돌려받는 몫 (갓 잡은 것은 그 요괴 두 마리~일곱 마리 잡은 만큼)
+  orb_keep: { value: 0.5, min: 0, max: 1, step: 0.05 },         // 잡은 뒤에 키운 경험치에서 돌려받는 몫
   bounty_xp: { value: 0.25, min: 0, max: 1, step: 0.05 },       // 수배 보상 경험치 = 지금 레벨에 필요한 경험치의 이만큼
   bounty_xp_low: { value: 0.12, min: 0, max: 1, step: 0.01 },   // 저잣거리와 장승골의 수배 보상 경험치 (JEOJAT-PACE-001)
   cap_field: { value: 8, min: 1, max: 100, step: 1 },           // 이 레벨부터 들판·연못가·고갯길 요괴의 경험치가 over_xp배
@@ -277,6 +299,34 @@ window.CONFIG = {
   night_song_time: { value: 6, min: 1, max: 20, step: 0.5 }, // 노래하는 시간, 초
   night_song_lamp: { value: 0.5, min: 0.1, max: 1, step: 0.05 }, // 노래를 듣는 동안 사냥꾼 등불의 반지름 배수
   night_cave_floor: { value: 20, min: 2, max: 200, step: 1 }, // 끝없는 굴이 어두워지고 요괴가 밤 버릇을 쓰기 시작하는 층 (바람섬을 마친 뒤)
+  // 깊은 밤 둘째 (night.js, night-foes2.js): 설피마을의 추위, 도깨비 장의 세 빛깔 등, 요괴 여섯
+  night_fire_r: { value: 250, min: 80, max: 600, step: 10 }, // 모닥불이 비추는 반지름, px
+  night_chill: { value: 0.38, min: 0, max: 0.8, step: 0.02 }, // 다 얼었을 때 등불이 작아지는 비율
+  night_chill_time: { value: 45, min: 5, max: 200, step: 5 }, // 눈밭에서 다 얼기까지, 초
+  night_warm_r: { value: 170, min: 40, max: 500, step: 10 }, // 모닥불과 켠 등이 몸을 녹이는 거리, px
+  night_warm_time: { value: 3, min: 0.5, max: 20, step: 0.5 }, // 불 곁에서 다 녹기까지, 초
+  night_hue_up: { value: 0.35, min: 0, max: 2, step: 0.05 }, // 세 빛깔 등 안의 요괴에게 같은 속성 기술이 더 센 정도
+  night_cave_floor2: { value: 40, min: 2, max: 300, step: 1 }, // 끝없는 굴에서 둘째 밤의 버릇이 섞이는 층
+  night_count_see: { value: 430, min: 100, max: 900, step: 10 }, // 야광귀가 켜진 등을 알아보는 거리, px
+  night_count_time: { value: 5, min: 1, max: 20, step: 0.5 }, // 등의 구멍을 세는 시간, 초
+  night_count_cd: { value: 9, min: 1, max: 60, step: 1 }, // 다시 세기까지, 초
+  night_count_mult: { value: 1.8, min: 1, max: 5, step: 0.1 }, // 세는 야광귀를 뒤에서 쳤을 때 피해 배수
+  night_twin_time: { value: 1.6, min: 0.2, max: 10, step: 0.1 }, // 달걀귀가 어둠에서 둘로 보이기까지, 초
+  night_twin_guard: { value: 0.35, min: 0.05, max: 1, step: 0.05 }, // 둘로 보이는 동안 받는 피해 배수
+  night_tall_time: { value: 8, min: 1, max: 60, step: 0.5 }, // 팔척귀가 어둠에서 다 자라는 시간, 초
+  night_tall_down: { value: 2, min: 0.2, max: 20, step: 0.1 }, // 빛 안에서 도로 줄어드는 시간, 초
+  night_tall_size: { value: 0.45, min: 0, max: 2, step: 0.05 }, // 다 자란 팔척귀가 더 큰 정도
+  night_tall_reach: { value: 0.8, min: 0, max: 3, step: 0.05 }, // 다 자란 팔척귀의 팔이 더 긴 정도
+  night_eat_see: { value: 440, min: 100, max: 900, step: 10 }, // 걸귀가 켜진 등을 알아보는 거리, px
+  night_eat_cd: { value: 10, min: 1, max: 60, step: 1 }, // 불을 다시 먹기까지, 초
+  night_full_time: { value: 7, min: 1, max: 30, step: 0.5 }, // 불을 먹고 배부른 시간, 초
+  night_full_slow: { value: 0.45, min: 0.1, max: 1, step: 0.05 }, // 배부른 걸귀의 걸음 배수
+  night_full_mult: { value: 1.5, min: 1, max: 4, step: 0.1 }, // 배부른 걸귀가 받는 피해 배수
+  night_tug_cd: { value: 8, min: 1, max: 40, step: 0.5 }, // 몽달귀가 옷고름을 던지는 간격, 초
+  night_tug_len: { value: 340, min: 100, max: 700, step: 10 }, // 옷고름의 길이, px
+  night_tug_warn: { value: 0.9, min: 0.2, max: 3, step: 0.05 }, // 옷고름을 던지기까지, 초
+  night_tug_time: { value: 2.6, min: 0.5, max: 10, step: 0.1 }, // 끌고 가는 시간, 초
+  night_tug_pull: { value: 150, min: 20, max: 500, step: 10 }, // 끌어당기는 힘, px/초
   // 깊은 밤 놀이 (play-night.js)
   ember_time: { value: 13, min: 3, max: 90, step: 1 }, // 불씨 나르기: 불씨가 타는 시간, 초 (등을 켤 때마다 다시 찬다)
   ember_hit: { value: 2, min: 0, max: 20, step: 0.5 }, // 맞을 때마다 줄어드는 불씨, 초
@@ -290,6 +340,49 @@ window.CONFIG = {
   ford_time: { value: 26, min: 5, max: 120, step: 1 }, // 물때 건너기: 밀물이 들기까지, 초
   ford_wide: { value: 78, min: 20, max: 300, step: 2 }, // 널길에서 이만큼 벗어나면 뻘에 빠진다, px
   ford_slow: { value: 0.5, min: 0.1, max: 1, step: 0.05 }, // 뻘에 빠졌을 때 걸음 배수
+  // 깊은 밤 둘째 놀이 (play-night2.js)
+  signal_blink: { value: 0.5, min: 0.15, max: 2, step: 0.05 }, // 봉화 읽기: 한 번 깜빡이는 시간, 초
+  signal_gap: { value: 1, min: 0.2, max: 4, step: 0.1 }, // 무리와 무리 사이의 쉼, 초
+  thaw_time: { value: 14, min: 3, max: 90, step: 1 }, // 언 길 데우기: 불씨가 타는 시간, 초 (모닥불 곁에서 다시 찬다)
+  mix_time: { value: 13, min: 3, max: 60, step: 0.5 }, // 등불 섞기: 손님이 기다리는 시간, 초
+  mix_faster: { value: 1.5, min: 0, max: 5, step: 0.25 }, // 판마다 짧아지는 기다림, 초
+  mix_miss: { value: 3, min: 1, max: 9, step: 1 }, // 이만큼 틀리면 손님이 모두 간다
+  // 깊은 밤 둘째의 보스 (boss-night2.js)
+  bulgaeN_hp: { value: 420000, min: 10000, max: 2000000, step: 5000 }, // 그믐 불개의 체력
+  bulgaeN_atk: { value: 320, min: 20, max: 1500, step: 5 }, // 그믐 불개의 공격
+  bulgaeN_melt_r: { value: 215, min: 60, max: 500, step: 5 }, // 모닥불이 언 입을 녹이는 거리, px
+  bulgaeN_melt: { value: 5, min: 1, max: 30, step: 0.5 }, // 입이 다 녹기까지 불 곁에 있어야 하는 시간, 초
+  bulgaeN_open: { value: 9, min: 2, max: 40, step: 0.5 }, // 달을 놓치고 있는 시간, 초
+  bulgaeN_stun: { value: 3.5, min: 0, max: 12, step: 0.5 }, // 달을 놓치고 멈춰 있는 시간, 초
+  bulgaeN_weak: { value: 1.7, min: 1, max: 4, step: 0.05 }, // 달을 놓친 동안 받는 피해 배율
+  bulgaeN_rest: { value: 7, min: 0, max: 60, step: 1 }, // 얼어붙은 모닥불을 다시 켜기까지, 초
+  bulgaeN_see: { value: 270, min: 80, max: 700, step: 10 }, // 싸움터 모닥불이 비추는 거리, px
+  bulgaeN_breath_cd: { value: 7, min: 2, max: 30, step: 0.5 }, // 언 숨 간격, 초
+  bulgaeN_spark_cd: { value: 6.5, min: 2, max: 30, step: 0.5 }, // 서릿발 간격, 초
+  bulgaeN_bite_cd: { value: 3.2, min: 1, max: 12, step: 0.1 }, // 언 이빨 간격, 초
+  bulgaeN_jump_cd: { value: 8, min: 2, max: 30, step: 0.5 }, // 멀리 있는 사람을 덮치는 간격, 초
+  bulgaeN_leap: { value: 1.15, min: 0.4, max: 3, step: 0.05 }, // 덮치기 예고, 초
+  bulgaeN_late: { value: 0.6, min: 0.1, max: 2, step: 0.05 }, // 어둠 속에서 붉은 범위가 보이는 때 (덮치기 몇 초 전)
+  bulgaeN_dark: { value: 9, min: 2, max: 40, step: 0.5 }, // 달을 삼켜 어두운 시간, 초
+  bulgaeN_dark_cd: { value: 13, min: 3, max: 60, step: 1 }, // 다시 달을 삼키기까지, 초
+  bulgaeN_lamp: { value: 0.7, min: 0.2, max: 1, step: 0.05 }, // 어두운 동안 등불 배율
+  geumN_hp: { value: 520000, min: 10000, max: 2000000, step: 5000 }, // 그믐 금돼지의 체력
+  geumN_atk: { value: 350, min: 20, max: 1500, step: 5 }, // 그믐 금돼지의 공격
+  geumN_armor: { value: 0.8, min: 0.05, max: 1, step: 0.05 }, // 갑옷을 두른 동안 받는 피해 배율
+  geumN_weak: { value: 1.7, min: 1, max: 4, step: 0.05 }, // 갑옷이 벗겨진 동안 받는 피해 배율
+  geumN_bare: { value: 9, min: 2, max: 40, step: 0.5 }, // 갑옷이 벗겨져 있는 시간, 초
+  geumN_dizzy: { value: 3.5, min: 0, max: 12, step: 0.5 }, // 등에 부딪혀 멍한 시간, 초
+  geumN_turn: { value: 20, min: 4, max: 90, step: 1 }, // 갑옷 빛깔이 바뀌는 간격, 초
+  geumN_fire: { value: 30, min: 4, max: 120, step: 1 }, // 싸움터의 등이 타는 시간, 초
+  geumN_see: { value: 280, min: 80, max: 700, step: 10 }, // 싸움터의 등이 비추는 거리, px
+  geumN_safe: { value: 150, min: 60, max: 400, step: 10 }, // 켜진 등이 끌어당김을 막아 주는 거리, px
+  geumN_catch: { value: 105, min: 40, max: 300, step: 5 }, // 돌진하다 등에 걸리는 거리, px
+  geumN_pull: { value: 165, min: 20, max: 500, step: 5 }, // 끌어당기는 힘, px/초
+  geumN_gore_cd: { value: 3.4, min: 1, max: 12, step: 0.1 }, // 엄니 치받기 간격, 초
+  geumN_rush_cd: { value: 7, min: 2, max: 30, step: 0.5 }, // 돌진 간격, 초
+  geumN_chain: { value: 0.85, min: 0.4, max: 3, step: 0.05 }, // 잇단 돌진의 예고, 초
+  geumN_stamp_cd: { value: 8, min: 2, max: 30, step: 0.5 }, // 금 발굽 간격, 초
+  geumN_suck_cd: { value: 15, min: 4, max: 60, step: 0.5 }, // 달빛 삼키기 간격, 초
   // 깊은 밤의 보스 (boss-night.js)
   nboss_grow: { value: 0.04, min: 0, max: 0.2, step: 0.005 }, // 다시 겨룰 때 레벨 하나마다 세지는 비율
   nboss_again: { value: 0.35, min: 0, max: 1, step: 0.05 }, // 두 번째부터 받는 보상의 비율
@@ -741,14 +834,29 @@ window.CONFIG = {
   mat_bounty: { value: 5, min: 0, max: 40, step: 1 },            // 수배 요괴가 떨구는 재료 수
   mat_cave: { value: 3, min: 0, max: 40, step: 1 },              // 끝없는 굴 다섯 층마다 주는 재료 수
   mat_boss_first: { value: 3, min: 0, max: 20, step: 1 },        // 보스를 처음 이기면 주는 보스 재료
+  tier2_mat: { value: 4, min: 0, max: 30, step: 1 },             // 중급 보스를 이기면 주는 보스 재료 (첫 승리에는 초급처럼 하나 더)
+  tier3_mat: { value: 7, min: 0, max: 40, step: 1 },             // 고급
+  tier2_hp: { value: 1.4, min: 0.5, max: 5, step: 0.05 },        // 중급 체력 배율 (내 레벨에 맞춘 위에 곱함)
+  tier2_atk: { value: 1.15, min: 0.5, max: 4, step: 0.05 },      // 중급 공격 배율
+  tier3_hp: { value: 2, min: 0.5, max: 8, step: 0.05 },          // 고급 체력 배율
+  tier3_atk: { value: 1.3, min: 0.5, max: 4, step: 0.05 },       // 고급 공격 배율
+  tier3_lv: { value: 3, min: 0, max: 20, step: 1 },              // 고급 보스 레벨 = 내 레벨 + 이만큼
+  tier_fita_imugi: { value: 0.85, min: 0.3, max: 3, step: 0.05 }, // 중급·고급 공격을 보스마다 맞추는 배율. 이무기는 여러 번 맞기 쉬워 줄임
+  tier_fit_imugi: { value: 0.75, min: 0.3, max: 3, step: 0.05 }, // 중급·고급 체력을 보스마다 맞추는 배율. 이무기: 물속에 숨는 동안이 길어 줄임 (tier-boss.js로 잼)
+  tier_fit_sangun: { value: 1.15, min: 0.3, max: 3, step: 0.05 }, // 중급·고급 체력을 보스마다 맞추는 배율. 산군: 내내 때릴 수 있어 늘림 (tier-boss.js로 잼)
+  tier_fit_yeoksin: { value: 1.3, min: 0.3, max: 3, step: 0.05 }, // 중급·고급 체력을 보스마다 맞추는 배율. 역신 (tier-boss.js로 잼)
+  tier_fit_bulgae: { value: 0.9, min: 0.3, max: 3, step: 0.05 }, // 중급·고급 체력을 보스마다 맞추는 배율. 불개 (tier-boss.js로 잼)
+  tier_fit_geumdwaeji: { value: 1.3, min: 0.3, max: 3, step: 0.05 }, // 중급·고급 체력을 보스마다 맞추는 배율. 금돼지 (tier-boss.js로 잼)
+  tier_hard_first: { value: 7, min: 0, max: 60, step: 1 },       // 고급의 새 공격이 처음 나오기까지, 초
+  tier_hard_cd: { value: 15, min: 4, max: 90, step: 1 },         // 그다음 간격, 초
+  tier_hard_mult: { value: 1.6, min: 0.2, max: 5, step: 0.1 },   // 새 공격의 피해 배율
   mat_boss_again: { value: 2, min: 0, max: 20, step: 1 },        // 다시 이기면 주는 보스 재료
   craft_mat: { value: 6, min: 0, max: 60, step: 1 },             // 푸른 장비 하나에 드는 요괴 재료 (종류 상관없이)
   craft_purple_mat: { value: 20, min: 0, max: 99, step: 1 },     // 보랏빛 장비 하나에 드는 같은 속성 재료
   set_mat: { value: 8, min: 0, max: 60, step: 1 },               // 세트 장비 하나에 드는 요괴 재료 (두 종류를 이만큼씩)
   set_boss: { value: 3, min: 0, max: 20, step: 1 },              // 세트 장비 하나에 드는 보스 재료
   set_shard: { value: 40, min: 0, max: 200, step: 1 },           // 세트 장비 하나에 드는 쇳조각
-  set_gold0: { value: 100, min: 0, max: 5000, step: 10 },        // 세트 장비 엽전 = 이 값 + set_gold1 × 장비 레벨
-  set_gold1: { value: 30, min: 0, max: 500, step: 5 },
+  set_gold: { value: 25000, min: 0, max: 200000, step: 500 },   // 세트 장비 하나에 드는 엽전. 모든 세트가 같고 레벨과 상관없다 (SET-GOLD-001)
   set_charm_wins: { value: 3, min: 1, max: 20, step: 1 },        // 세트 노리개 제작법을 얻는 승리 횟수
   set_fox2: { value: 0.03, min: 0, max: 0.3, step: 0.01 },       // 여우불 둘: 치명 +
   set_fox3: { value: 0.15, min: 0, max: 1, step: 0.01 },         // 여우불 셋: 구른 뒤 주는 피해 +
@@ -759,6 +867,10 @@ window.CONFIG = {
   set_imu3: { value: 0.1, min: 0, max: 0.5, step: 0.01 },        // 용비늘 셋: X·C 대기 −
   set_san2: { value: 0.04, min: 0, max: 0.5, step: 0.01 },       // 흰 범 둘: 공격 +
   set_san3: { value: 0.15, min: 0, max: 1, step: 0.01 },         // 흰 범 셋: 체력이 절반 아래인 적에게 주는 피해 +
+  set_bulgae2: { value: 0.06, min: 0, max: 0.5, step: 0.01 },    // 해 삼킨 개 둘: 약점을 찌를 때 주는 피해 +
+  set_bulgae3: { value: 0.15, min: 0, max: 1, step: 0.01 },      // 해 삼킨 개 셋: 멈춘 적에게 주는 피해 +
+  set_goldpig2: { value: 0.05, min: 0, max: 0.5, step: 0.01 },   // 황금 둘: 받는 피해 −
+  set_goldpig3: { value: 0.1, min: 0, max: 1, step: 0.01 },      // 황금 셋: 내 체력이 절반 넘게 있으면 주는 피해 +
   craft_shard: { value: 12, min: 0, max: 100, step: 1 },         // 대장간에서 푸른 장비 하나 만드는 쇳조각
   craft_gold: { value: 120, min: 0, max: 1000, step: 10 },       // 그때 드는 엽전
   craft_purple_shard: { value: 40, min: 0, max: 200, step: 1 },  // 보랏빛 장비 하나 만드는 쇳조각
@@ -829,6 +941,8 @@ window.CONFIG = {
   boon5_lv: { value: 42, min: 1, max: 100, step: 1 },           // 바람섬의 작은 보상 둘: 합동 게이지가 더 빨리 찬다
   boon5_gain: { value: 0.1, min: 0, max: 1, step: 0.05 },       // 그때 더 느는 비율
   tal_max: { value: 5, min: 1, max: 10, step: 1 },              // 재주 하나를 올릴 수 있는 횟수
+  tal_deep_max: { value: 10, min: 5, max: 15, step: 1 },        // 깊은 재주: 3차 전직 뒤 모두의 재주를 올릴 수 있는 횟수 (TREE-002)
+  tal_deep: { value: 0.5, min: 0, max: 1, step: 0.1 },          // 깊은 재주: tal_max를 넘긴 점수는 한 점의 효과가 이만큼
   tal_reset_gold: { value: 20, min: 0, max: 200, step: 5 },     // 다시 찍기 값: 레벨 × 이만큼 엽전 (첫 번은 무료, TREE-001)
   stance_t: { value: 2, min: 0.5, max: 10, step: 0.5 },         // 굳은 자세: 칼을 맞힌 뒤 이어지는 시간, 초
   stride_t: { value: 1, min: 0.5, max: 10, step: 0.5 },         // 부적 걸음: 던진 뒤 이어지는 시간, 초
@@ -853,6 +967,17 @@ window.CONFIG = {
   perk_repay: { value: 0.25, min: 0, max: 1, step: 0.05 },      // 되갚는 넋: 일어난 동료 공격이 느는 비율
   perk_repay_t: { value: 5, min: 1, max: 20, step: 1 },         // 그 시간, 초
   perk_share: { value: 0.1, min: 0, max: 1, step: 0.05 },       // 나누는 넋: 내가 채우는 체력 비율
+  perk_finish: { value: 0.8, min: 0, max: 3, step: 0.1 },       // 마무리 천검: 체력이 적은 요괴에게 더하는 천검 피해 비율 (TREE-002)
+  perk_finish_hp: { value: 0.4, min: 0, max: 1, step: 0.05 },   // 체력이 이 비율 아래면 적은 것으로 친다
+  perk_dusk: { value: 0.25, min: 0, max: 0.8, step: 0.05 },     // 천검의 그늘: 받는 피해가 줄어드는 비율
+  perk_dusk_t: { value: 3, min: 0.5, max: 10, step: 0.5 },      // 그 시간, 초
+  perk_mark: { value: 0.1, min: 0, max: 1, step: 0.05 },        // 구천 표식: 표식이 붙은 요괴가 X·C에 더 다치는 비율
+  perk_mark_t: { value: 5, min: 1, max: 20, step: 1 },          // 그 시간, 초
+  perk_knot: { value: 0.1, min: 0, max: 0.8, step: 0.05 },      // 긴 매듭: 벼락 뒤 나와 동료가 받는 피해가 줄어드는 비율
+  perk_knot_t: { value: 4, min: 0.5, max: 20, step: 0.5 },      // 그 시간, 초
+  perk_knot_stun: { value: 1, min: 0, max: 5, step: 0.1 },      // 긴 매듭: 벼락이 묶는 시간이 느는 만큼, 초
+  perk_zeal: { value: 0.3, min: 0, max: 2, step: 0.05 },        // 신명: 만신굿 동안 부른 요괴 피해가 느는 비율
+  perk_fence: { value: 0.2, min: 0, max: 0.8, step: 0.05 },     // 큰 울타리: 만신굿 동안 나와 동료가 받는 피해가 줄어드는 비율
 
   // ---- 불가사리 (두 번째 보스) ----
   bul_hp: { value: 24000, min: 500, max: 60000, step: 100 },
@@ -1071,6 +1196,16 @@ window.REGION_BOUNTIES = {
     { kind: 'datbal', name: '갓 꿰어 간 닷발 괴조', zone: '염전', at: [31, 9], lv: 49 },
     { kind: 'ineo', name: '그믐에 우는 인어', zone: '갯바위', at: [80, 71], lv: 50 },
   ],
+  seolpiN: [ // 우물골처럼 꺼지지 않는 불씨와 달 뜬 우물물을 더 준다
+    { kind: 'yagwang', name: '등 구멍 다 센 야광귀', zone: '황태 덕장', at: [54, 80], lv: 63 },
+    { kind: 'dalgyal', name: '그믐에 셋으로 보인 달걀귀', zone: '얼음 호수', at: [104, 64], lv: 65 },
+    { kind: 'palcheok', name: '봉우리보다 긴 팔척귀', zone: '눈보라 봉우리', at: [30, 41], lv: 66 },
+  ],
+  dokjangN: [
+    { kind: 'dungap', name: '당산 등 흉내 낸 둔갑쥐', zone: '안개 벌', at: [26, 52], lv: 67 },
+    { kind: 'mongdal', name: '밤마다 장가드는 몽달귀', zone: '버려진 절', at: [34, 30], lv: 69 },
+    { kind: 'geolgwi', name: '등불 백 개 먹은 걸귀', zone: '황금 굴', at: [91, 36], lv: 70 },
+  ],
 };
 window.DEX_LANTERNS = [[27, 38.4], [31, 38.4], [39, 38.4], [43, 38.4]]; // 도감을 다 모으면 청사초롱이 걸리는 자리 (칸)
 
@@ -1122,7 +1257,7 @@ window.STORY = [
     '이 이빨 자국… 옛 책에 나오는 불가사리로구나. 쇠를 먹을수록 커지는 괴물이지.',
     '이름 그대로 불(火)로만 죽일 수 있다(可殺)고 했다. 쇠 껍질을 불로 녹여야 칼이 들어간다.',
     '법당에 구미호가 들어앉은 것도 그놈을 피해 도망쳐 온 게야. 구미호를 물리치고 여우구슬을 가져오너라. 대숲 쇠부리터의 금줄을 풀 수 있을 게다.'] },
-  { npc: 'hunjang', title: '쇠부리터로', hint: '대숲 깊은 곳 쇠부리터의 불가사리를 물리치세요 (불 기술 X로 쇠 껍질을 녹이세요)', goal: { kind: 'bul' }, open: true, lines: [
+  { npc: 'hunjang', title: '쇠부리터로', get hint() { return `대숲 깊은 곳 쇠부리터의 불가사리를 물리치세요 (불 기술 ${KJ('x', '으로/로')} 쇠 껍질을 녹이세요)`; }, goal: { kind: 'bul' }, open: true, lines: [
     '여우구슬이 빛나는구나! 이 빛이면 쇠부리터의 금줄이 풀린다.',
     '명심하거라. 껍질이 남아 있으면 칼은 거의 먹히지 않는다. 네 불 기술과 불 요괴로 껍질을 녹이고, 녹아내린 틈에 몰아쳐라.',
     '녹은 놈은 쇠더미를 삼켜 껍질을 되찾으려 할 게다. 쇠더미가 다 없어지면 껍질도 반밖에 못 돋지.'] },
@@ -1168,9 +1303,9 @@ window.JOBS = {
   trial: [null, { zone: '대숲', n: 12 }, { zone: '안개 벌', land: '도깨비 장', n: 14 }, { zone: '궁궐 안', land: '폐궁 우물골', region: 'palace', n: 12, duel: true }],
   oldZone: [null, '대숲', '용소 계곡', '설령'], // 6·12·18레벨 때 받은 시험(저장에 zone이 없다)은 받은 곳에서 그대로 끝낸다
   lines: {
-    sword: { name: '칼의 길', tag: 'slash', how: '칼 기술(Z·X·C)이나 비기로', col: '#9cd0ff',
+    sword: { name: '칼의 길', tag: 'slash', get how() { return `칼 기술(${K('slash')}·${KXC()})이나 비기로`; }, col: '#9cd0ff',
       names: ['환도객', '별운검', '검선'],
-      desc: '칼날이 세지고 X·C로 가까이서 넓게 벤다. 뛰어들며 베는 비기',
+      get desc() { return `칼날이 세지고 ${K('x')}·${KJ('c', '으로/로')} 가까이서 넓게 벤다. 뛰어들며 베는 비기`; },
       x: ['', '불칼', '불칼', '불칼'], c: ['', '물결 베기', '물결 베기', '물결 베기'], xd: '불붙은 칼로 앞을 넓게 벤다 (불 기운)', cd: '한 바퀴 돌며 둘레를 베고 밀어낸다 (물 기운)',
       z: ['칼날', '환도 베기', '별운 베기', '검선 베기'],
       art: ['돌진 베기', '회오리 베기', '천검'],
@@ -1178,9 +1313,9 @@ window.JOBS = {
       lines: ['칼을 고른 게냐. 칼은 마음이 흔들리면 같이 흔들린다.', '대숲에 가서 네 칼로 요괴를 쓰러뜨려 보아라. 부적에 기대지 말고.'],
       done: ['칼끝이 곧아졌구나. 이제 너를 {name} 부르마.'],
       unite: '칼바람 진' },
-    talis: { name: '부적의 길', tag: 'talis', how: '불꽃부·물결부(X·C)나 비기로', col: '#ffb070',
+    talis: { name: '부적의 길', tag: 'talis', get how() { return `불꽃부·물결부(${KXC()})나 비기로`; }, col: '#ffb070',
       names: ['부적사', '도사', '진인'],
-      desc: '부적을 멀리 던진다. X 불꽃부, C 물결부. 벼락을 내리는 비기',
+      get desc() { return `부적을 멀리 던진다. ${K('x')} 불꽃부, ${K('c')} 물결부. 벼락을 내리는 비기`; },
       xd: '불 기운 부적을 멀리 던진다', cd: '물 기운 물결을 앞으로 보낸다',
       x: ['불꽃부', '불꽃부', '세 갈래 불꽃', '다섯 갈래 불꽃'], c: ['물결부', '물결부', '큰 물결부', '바다 물결'],
       art: ['뇌전부', '쇠사슬 뇌전부', '구천 뇌전부'],
@@ -1190,7 +1325,7 @@ window.JOBS = {
       unite: '오방 부적진' },
     spirit: { name: '요괴의 길', tag: 'ally', how: '동료나 부른 요괴가', col: '#9ce090',
       names: ['요괴지기', '박수무당', '만신'],
-      desc: '동료가 세지고 X·C로 요괴를 불러 대신 싸우게 한다. 동료를 살리는 비기',
+      get desc() { return `동료가 세지고 ${K('x')}·${KJ('c', '으로/로')} 요괴를 불러 대신 싸우게 한다. 동료를 살리는 비기`; },
       x: ['', '도깨비불', '도깨비불', '도깨비불'], c: ['', '물귀신', '물귀신', '물귀신'], xd: '도깨비불을 불러 잠시 불을 쏘게 한다 (불 기운)', cd: '물귀신을 불러 잠시 둘레를 휩쓸게 한다 (물 기운)',
       art: ['신장 부르기', '넋 부르기', '만신굿'],
       artDesc: ['동료의 체력을 채운다', '동료의 체력을 더 채우고 쓰러진 동료를 일으킨다', '동료를 일으키고 잠시 동료 공격이 1.5배가 된다'],
@@ -1217,20 +1352,23 @@ window.TALENTS = {
   blade: ['날붙이', '칼 기술과 칼 비기 피해 +6%', 0.06, 'sword1'],
   stance: ['굳은 자세', '칼을 맞힌 뒤 2초 동안 받는 피해 −2%', 0.02, 'sword1'],
   heavy: ['큰 일격', '3연격 마지막 일격 피해 +3%', 0.03, 'sword2'],
-  flow: ['흘려 구르기', '굴러서 공격을 피하면 X·C 대기 −0.2초', 0.2, 'sword2'],
-  keen: ['맑은 칼끝', '칼로 치명타를 내면 X·C·비기 대기 −0.1초', 0.1, 'sword3'],
+  get flow() { return ['흘려 구르기', `굴러서 공격을 피하면 ${KXC()} 대기 −0.2초`, 0.2, 'sword2']; },
+  get keen() { return ['맑은 칼끝', `칼로 치명타를 내면 ${KXC()}·비기 대기 −0.1초`, 0.1, 'sword3']; },
+  reach: ['칼 기운', '칼과 칼 기술, 칼 비기가 닿는 거리 +2%', 0.02, 'sword3'],
   // 부적의 길
   ink: ['부적 글씨', '불꽃부·물결부와 부적 비기 피해 +6%', 0.06, 'talis1'],
-  thrift: ['먹 아끼기', 'X·C를 다시 쓰는 시간 −1%', 0.01, 'talis1'],
+  get thrift() { return ['먹 아끼기', `${K('x')}·${KJ('c', '을/를')} 다시 쓰는 시간 −1%`, 0.01, 'talis1']; },
   bolt: ['벼락 글씨', '벼락 비기 피해 +4%', 0.04, 'talis2'],
   stride: ['부적 걸음', '부적을 던진 뒤 1초 동안 걷는 속도 +3%', 0.03, 'talis2'],
   bind: ['매듭 글씨', '묶이거나 멍한 요괴에게 부적 피해 +6%', 0.06, 'talis3'],
+  wide: ['너른 글씨', '불꽃부와 물결부가 닿는 범위 +2%', 0.02, 'talis3'],
   // 요괴의 길
   call: ['부름 다지기', '부른 요괴가 머무는 시간 +3%', 0.03, 'spirit1'],
   care: ['보살핌', '동료가 받는 피해 −2%', 0.02, 'spirit1'],
-  cheer: ['신바람', '동료기(S)를 다시 쓰는 시간 −2%', 0.02, 'spirit2'],
+  get cheer() { return ['신바람', `동료기(${K('ally')})를 다시 쓰는 시간 −2%`, 0.02, 'spirit2']; },
   link: ['넋 잇기', '비기로 일어난 동료의 체력 +4%', 0.04, 'spirit2'],
   hold: ['질긴 인연', '동료가 쓰러질 때 체력 8%로 한 번 버틴다', 0.08, 'spirit3'],
+  gut: ['굿 장단', '만신굿이 이어지는 시간 +0.3초', 0.3, 'spirit3'],
 };
 
 // 특기: 전직할 때마다 둘 가운데 하나를 고른다. 점수를 쓰지 않고 저절로 나온다. [이름, 설명, 열리는 전직]  수치는 위 tune의 perk_*
@@ -1239,14 +1377,20 @@ window.PERKS = {
   shield: ['물결 방패', '물결 베기 뒤 1.5초 동안 받는 피해 −20%', 'sword1'],
   twin: ['두 번 도는 회오리', '회오리 베기가 30% 힘으로 한 번 더 돈다', 'sword2'],
   pull: ['끌어당기는 회오리', '회오리 베기가 둘레 요괴를 끌어모은다 (보스 제외)', 'sword2'],
+  finish: ['마무리 천검', '체력이 40% 아래인 요괴에게 천검이 80% 더 아프다', 'sword3'],
+  dusk: ['천검의 그늘', '천검을 쓴 뒤 3초 동안 받는 피해 −25%', 'sword3'],
   spark: ['튀는 불꽃', '불꽃부가 터지면 옆 요괴 하나에게 30% 힘으로 튄다', 'talis1'],
   wet: ['젖은 부적', '물결부에 맞은 요괴가 2초 동안 느려진다 (보스 제외)', 'talis1'],
   echo: ['되돌이 벼락', '첫 요괴에게 벼락이 40% 힘으로 한 번 더 내린다', 'talis2'],
   ward: ['부적 결계', '비기를 쓴 뒤 2초 동안 받는 피해 −25%', 'talis2'],
+  mark: ['구천 표식', '벼락 비기에 맞은 요괴가 5초 동안 불꽃부·물결부에 10% 더 다친다', 'talis3'],
+  knot: ['긴 매듭', '벼락이 묶는 시간 +1초, 비기 뒤 4초 동안 나와 동료가 받는 피해 −10%', 'talis3'],
   blast: ['터지는 도깨비불', '도깨비불이 나타날 때 둘레에서 한 번 터진다', 'spirit1'],
   shade: ['물귀신 그늘', '부른 물귀신 곁에 있는 동안 받는 피해 −15%', 'spirit1'],
   repay: ['되갚는 넋', '비기로 일어난 동료의 공격이 5초 동안 +25%', 'spirit2'],
   share: ['나누는 넋', '비기를 쓰면 나도 체력 10%를 채운다', 'spirit2'],
+  zeal: ['신명', '만신굿이 이어지는 동안 부른 요괴의 피해 +30%', 'spirit3'],
+  fence: ['큰 울타리', '만신굿이 이어지는 동안 나와 동료가 받는 피해 −20%', 'spirit3'],
 };
 
 // 마을 사람 부탁: 사람마다 차례로 이어지는 이야기. 단계마다 필요한 레벨(lv), 할 일(goal)과 보상. choice가 있으면 둘 중 하나를 고른다.
@@ -1259,7 +1403,7 @@ window.ERRANDS = {
       goal: { kind: 'kind', k: 'club', n: 4 }, hint: '몽둥이 도깨비 4마리', done: '놈들 방망이를 몇 개 주워 왔네. 이건 자네 몫일세.', reward: { gold: 120, xp: 200, seals: 3 } },
     { title: '엽전 꾸러미', lv: 4, lines: ['도깨비가 떨군 엽전 꾸러미가 나왔는데, 주막 장부를 보니 보부상 것 같아.', '자네가 찾은 거니 자네가 정하게. 어떻게 할 텐가?'],
       choice: [
-        { name: '보부상에게 돌려준다', desc: '보상: 보부상의 감사 (봉인부 6, 약재 3)', reply: '역시 자네는 바른 사람이군. 보부상이 꼭 갚겠다더군.', reward: { seals: 6, potions: 3, xp: 150 }, flag: 'honest' },
+        { name: '보부상에게 돌려준다', desc: '보상: 보부상의 감사 (봉인부 6, 중급 약재 3)', reply: '역시 자네는 바른 사람이군. 보부상이 꼭 갚겠다더군.', reward: { seals: 6, potions: 3, xp: 150 }, flag: 'honest' },
         { name: '나라에 바친다', desc: '보상: 관아 포상금 (엽전 300)', reply: '관아에 넣겠네. 포상금은 자네 몫이야.', reward: { gold: 300, xp: 150 } }] },
     { title: '고갯길의 장승', lv: 6, lines: ['고갯길 장승이 밤마다 자리를 옮긴다는 소문이 있어. 장꾼들이 길을 잃는다네.', '장승 귀신 5마리를 잡아 주게. 그러면 길이 다시 곧아질 게야.'],
       goal: { kind: 'kind', k: 'jang', n: 5 }, hint: '장승 귀신 5마리', done: '길이 곧아졌다고 장꾼들이 난리야! 이건 관아에서 내린 칼이네.', reward: { gold: 200, xp: 400, gear: 2 } },

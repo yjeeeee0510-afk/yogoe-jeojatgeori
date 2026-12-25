@@ -5,18 +5,20 @@
 // index.html이 BOSSX.ogongN·BOSSX.yeoksinN의 함수들을 부른다 (boss-yeoksin.js와 같은 꼴). state·tune 같은 것은 모두 index.html의 것이다.
 (() => {
   const D = () => REGION.BOSS, cd = v => v * (0.85 + rng() * 0.3), base = window.BOSSX.yeoksin;
-  const grow = key => state.bossWon[key] ? 1 + Math.max(0, state.p.lv - D().lv) * tune.nboss_grow : 1; // 다시 겨룰 때
+  const grow = key => state.bossWon[key] && BTIER.now() === 1 ? 1 + Math.max(0, state.p.lv - D().lv) * tune.nboss_grow : 1; // 초급으로 다시 겨룰 때. 중급·고급은 BTIER가 레벨을 맞추므로 겹치지 않게 한다
   const glow = (x, y, r, a, c = [255, 170, 80]) => { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a; ctx.drawImage(glowSpr(...c), x - r, y - r, r * 2, r * 2); ctx.restore(); };
   /** 새 싸움의 보스 하나 */
   const boss = (kind, hp, atk, def, more) => { const at = D().at, k = grow(kind), h = Math.round(hp * k); return { side: 'enemy', boss: true, kind, x: (at[0] + 0.5) * TS, y: (at[1] + 0.5) * TS, hp: h, hpMax: h, ghost: h, atk: atk * k, def, type: D().type, phase: 1, face: -1, hurt: 0, act: 0, t: 0, walk: 0, tele: null, target: null, retarget: 0, dead: false, ...more }; };
   const retarget = (R, dt) => { const f = R.boss; f.retarget -= dt; if (f.retarget <= 0 || !f.target || f.target.hp <= 0 || f.target.dead || f.target.down) { f.retarget = 3; const tank = R.bots[0], fr = friends().filter(x => x !== tank); f.target = tank.hp > 0 && rng() < tune.tank_taunt ? tank : fr.length ? fr[Math.floor(rng() * fr.length)] : tank; } return f.target; };
   /** 이겼다: 처음에는 큰 보상, 다음부터는 작은 보상과 기록 */
   function won(R, key, name) {
-    const f = R.boss, p = state.p, first = !state.bossWon[key], B = D(); f.dead = true; f.hp = 0; f.under = 0; f.stuck = 0; R.fakes = []; R.pools = []; R.fog = 0; R.water = 0; if (state.night) state.night.extra = []; sfx.sealed(); sfx.victory(); state.shake = 12;
-    gainXp(Math.round(xpNeed(Math.min(p.lv, B.lv)) * B.xpF * (first ? 1 : tune.nboss_again))); p.gold += Math.round(B.gold * (first ? 1 : tune.nboss_again)); const it = makeGear(p.lv + 1, first ? 3 : 2); p.bag.push(it); if (first) p.potions += 4;
+    const f = R.boss, p = state.p, first = BTIER.first(key), B = D(); f.dead = true; f.hp = 0; f.under = 0; f.stuck = 0; R.fakes = []; R.pools = []; R.fog = 0; R.water = 0; if (state.night) state.night.extra = []; sfx.sealed(); sfx.victory(); state.shake = 12;
+    gainXp(Math.round(xpNeed(Math.min(p.lv, B.lv)) * B.xpF * (first ? 1 : tune.nboss_again))); p.gold += Math.round(B.gold * (first ? 1 : tune.nboss_again)); const it = makeGear(p.lv + 1, first ? 3 : 2); p.bag.push(it); if (first) potAdd(tune.pot_t_boss, 4);
     toast(`${name}에게서 얻은 ${it.name} (${EQN()}에서 끼기)`, GEAR.rarity_col[it.r], 5); sfx.rare();
-    state.bossWon[key] = true; state.lastBoss = key; questAuto(); save(); events.push({ t: key + '_won' }); state.raidWin = 1.6;
+    if (setOfBoss(key)) bossMats(setOfBoss(key)); state.bossWon[key] = true; state.lastBoss = key; questAuto(); save(); events.push({ t: key + '_won' }); state.raidWin = 1.6;
   }
+
+  window.NBOSS = { cd, grow, glow, boss, retarget, won }; // boss-night2.js도 쓴다
 
   // ---- 그믐 괴오공 ----
   const posts = () => REGION.LAIR_POSTS.map(([x, y], i) => ({ i, x: x * TS, y: y * TS }));

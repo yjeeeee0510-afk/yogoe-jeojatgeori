@@ -139,7 +139,7 @@
   const wettable = e => !e.dead && e.st !== 'seal' && (blazing(e) || !!(YOKAI[e.kind] && YOKAI[e.kind].wet && YOKAI[e.kind].wettable(e)));
   function fill() {
     const s = S(); s.n = tune.jar_max; sfx.wave(); burst(state.p.x, state.p.y - 40, '#9ce0ff', 14, 150); pop(state.p.x, state.p.y - 100, '물동이를 채웠다', '#9ce0ff', 18); events.push({ t: 'fill' });
-    if (!s.told) { s.told = true; toast(`불길과 불붙은 요괴 곁에서 ${keyN('F를', '금빛 버튼을')} 누르면 물을 끼얹는다`, '#9ce0ff', 4); }
+    if (!s.told) { s.told = true; toast(`불길과 불붙은 요괴 곁에서 ${keyN(KJ('act', '을/를'), '금빛 버튼을')} 누르면 물을 끼얹는다`, '#9ce0ff', 4); }
   }
   function splash(x, y) { for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2, v = 150 + rng() * 130; state.fx.push({ k: 'pt', x, y: y - 40, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.6 - 130, col: i % 3 ? '#6ac0f8' : '#e4f6ff', r: 5, t: 0, life: 0.5 }); } }
   /** 둘레에 물을 끼얹는다. 꺼진 불의 수를 돌려준다 */
@@ -304,7 +304,7 @@
   const region = { id: 'palace', town: '우물골', OX: 0, OY: 0, MW: W, MH: H, START: px(START), HOUSES, yard: YARD, BOARD, WELL, TENTS: [], HEALER: px(HEALER), NPCS: NPCS.map(n => ({ ...n, ...px(n.at) })), SIGHTS, HERB_SPOTS: [], BUL_PILES: [], PROPS: [], PACKS, bots: false, view: [27, 74], tallWalls: true, xpCap: 63,
     zoneOf, build, paint, scenery, over, lights, hud, tick, use, hit, feast, shops, drawFind, HAIRPINS, WORK, WELLS, LAIR_WELLS, WARPS, FIRES, water: { S, fill, pour, splash, flame, wayOpen }, cave: () => false, safe: new Set(['우물골', '옛 궁길', '불탄 탑 터']), ropes: [{ x: 122, y: 27 }], BOSS, LAIR, bossKey: 'jigwi', PLAY: window.PLAY_PALACE || {},
     lair: { zone: '불탄 탑 터', open: '불탄 탑 터의 금줄이 풀렸다', chat: '불탄 탑 터의 금줄이 풀렸습니다! 그을린 뒤뜰 북쪽으로 가세요' },
-    healer: { name: '쑥탕 솥 · 치유', say: '쑥 달인 물에 몸이 개운해졌다 (동료도 회복, 약재 2개까지 채움)', draw: (x, y, t) => drawKettle(x, y, t, 0) },
+    healer: { name: '쑥탕 솥 · 치유', say: '쑥 달인 물에 몸이 개운해졌다 (동료도 회복, 중급 약재 2개까지 채움)', draw: (x, y, t) => drawKettle(x, y, t, 0) },
     boost: { water: [4, 1.7, 110], eoduk: [2.6, 1.7, 112], wisp: [5, 1.9, 120] }, // 낮은 지역 요괴를 이 지역에 맞게: [체력 배율, 공격 배율, 경험치]
     finds: withNpc({ bits: { name: '그을린 비단 조각', col: '#e07a8c', done: '비단 조각을 다 모았다 · 늙은 상궁에게 보여 주세요' }, sams: { npc: 'umulji', name: '두레박', col: '#e0b070', done: '두레박을 다 찾았다 · 우물지기 할아버지에게 돌아가세요' }, hairpins: { npc: 'sanggung', name: '은비녀', col: '#d8e4f4', done: '은비녀를 다 찾았다 · 늙은 상궁에게 돌아가세요' } }),
     goalAt: { '무너진 궐문': [27, 42, '무너진 궐문'], '연못 뜰': [61, 30, '연못 뜰'], '빈 전각': [76, 59, '빈 전각'], '바위 뜰': [112, 79, '바위 뜰'], '그을린 뒤뜰': [121, 48, '그을린 뒤뜰'], jigwi: [122, 28, '불탄 탑 터'] },

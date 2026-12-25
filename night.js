@@ -1,18 +1,25 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 // 깊은 밤 (DEEP-DEV-001): 이미 있는 마을의 밤. 땅·집·사람은 낮 지역 것을 그대로 쓰고 요괴 레벨·퀘스트·이야기·부탁만 제 것을 가진다.
 // 밤 지역의 이름표는 낮 id 뒤에 N을 붙인다 (jangseung → jangseungN). 진행은 state.rp[밤 id]에 따로 남아 낮의 진행은 그대로다.
+// 마을마다 더하는 규칙 (TO100-DEV-001): cold 설피마을의 추위(눈밭에 오래 있으면 등불이 작아지고 모닥불·켠 등 곁에서 커진다), hues 도깨비 장의 세 빛깔 등(켤 때마다 불·물·나무로 바뀌고, 그 빛 안의 요괴에게 같은 속성 기술이 더 세다).
 // 규칙: 사냥꾼의 등불 둘레는 늘 환하고, 길가의 등을 '확인'으로 켜면 night_post_time초 동안 둘레가 환하다. 빛 안의 요괴는 모습이 드러나고 느려진다.
 //       어둠 속 요괴는 눈빛만 보이고, 눈빛이 붉어진 뒤 덮친다. 붉은 범위 표시와 글자는 어둠에 가리지 않는다. 수치는 config.js 「깊은 밤」.
 const NIGHT = (() => {
   const HABIT = {}; // 요괴 종류 → 밤 버릇 (night-foes.js)
   const SPEC = {}; // 밤 id → { day, altar, lamps, open }
   const clamp = v => Math.max(0, Math.min(1, v));
+  /** 세 빛깔 등: 속성 글자, 등빛, 빛무리 */
+  const HUE = [{ n: '불', c: ['#ff8a5a', '#ffe0c0', '#c23a24'], g: [255, 110, 70] }, { n: '물', c: ['#6ab8ff', '#e0f4ff', '#2a5ab8'], g: [90, 160, 255] }, { n: '나무', c: ['#8ae07a', '#eaffdc', '#3a8a34'], g: [110, 230, 110] }];
+  /** 지금 지역의 모닥불 자리 (추운 밤에만), px */
+  const fires = () => cave() ? state.dun.floor >= tune.night_cave_floor2 && !(S().out > 0) ? [{ x: CAVE_ROOM.cx * TS, y: CAVE_ROOM.cy * TS }] : [] : REGION.cold ? REGION.FIRES.map(([x, y]) => ({ x: (x + 0.5) * TS, y: (y + 0.9) * TS })) : []; // 끝없는 굴 깊은 층에는 한가운데 화로가 하나 있다
+  /** 요괴 종류의 밤 버릇. deep이면 끝없는 굴에서는 night_cave_floor2층부터 */
+  const habitOf = k => { const h = HABIT[k]; return h && !(h.deep && cave() && state.dun.floor < tune.night_cave_floor2) ? h : null; };
   /** 지금 밤 지역인가 */
   const cave = () => inEndless() && state.dun.floor >= tune.night_cave_floor && !!state.bossWon.keunbaem; // 끝없는 굴 깊은 층: 불이 꺼져 있고 요괴가 밤 버릇을 쓴다
   const on = () => !!REGION.night || cave();
   const posts = () => cave() ? [] : REGION.LAMPS || []; // 켤 수 있는 등
   /** 지금 지역의 밤 상태. 지역을 옮기면 새로 만든다 (저장하지 않는다) */
-  const S = () => (state.night && state.night.id === (cave() ? 'cave' : REGION.id) ? state.night : (state.night = { id: cave() ? 'cave' : REGION.id, lit: {}, k: null, lamp: 1, extra: [] }));
+  const S = () => (state.night && state.night.id === (cave() ? 'cave' : REGION.id) ? state.night : (state.night = { id: cave() ? 'cave' : REGION.id, lit: {}, hue: {}, chill: 0, k: null, lamp: 1, extra: [] }));
   const inTown = () => zoneAt(state.p.x, state.p.y) === REGION.town;
 
   // ---- 빛 ----
@@ -28,6 +35,7 @@ const NIGHT = (() => {
     for (const e of state.enemies) if (e.fire > 0 && !e.dead) L.push([e.x, e.y - 20, 130]); // 불을 물고 달아나는 삼족구
     const X = on() && state.work && REGION.PLAY[state.work.kind]; if (X && X.lamps) for (const q of X.lamps(state.work)) L.push(q); // 놀이가 켠 불 (play-night.js)
     for (const o of N.extra) L.push([o.x, o.y, o.r]);
+    for (const o of fires()) L.push([o.x, o.y - 20, tune.night_fire_r]);
     return L;
   }
   /** 그 자리가 얼마나 밝은가 0(어둠)~1(빛) */
@@ -39,17 +47,20 @@ const NIGHT = (() => {
   /** 어둠 속 요괴가 더 아프게 치는 배수 */
   const hurtMult = e => on() ? (1 + tune.night_dark_dmg * (1 - show(e))) * (1 + tune.night_gloom_dmg * (e.gloom || 0)) : 1;
   /** 사냥꾼이나 동료가 요괴를 칠 때 밤 버릇이 주는 피해 배수 */
-  const hit = (e, att) => on() && HABIT[e.kind] && HABIT[e.kind].onHit && !e.dead ? HABIT[e.kind].onHit(e, att) : 1;
+  function hit(e, att, aType) { const h = habitOf(e.kind); let m = h && h.onHit && !e.dead ? h.onHit(e, att) : 1; if (att === state.p && aType && REGION.hues && hueAt(e.x, e.y).includes(aType)) { m *= 1 + tune.night_hue_up; if (!(e.hueSay > state.t)) { e.hueSay = state.t + 1.2; pop(e.x + 30, e.y - 130, `${aType} 등불!`, TYPE_COL[aType], 18); } } return m; }
+  /** 그 자리를 비추는 세 빛깔 등의 속성들 */
+  function hueAt(x, y) { const N = S(), out = []; posts().forEach((o, i) => { if (!(N.lit[i] > 0)) return; const a = lampAt(o); if (Math.hypot(a.x - x, (a.y - y) * 1.1) < tune.night_post_r) out.push(HUE[N.hue[i] || 0].n); }); for (const o of N.extra) if (o.hue !== undefined && Math.hypot(o.x - x, (o.y - y) * 1.1) < o.r) out.push(HUE[o.hue].n); return out; }
   /** 어둠에서 커진 그슨대의 몸 크기 배수 */
-  const grow = e => 1 + tune.night_gloom_size * (e.gloom || 0);
+  const grow = e => 1 + tune.night_gloom_size * (e.gloom || 0) + tune.night_tall_size * (e.tall || 0) + (e.full > 0 ? 0.25 : 0);
   const slowed = {};
   /** 빛 안에서 느려진 요괴 자료. 밤이 아니거나 어둠 속이면 그대로 */
-  function stat(e) { const b = Y[e.kind]; if (!on() || show(e) < 0.5) return b; const v = b.speed * tune.night_slow, c = slowed[e.kind]; return c && c.speed === v ? c : slowed[e.kind] = Object.create(b, { speed: { value: v } }); }
+  function stat(e) { const b = Y[e.kind]; if (!on()) return b; if (e.tall > 0.05) return Object.create(b, { range: { value: b.range * (1 + tune.night_tall_reach * e.tall) }, speed: { value: b.speed * (show(e) < 0.5 ? 1 : tune.night_slow) } }); if (e.full > 0) return Object.create(b, { speed: { value: b.speed * tune.night_full_slow } }); if (show(e) < 0.5) return b; const v = b.speed * tune.night_slow, c = slowed[e.kind]; return c && c.speed === v ? c : slowed[e.kind] = Object.create(b, { speed: { value: v } }); }
 
   // ---- 어둠 속 요괴: 눈빛이 붉어진 뒤 곧게 덮친다 ----
   function brain(e, dt) {
+    if (e.kind === 'dungap' && e.hidden && REGION.night && !e.target && !e.aggro) return true; // 등으로 둔갑한 쥐는 꼼짝하지 않는다
     if (e.prey && REGION.PLAY.ward.prey(e, dt)) return true; // 등을 노리는 요괴
-    const lit = show(e), tg = e.target, habit = HABIT[e.kind];
+    const lit = show(e), tg = e.target, habit = habitOf(e.kind);
     if (habit && habit.brain && !e.hidden && !e.work && !e.prowl && !e.rush && habit.brain(e, dt, lit)) return true;
     if (e.rush) { const R = e.rush, s = Math.min(R.left, tune.night_rush_speed * dt), x = e.x, y = e.y; move(e, R.dx * s, R.dy * s, 16, 'enemy'); R.left -= s; e.walk += dt * 14;
       for (const f of friends()) if (!R.hit.includes(f) && dist(e, f) < 44) { R.hit.push(f); hurtFriend(f, e.atk * tune.enemy_atk_mult, e.type, tune.night_rush_mult); }
@@ -67,15 +78,24 @@ const NIGHT = (() => {
   function tick(dt) {
     const N = S(), want = inTown() ? tune.night_town : 1; N.k = N.k === null ? want : N.k + Math.max(-dt, Math.min(dt, want - N.k));
     for (const i in N.lit) if (N.lit[i] > 0 && (N.lit[i] -= dt) <= 0) { N.lit[i] = 0; const a = lampAt(posts()[i]); if (Math.hypot(a.x - state.p.x, a.y - state.p.y) < 500) pop(a.x, a.y - 110, '등이 꺼졌다', UI.dim, 16); }
-    if (!state.raid && N.extra.length) N.extra = [];
-    const L = lights(); N.boost = Math.max(0, (N.boost || 0) - dt); const sung = state.enemies.some(e => e.sing > 0 && !e.dead && dist(e, state.p) < 520), lampTo = state.raid && state.raid.lamp ? state.raid.lamp : sung ? tune.night_song_lamp : N.boost > 0 ? tune.night_ember_lamp : 1; N.lamp += Math.max(-dt * 0.8, Math.min(dt * 0.8, lampTo - N.lamp));
-    for (const e of state.enemies) { if (e.dead) continue; const h = HABIT[e.kind]; if (h && h.tick) h.tick(e, dt); const v = e.bared > 0 ? 1 : lightAt(e.x, e.y, L); e.lit = e.lit === undefined ? v : e.lit + Math.max(-dt * 4, Math.min(dt * 4, v - e.lit)); }
-    if (!N.told && !inTown()) { N.told = true; if (!state.nightHint) { state.nightHint = true; toast(`불빛 밖에서는 요괴의 눈빛만 보인다 · 장승 곁의 등은 ${KEYRO()} 켠다`, '#ffd890', 6); } }
+    if (!state.raid && N.extra.length) N.extra = []; if (N.out > 0) N.out -= dt;
+    if (REGION.cold) chillTick(dt, N);
+    const L = lights(); N.boost = Math.max(0, (N.boost || 0) - dt); const sung = state.enemies.some(e => e.sing > 0 && !e.dead && dist(e, state.p) < 520), lampTo = state.raid && state.raid.lamp ? state.raid.lamp : sung ? tune.night_song_lamp : (N.boost > 0 ? tune.night_ember_lamp : 1) * (1 - tune.night_chill * N.chill); N.lamp += Math.max(-dt * 0.8, Math.min(dt * 0.8, lampTo - N.lamp));
+    for (const e of state.enemies) { if (e.dead) continue; const h = habitOf(e.kind); if (h && h.tick) h.tick(e, dt); const v = e.bared > 0 ? 1 : lightAt(e.x, e.y, L); e.lit = e.lit === undefined ? v : e.lit + Math.max(-dt * 4, Math.min(dt * 4, v - e.lit)); }
+    if (!N.told && !inTown()) { N.told = true; if (!state.nightHint) { state.nightHint = true; toast(`불빛 밖에서는 요괴의 눈빛만 보인다 · 길가의 등은 ${KEYRO()} 켠다`, '#ffd890', 6); }
+      else if (REGION.hues && !state.hueHint) { state.hueHint = true; toast(`길가의 등은 ${KEYRO()} 켤 때마다 불·물·나무로 바뀐다 · 그 빛 안의 요괴에게 같은 속성 기술이 더 세다`, '#c8f0c0', 7); } }
+  }
+  /** 추위: 눈밭에 오래 있으면 등불이 작아진다. 체력은 깎지 않는다 */
+  function chillTick(dt, N) {
+    const p = state.p, warm = inTown() || !!state.raid || fires().some(o => Math.hypot(o.x - p.x, o.y - p.y) < tune.night_warm_r) || posts().some((o, i) => { if (!(N.lit[i] > 0)) return false; const a = lampAt(o); return Math.hypot(a.x - p.x, a.y - p.y) < tune.night_warm_r; }), was = N.chill;
+    N.warm = warm; N.chill = clamp(N.chill + (warm ? -dt / tune.night_warm_time : dt / tune.night_chill_time));
+    if (was < 0.5 && N.chill >= 0.5) { pop(p.x, p.y - 120, '으슬으슬…', '#bfe4ff', 20); if (!state.coldHint) { state.coldHint = true; toast('추워서 등불이 작아진다 · 모닥불이나 켠 등 곁에 서면 도로 커진다', '#bfe4ff', 6); } }
+    if (was > 0.02 && N.chill <= 0.02 && warm) pop(p.x, p.y - 120, '몸이 녹았다', '#ffd890', 18);
   }
   /** 등을 켠다 */
-  function light(i) { const a = lampAt(posts()[i]); S().lit[i] = tune.night_post_time; sfx.fire(); burst(a.x, a.y - 70, '#ffd070', 18, 170); pop(a.x, a.y - 120, '등을 켰다', '#ffd890', 18); events.push({ t: 'lamp', i }); }
+  function light(i, hue) { const a = lampAt(posts()[i]), N = S(); if (REGION.hues) { N.hue[i] = hue !== undefined ? hue : N.lit[i] > 0 ? ((N.hue[i] || 0) + 1) % 3 : N.hue[i] || 0; const h = HUE[N.hue[i]]; N.lit[i] = tune.night_post_time; sfx.fire(); burst(a.x, a.y - 70, h.c[0], 18, 170); pop(a.x, a.y - 135, `${h.n} 등불`, h.c[0], 20); events.push({ t: 'lamp', i }); return; } N.lit[i] = tune.night_post_time; sfx.fire(); burst(a.x, a.y - 70, '#ffd070', 18, 170); pop(a.x, a.y - 120, '등을 켰다', '#ffd890', 18); events.push({ t: 'lamp', i }); }
   /** 사냥꾼 곁의 켤 수 있는 등 번호, 없으면 -1 */
-  const lampNear = r => { let b = -1, bd = r; posts().forEach((o, i) => { const a = lampAt(o), d = Math.hypot(a.x - state.p.x, a.y - state.p.y); if (d < bd && !(S().lit[i] > tune.night_post_time * 0.5)) { bd = d; b = i; } }); return b; };
+  const lampNear = r => { let b = -1, bd = r; posts().forEach((o, i) => { const a = lampAt(o), d = Math.hypot(a.x - state.p.x, a.y - state.p.y); if (d < bd && (REGION.hues || !(S().lit[i] > tune.night_post_time * 0.5))) { bd = d; b = i; } }); return b; };
 
   // ---- 당산 등: 마을에서 낮과 밤을 고른다 ----
   const pairOf = id => Object.keys(SPEC).find(n => n === id || SPEC[n].day === id);
@@ -83,7 +103,7 @@ const NIGHT = (() => {
   const opened = n => SPEC[n].open();
   function use() {
     const a = altarAt(), p = state.p; if (a && opened(a.n) && Math.hypot(a.x - p.x, a.y - p.y) < 95) return { label: '당산 등', fn: openAltar };
-    if (!on()) return null; const i = lampNear(85); return i < 0 ? null : { label: S().lit[i] > 0 ? '등불 돋우기' : '등 켜기', fn: () => light(i) };
+    if (!on()) return null; const i = lampNear(85); return i < 0 ? null : { label: REGION.hues && S().lit[i] > 0 ? `${HUE[((S().hue[i] || 0) + 1) % 3].n} 등불로 바꾸기` : S().lit[i] > 0 ? '등불 돋우기' : '등 켜기', fn: () => light(i) };
   }
   const LEVEL = ['어둡게', '보통', '밝게'], KEY = 'yogoe-jeojatgeori-night';
   let level = (() => { try { const v = parseInt(localStorage.getItem(KEY), 10); return v >= 0 && v < 3 ? v : 1; } catch (e) { return 1; } })();
@@ -96,11 +116,12 @@ const NIGHT = (() => {
     SHOPS.dangsan = { hello: night ? '당산나무 아래 큰 등이 어둠 속에서 타고 있다. 등을 끄면 날이 밝는다.' : '당산제 날 밤에 꺼진 등이다. 불을 붙이면 마을이 깊은 밤으로 든다.', rows: () => [
       { name: night ? '낮으로 돌아가기' : '깊은 밤으로 들어가기', desc: night ? `${town}의 낮. 요괴와 퀘스트가 낮의 것으로 돌아온다` : `${town}의 밤. 레벨 ${SPEC[n].lv[0]}~${SPEC[n].lv[1]}의 요괴가 나온다. 언제든 이 등으로 돌아올 수 있다`, cost: 0, buy: () => { const no = travelBlock(); if (no) { state.shop.msg = no; return; }
         state.shop = null; state.mode = 'world'; const p = state.p; state.nightSeen = true; startTravel(night ? SPEC[n].day : n, [p.x / TS, p.y / TS], night ? `${town}의 낮` : `${town}의 깊은 밤`, night ? '등을 끄자 날이 밝아 온다' : '등에 불을 붙이자 해가 숨는다'); } },
-      { name: `밤 밝기: ${LEVEL[level]}`, desc: '밤의 먼 곳이 얼마나 어두운지 바꾼다. 잠시 멈춤 화면에서도 좌우 방향키로 바꿀 수 있다', cost: 0, buy: () => { setLevel(1); state.shop.msg = `밤 밝기를 '${LEVEL[level]}'로 바꿨다.`; } }] };
+      { name: `밤 밝기: ${LEVEL[level]}`, desc: '밤의 먼 곳이 얼마나 어두운지 바꾼다. 잠시 멈춤의 환경설정에서도 바꿀 수 있다', cost: 0, buy: () => { setLevel(1); state.shop.msg = `밤 밝기를 '${LEVEL[level]}'로 바꿨다.`; } }] };
     openShop({ id: 'dangsan', name: '당산 등', kind: 'dangsan' });
   }
   /** 밤이 처음 열렸을 때 마을에서 한 번 알린다 */
   function news() {
+    for (const [n, s] of [['seolpiN', '설피마을'], ['dokjangN', '도깨비 장']]) if (SPEC[n] && opened(n) && !(state.nightTold || {})[n] && zoneAt(state.p.x, state.p.y) === REGION.town && !state.raid && !state.travel) { state.nightTold = { ...state.nightTold, [n]: true }; if (state.region !== n) { toast(`${s}의 당산 등이 꺼졌다는 소식이 왔다 · 역참에서 ${s}로 가 보세요`, '#ffd890', 7); addChat(null, `${s}의 당산 등에서 깊은 밤으로 들어갈 수 있습니다`, '#ffd890'); } return; }
     if (state.nightNews || state.nightSeen || !opened('jangseungN') || zoneAt(state.p.x, state.p.y) !== REGION.town || state.raid || state.travel) return;
     state.nightNews = true; toast('장승골의 당산 등이 꺼졌다는 소식이 왔다 · 장승골 당산나무로 가 보세요', '#ffd890', 7); addChat(null, '장승골 당산나무 아래에서 깊은 밤으로 들어갈 수 있습니다', '#ffd890');
   }
@@ -114,11 +135,14 @@ const NIGHT = (() => {
     if (s > 0 && !plain) bar(x - 21, y + 6, 42, 5, s / tune.night_post_time, null, '#ffc060');
   }
   /** 등불인 척하는 장자마리를 그린다. 그렸으면 true */
-  function disguise(e, t) { if (!on() || !e.hidden || e.kind !== 'jangja' || e.st === 'seal') return false; const b = NIGHT.blue(e, t); drawFire(e.x, e.y, tune.night_post_time * 0.8, t, b); return true; }
-  function drawLamp(x, y, s, t, plain) { // 장대에 매단 등. s: 남은 시간(초), 0이면 꺼짐
+  function disguise(e, t) { if (!on() || !e.hidden || e.st === 'seal') return false; if (e.kind === 'dungap' && REGION.night) { fakeLamp(e, t); return true; } if (e.kind !== 'jangja') return false; const b = NIGHT.blue(e, t); drawFire(e.x, e.y, tune.night_post_time * 0.8, t, b); return true; }
+  function fakeLamp(e, t) { // 등으로 둔갑한 쥐: 켜진 등처럼 서 있지만 장대 밑에서 꼬리가 살랑거린다
+    const h = HUE[(e.hx * 7 + e.hy) % 3 | 0], q = brush(e.x + 21, e.y), s = Math.round(Math.sin(t * 5 + e.hx) * 1.5) * 3; drawLamp(e.x, e.y, 999, t, true, h); q(INK, -12, -12, 27, 9); q('#c08a80', -12, -9, 24, 3); q(INK, 9, -21 + s, 12, 15); q('#c08a80', 12, -18 + s, 6, 9); q(INK, 18, -27 + s, 9, 12); q('#c08a80', 18, -24 + s, 6, 6);
+  }
+  function drawLamp(x, y, s, t, plain, hue) { // 장대에 매단 등. s: 남은 시간(초), 0이면 꺼짐
     const f = brush(x, y), lit = s > 0 && !(s < 6 && Math.floor(t * 9) % 4 === 0), sw = Math.round(Math.sin(t * 1.7 + x)) * 3; shadowAt(x, y, 24);
     f(INK, -6, -114, 12, 114); f('#6a4428', -3, -111, 6, 108); f('#8e5e38', -3, -111, 3, 108); f(INK, -6, -117, 36, 9); f('#6a4428', -3, -114, 30, 3); f(INK, 21 + sw / 3, -108, 3, 9);
-    const q = (c, a, b, w, h) => f(c, a + sw, b, w, h); q(INK, 9, -99, 27, 42); q('#8a3a2c', 12, -96, 21, 6); q('#8a3a2c', 12, -66, 21, 6); q(lit ? '#ffd870' : '#3a3448', 12, -90, 21, 24); if (lit) q('#fff6d0', 18, -87, 9, 15); q(lit ? '#c8803a' : '#241f30', 18, -90, 3, 24); q(INK, 18, -57, 9, 6);
+    const q = (c, a, b, w, h) => f(c, a + sw, b, w, h); q(INK, 9, -99, 27, 42); q('#8a3a2c', 12, -96, 21, 6); q('#8a3a2c', 12, -66, 21, 6); q(lit ? hue ? hue.c[0] : '#ffd870' : '#3a3448', 12, -90, 21, 24); if (lit) q(hue ? hue.c[1] : '#fff6d0', 18, -87, 9, 15); q(lit ? hue ? hue.c[2] : '#c8803a' : '#241f30', 18, -90, 3, 24); q(INK, 18, -57, 9, 6); if (lit && hue) textO(hue.n, px3(x) + 22, px3(y) - 128, 18, hue.c[0], 'center', true);
     if (s > 0 && !plain) bar(x - 21, y + 6, 42, 5, s / tune.night_post_time, null, '#ffc060');
   }
   function drawAltar(x, y, lit, t) { // 당산 등: 돌 받침 위의 큰 등
@@ -127,8 +151,9 @@ const NIGHT = (() => {
   }
   /** 마을에 선 당산 등과 길가의 등을 세운다 */
   function scenery(L, t, near) {
+    if (cave()) for (const o of fires()) L.push({ y: o.y, d: () => drawFire(o.x, o.y, 999, t, false, true) });
     const a = altarAt(); if (a && opened(a.n) && near(a.x, a.y)) L.push({ y: a.y, d: () => { drawAltar(a.x, a.y, on(), t); nameTag('당산 등', a.x, a.y - 156, '#ffd890'); if (!on() && !state.nightSeen) seal(a.x, a.y - 192 - (Math.floor(t * 4) % 2) * 4, 34, '!', '#c89a20'); } });
-    if (on()) posts().forEach((o, i) => { const q = lampAt(o); if (near(q.x, q.y)) L.push({ y: q.y, d: () => (REGION.fireLamp ? drawFire : drawLamp)(q.x, q.y, S().lit[i] || 0, t) }); });
+    if (on()) posts().forEach((o, i) => { const q = lampAt(o); if (near(q.x, q.y)) L.push({ y: q.y, d: () => (REGION.fireLamp ? drawFire : drawLamp)(q.x, q.y, S().lit[i] || 0, t, false, REGION.hues ? HUE[S().hue[i] || 0] : null) }); });
   }
   let DARK = null, HOLE = null;
   function hole() { // 가운데는 환하고 가장자리로 스러지는 둥근 빛
@@ -152,17 +177,22 @@ const NIGHT = (() => {
     const v = 1 - show(e); if (e.dead || v < 0.08 || e.hidden) return; const sp = A.SPR[e.kind] && A.SPR[e.kind].idle; if (!sp) return;
     const [hy, fx, gap] = EYES[e.kind] || EYES.def, q = (e.leader ? 3 : CPX) * (Y[e.kind].big || 1) * grow(e), h = (sp.h * hy + (A.SPR[e.kind].float || 0)) * q, x = px3(e.x + (e.face || 1) * fx), y = px3(e.y - h), red = e.prowl > 0 || e.rush || e.tele, wink = !red && (t + hash(Math.round(e.hx), Math.round(e.hy)) * 9) % 3.7 < 0.14;
     ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = v * (red ? 0.75 + 0.25 * Math.sin(t * 22) : 0.55); const r = red ? 46 : 27; ctx.drawImage(red ? glowSpr(255, 50, 30) : glowSpr(255, 210, 110), x - r, y - r, r * 2, r * 2); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = v;
+    if (e.twin > 0.3 && state.p) { const o = twinAt(e), X = px3(o.x), Yt = px3(o.y - h); ctx.globalAlpha = v * 0.9; for (const s of [-1, 1]) { ctx.fillStyle = red ? '#ff3a24' : '#ffd868'; ctx.fillRect(X + px3(s * gap / 2) - 3, Yt - 3, 6, 6); } }
     if (!wink) for (const s of [-1, 1]) { const a = x + px3(s * gap / 2) - 3, w = e.leader ? 9 : 6; ctx.fillStyle = red ? '#ff3a24' : '#ffd868'; ctx.fillRect(a, y - 3, w, red ? 9 : 6); ctx.fillStyle = red ? '#ffd0b0' : '#fffbe0'; ctx.fillRect(a, y - 3, 3, 3); }
     ctx.globalAlpha = 1;
   }
+  /** 달걀귀의 가짜가 선 자리: 사냥꾼을 사이에 두고 마주 본다 */
+  const twinAt = e => ({ x: state.p.x * 2 - e.x, y: state.p.y * 2 - e.y });
   /** 어둠과 빛 위에 또렷하게 그릴 것: 눈빛 */
   function over(cx, cy, t) { for (const e of state.enemies) if (e.x > cx - 60 && e.x < cx + W + 60 && e.y > cy - 20 && e.y < cy + H + 160) { eyes(e, t); const T = e.tele && e.tele.beak && e.tele;
     if (T && !e.dead) { const k = Math.min(1, T.t / T.dur), L = 50 + k * 60, x = px3(e.x + T.dx * L), y = px3(e.y - 60 + T.dy * L); beak(e.x, e.y - 60, x, y); const r = 26 + 10 * Math.sin(t * 26); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(glowSpr(255, 240, 190), x - r, y - r, r * 2, r * 2); ctx.restore(); ctx.fillStyle = '#ffffff'; ctx.fillRect(x - 3, y - 12, 6, 24); ctx.fillRect(x - 12, y - 3, 24, 6); }
+    else if (e.tug > 0 && !e.dead) ribbon(e.x, e.y - 60, state.p.x, state.p.y - 40, t);
     else if (e.bared > 0 && !e.dead && e.beakAt) beak(e.x, e.y - 60, ...e.beakAt); } }
+  function ribbon(x0, y0, x1, y1, t) { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 6); for (const [c, w] of [[INK, 15], ['#c8283a', 9], ['#ff8a8a', 3]]) { ctx.fillStyle = c; for (let i = 0; i <= n; i++) ctx.fillRect(px3(x0 + (x1 - x0) * i / n), px3(y0 + (y1 - y0) * i / n + Math.sin(i * 0.5 + t * 9) * 5) - w / 2, 9, w); } } // 몽달귀의 옷고름
   function beak(x0, y0, x1, y1) { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 6); for (const [c, w] of [[INK, 12], ['#d8a040', 6]]) { ctx.fillStyle = c; for (let i = 0; i <= n; i++) { const w2 = Math.max(3, px3(w * (1.3 - 0.8 * i / n))); ctx.fillRect(px3(x0 + (x1 - x0) * i / n) - w2 / 2, px3(y0 + (y1 - y0) * i / n) - w2 / 2, w2, w2); } } }
   function glows(Ls, fl) { // 등불의 따뜻한 빛무리
-    const p = state.p, N = S(); Ls.push([p.x, p.y - 30, lampR() * 0.8 * fl(1), [255, 170, 80], 0.2]); posts().forEach((o, i) => { if (N.lit[i] > 0) { const a = lampAt(o); Ls.push([a.x + (REGION.fireLamp ? 0 : 21), a.y - (REGION.fireLamp ? 54 : 78), 150 * fl(i), [255, 170, 80], 0.65]); } });
-    for (const e of state.enemies) if (!e.dead) { if (e.fire > 0) Ls.push([e.x + (e.face || 1) * 24, e.y - 48, 120 * fl(2), [255, 160, 60], 0.8]); if (e.hidden && e.kind === 'jangja') Ls.push([e.x, e.y - 54, 150 * fl(4), NIGHT.blue(e, state.t) ? [80, 150, 255] : [255, 170, 80], 0.65]); }
+    const p = state.p, N = S(); Ls.push([p.x, p.y - 30, lampR() * 0.8 * fl(1), [255, 170, 80], 0.2]); posts().forEach((o, i) => { if (N.lit[i] > 0) { const a = lampAt(o); Ls.push([a.x + (REGION.fireLamp ? 0 : 21), a.y - (REGION.fireLamp ? 54 : 78), (REGION.hues ? 210 : 150) * fl(i), REGION.hues ? HUE[N.hue[i] || 0].g : [255, 170, 80], 0.65]); } }); for (const o of N.extra) if (o.hue !== undefined) Ls.push([o.x, o.y - 30, 210 * fl(o.x), HUE[o.hue].g, 0.6]);
+    for (const e of state.enemies) if (!e.dead) { if (e.fire > 0) Ls.push([e.x + (e.face || 1) * 24, e.y - 48, 120 * fl(2), [255, 160, 60], 0.8]); if (e.hidden && e.kind === 'dungap' && REGION.night) Ls.push([e.x + 21, e.y - 78, 170 * fl(3), HUE[(e.hx * 7 + e.hy) % 3 | 0].g, 0.6]); if (e.hidden && e.kind === 'jangja') Ls.push([e.x, e.y - 54, 150 * fl(4), NIGHT.blue(e, state.t) ? [80, 150, 255] : [255, 170, 80], 0.65]); }
     const a = altarAt(); if (a) Ls.push([a.x, a.y - 80, 230 * fl(3), [255, 180, 90], 0.6]);
   }
 
@@ -174,9 +204,9 @@ const NIGHT = (() => {
   function make(D, o) {
     const id = D.id + 'N', R = D.region, both = (a, b) => (...x) => { if (a) a(...x); return b(...x); };
     SPEC[id] = { day: D.id, altar: o.altar, open: o.open, lv: o.lv };
-    const region = { ...R, id, night: true, day: D.id, NPCS: R.NPCS.map(n => n.id === 'post' ? n : { ...n, id: n.id + 'N', polite: n.polite || n.id === 'jangin' }), LAMPS: o.lamps, xpCap: o.xpCap, boost: o.boost, zoneLv: o.zoneLv, fireLamp: o.fireLamp, PLAY: o.PLAY || {}, finds: o.finds || {}, drawFind: o.drawFind || (() => {}), goalAt: { ...R.goalAt, ...o.goalAt },
-      tick: both(R.tick, tick), over: both(R.over, over), lights: both(R.lights, glows), use: () => R.use && R.use(), bossKey: o.bossKey, BOSS: o.BOSS, lair: o.lair };
+    const region = { ...R, id, night: true, day: D.id, NPCS: R.NPCS.map(n => n.id === 'post' ? n : { ...n, id: n.id + 'N', polite: n.polite || n.id === 'jangin' }), LAMPS: o.lamps, xpCap: o.xpCap, xpKeep: false, cold: !!o.cold, hues: !!o.hues, dawn: o.dawn === undefined ? R.dawn : o.dawn, boost: o.boost, zoneLv: o.zoneLv, fireLamp: o.fireLamp, PLAY: o.PLAY || {}, finds: o.finds || {}, drawFind: o.drawFind || (() => {}), goalAt: { ...R.goalAt, ...o.goalAt },
+      tick: both(R.tick, tick), over: both(R.over, over), lights: o.lights ? both(o.lights, glows) : both(R.lights, glows), use: o.use || (() => R.use && R.use()), bossKey: o.bossKey, BOSS: o.BOSS, lair: o.lair };
     return { ...D, id, region, lv: o.lv, BOSS: o.BOSS, YOKAI: {}, EVOLVE: {}, POSTS: D.POSTS, QUESTS: o.QUESTS || [], STORY: o.STORY || [], ERRANDS: o.ERRANDS || {}, SMALLTALK: o.SMALLTALK || {}, BITS: o.BITS || [], SAMS: o.SAMS || [], WORK: o.WORK || {}, PACKS: D.PACKS.map(([z, a, b, lv, x, y]) => [z, a, b, o.levels[lv], x, y]) };
   }
-  return { on, cave, posts, glows, S, SPEC, HABIT, hit, grow, disguise, drawLamp, drawFire, make, tick, light, lights, lightAt, lampAt, lampR, show, stat, brain, hurtMult, use, news, scenery, veil, over, EYES, setLevel, levelName: () => LEVEL[level], opened, pairOf };
+  return { HUE, hueAt, twinAt, fires, habitOf, on, cave, posts, glows, S, SPEC, HABIT, hit, grow, disguise, drawLamp, drawFire, make, tick, light, lights, lightAt, lampAt, lampR, show, stat, brain, hurtMult, use, news, scenery, veil, over, EYES, setLevel, levelName: () => LEVEL[level], opened, pairOf };
 })();

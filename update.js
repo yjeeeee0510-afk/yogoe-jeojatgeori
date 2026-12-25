@@ -28,8 +28,8 @@
   /** 끊으면 처음부터 다시 해야 하는 때: 보스전, 도깨비 굴, 배, 지역을 넘는 사이, 쓰러진 동안, 이긴 화면 */
   const hard = () => scene === 'results' || (inGame() && !!(state.raid || state.raidWin > 0 || state.dun || state.travel || state.boat || state.p.dead));
   /** 끊으면 조금 아까운 때: 창이 열렸거나 싸우는 중, 수배, 돌발 일, 바닥의 전리품 */
-  const soft = () => inGame() ? state.mode !== 'starter' && (state.mode !== 'world' || !!state.ev || !!(state.bounty && !state.bounty.done) || state.loot.length > 0 || state.enemies.some(e => !e.dead && (e.target || e.st === 'seal')))
-    : scene === 'title' && (document.getElementById('svw') || { style: {} }).style.display === 'flex';
+  const soft = () => SETTINGS.on || (inGame() ? state.mode !== 'starter' && (state.mode !== 'world' || !!state.ev || !!(state.bounty && !state.bounty.done) || state.loot.length > 0 || state.enemies.some(e => !e.dead && (e.target || e.st === 'seal')))
+    : scene === 'title' && (document.getElementById('svw') || { style: {} }).style.display === 'flex');
 
   // ---- 새 판 알아채고 미리 받기 ----
   let found = 0, since = 0, due = 0, asked = 0, busy = false, leaving = false;

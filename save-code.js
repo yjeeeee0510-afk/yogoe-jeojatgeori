@@ -65,7 +65,7 @@
   // 첫 화면은 아무 데나 누르면 시작하므로, 이 창과 버튼에서 난 누름은 게임으로 보내지 않는다
   for (const el of [btn, win]) for (const t of ['pointerdown', 'pointerup', 'mousedown', 'touchstart', 'touchend', 'click', 'keyup']) el.addEventListener(t, e => e.stopPropagation());
   for (const el of [btn, win]) el.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); close(); } });
-  addEventListener('keydown', e => { if (scene === 'title' && e.code === 'KeyT' && win.style.display !== 'flex' && !e.repeat && !e.ctrlKey && !e.metaKey) { e.preventDefault(); e.stopImmediatePropagation(); open(); } }, true);
-  (function vis() { const on = scene === 'title' ? 'block' : 'none'; if (btn.style.display !== on) { btn.style.display = on; const tch = isTouchUI(); btn.textContent = tch ? '저장 옮기기' : '저장 옮기기 (T)'; $('svx').textContent = tch ? '닫기' : '닫기 (Esc)'; if (on === 'none') close(); } requestAnimationFrame(vis); })();
+  addEventListener('keydown', e => { if (scene === 'title' && !SETTINGS.on && e.code === 'KeyT' && win.style.display !== 'flex' && !e.repeat && !e.ctrlKey && !e.metaKey) { e.preventDefault(); e.stopImmediatePropagation(); open(); } }, true);
+  (function vis() { const on = scene === 'title' && !SETTINGS.on ? 'block' : 'none'; if (btn.style.display !== on) { btn.style.display = on; const tch = isTouchUI(); btn.textContent = tch ? '저장 옮기기' : '저장 옮기기 (T)'; $('svx').textContent = tch ? '닫기' : '닫기 (Esc)'; if (on === 'none') close(); } requestAnimationFrame(vis); })();
   window.SAVE_CODE = { pack, unpack };
 })();
