@@ -71,7 +71,7 @@
     ground() {},
     hud(R) { const f = R.boss; textO(`물에 비친 ${jobName()}${f.stun > 0 ? ' · 멍해졌다! 지금 때리세요' : R.cast > 0 ? ' · 굿을 한다! 때려서 끊으세요' : f.phase >= 2 ? ' · 물낯이 인다' : ''}`, 516, 594, 17, f.stun > 0 ? UI.gold : '#9ce0ff', 'left', true); text('져도 잃는 것은 없다', 1048, 594, 13, UI.dim, 'right'); },
     pose(x, y, t) { drawActor({ x, y, face: -1, walk: 0, act: 0 }, 'hunter', x, y, CPX, hunterColors(state.p)); },
-    result: { title: '비친 나를 이겼다!', say: '' },
+    result: { title: '비친 나를 이겼다!' },
   };
   (window.BOSSX = window.BOSSX || {}).mirror = B;
 })();

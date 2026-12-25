@@ -91,13 +91,17 @@ function touchPlan() {
   else if (M === 'keys') act('알겠어요');
   else if (M === 'shop') { act('고르기'); left(state.shop.page ? '뒤로' : '닫기'); }
   else if (M === 'cave') { act('고르기'); if (state.caveWin && state.caveWin.page !== 'pick') left('닫기'); }
+  else if (M === 'quest') { const o = QUEST.lists().all[state.quest.i]; if (o) act(state.track === o.id ? '그만' : '따라가기'); left('닫기'); }
   else if (M === 'map') { left('닫기'); if (!mapCave()) { act(state.map.world ? '돌아가기' : state.map.near ? '전체' : '크게', 'KeyZ'); if (!state.map.world) two('일곱 마을', 'KeyX'); } }
   else if (M === 'menu') {
-    left(m.swap ? '그만' : '닫기'); const r = m.tab && menuRows()[m.i];
+    left(m.swap ? '그만' : m.tree || m.seal ? '뒤로' : '닫기'); const r = m.tab && menuRows()[m.i];
     if (m.swap) act('바꾸기');
+    else if (m.seal) { act('고르기'); if (m.seal.i) two(m.seal.ask ? '정말 만들기' : '만들기', 'KeyX'); }
+    else if (m.tab === MAT_TAB) two(matWin().sub ? '재료' : '제작법', 'KeyX');
     else if (r && m.tab === 1) { act(r.inParty ? '보관함으로' : state.party.length >= tune.ally_max ? '바꾸기' : '데려가기'); two('장신구', 'KeyX'); }
     else if (r && m.tab === 2) { if (r.it.slot !== 'ally') act('끼기'); }
-    else if (r && m.tab === 3) act('배우기');
+    else if (m.tree) act(treeAct());
+    else if (r && m.tab === 3) act('열기');
   } else if (M === 'boat') { const b = state.boat; if (b.kind === 'ghost') B.act = { t: '베기', c: 'KeyZ' }; if (!b.job) { if (B.act) B.use = { t: '바로 가기', c: 'Enter', k: 'gold' }; else act('바로 가기'); } }
   else if (M === 'world') {
     left('메뉴', 'KeyP'); if (state.travel || state.p.dead) return B;
@@ -108,7 +112,7 @@ function touchPlan() {
       B.x = sk('KeyX'); B.c = sk('KeyC');
       const U = ultList(), go = U.find(u => u[2]); B.ult = { t: U.length > 1 ? '필살' : '동료기', s: U.length > 1 && go ? go[1] : '', c: 'ULT', f: go ? 0 : Math.min(...U.map(u => u[3])) };
     }
-    if (state.enemies.some(e => !e.dead && !e.boss && !e.hidden && !unseen(e) && e.st !== 'seal' && e.hp / e.hpMax <= tune.seal_hint && dist(p, e) <= tune.seal_range)) B.seal = { t: `봉인 ${p.seals}`, c: 'KeyE', k: 'seal' };
+    if (state.enemies.some(e => !e.dead && !e.boss && !e.hidden && !unseen(e) && e.st !== 'seal' && e.hp / e.hpMax <= tune.seal_hint && dist(p, e) <= tune.seal_range)) B.seal = { t: `봉인 ${sealN(sealPick())}`, s: sealPick() > 1 ? SEAL_NAME[sealPick()] : '', c: 'KeyE', k: ['', 'seal', 'seal2', 'seal3'][sealPick()] };
     if (p.potions > 0 && p.hp / pStats().hpMax < tune.touch_potion_at) B.heal = { t: `약재 ${p.potions}`, c: 'KeyQ', k: 'heal' };
   }
   return B;
@@ -172,7 +176,7 @@ function touchSetup() {
     if (pickT) ultList().forEach(([c, t, ok, f], i) => { PLAN['u' + i] = { t, c, k: ok ? 'gold' : '', f }; });
     for (const id in els) {
       const el = els[id], b = PLAN[id], show = b ? 'flex' : 'none'; if (el.style.display !== show) el.style.display = show; if (!b) continue;
-      const key = b.t + '|' + (b.s || '') + '|' + (b.k || ''); if (el._key !== key) { el._key = key; el.firstChild.textContent = b.t; el.lastChild.textContent = b.s || ''; for (const c of ['gold', 'seal', 'heal']) el.classList.toggle(c, b.k === c); }
+      const key = b.t + '|' + (b.s || '') + '|' + (b.k || ''); if (el._key !== key) { el._key = key; el.firstChild.textContent = b.t; el.lastChild.textContent = b.s || ''; for (const c of ['gold', 'seal', 'seal2', 'seal3', 'heal']) el.classList.toggle(c, b.k === c); }
       const n = Math.max(...b.t.split(' ').map(w => w.length)), fs = Math.round((id === 'act' ? (n > 5 ? 11 : n > 3 ? 14 : 17) : n > 4 ? 10 : n > 3 ? 12 : 13) * k) + 'px'; if (el.style.fontSize !== fs) el.style.fontSize = fs;
       const bg = b.f > 0 ? `conic-gradient(rgba(8,8,18,.72) ${Math.round(b.f * 360)}deg, transparent 0deg)` : ''; if (el._bg !== bg) { el.style.backgroundImage = bg; el._bg = bg; } // 기다리는 시간: 시계 방향으로 걷히는 그늘
     }

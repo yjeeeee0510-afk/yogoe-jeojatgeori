@@ -100,7 +100,7 @@
     hud(R) { const f = R.boss, need = R.sun > 0 ? Math.max(0, Math.ceil((1 - (R.sunHp - f.hp) / (f.hpMax * tune.bul2_sun_part)) * 100)) : 0, s = R.sun > 0 ? ` · 해를 물었다! 뱉을 때까지 ${need}% (${Math.ceil(R.sun)}초)` : cold(f) ? ` · 불이 꺼졌다! 지금 때리세요 ${Math.ceil(f.cold)}초` : R.puddles.length ? ' · 웅덩이로 꾀어내세요' : f.phase >= 2 ? ' · 성났다' : '';
       textO(`불개${s}`, 516, 594, 17, cold(f) ? UI.gold : R.sun > 0 ? '#ffd070' : R.puddles.length ? '#9cd8ff' : '#ffb0a0', 'left', true); text('약점: 물', 1048, 594, 13, TYPE_COL['물'], 'right'); },
     pose(x, y, t) { B.body(x, y, -1, t, { act: Math.floor(t) % 2 }); },
-    result: { title: '불개를 물리쳤다!', say: '[봇] 포졸 막걸리왕: 해가 떠요! 덕장 할멈께 알려 드려요' },
+    result: { title: '불개를 물리쳤다!' },
   };
   (window.BOSSX = window.BOSSX || {}).bulgae = B;
 })();

@@ -69,6 +69,13 @@ window.CONFIG = {
   seal_start: { value: 5, min: 0, max: 20, step: 1 },           // 처음 가진 봉인부 수
   seal_drop: { value: 0.18, min: 0, max: 1, step: 0.01 },       // 요괴가 봉인부를 떨굴 확률
 
+  seal_craft: { value: 10, min: 2, max: 30, step: 1 },          // 위 단계 하나에 드는 아래 단계 봉인부 수 (seals.js)
+  seal2_bonus: { value: 0.25, min: 0, max: 0.6, step: 0.01 },   // 중급·고급의 봉인 확률 더하기
+  seal3_sure: { value: 0.4, min: 0.1, max: 1, step: 0.05 },     // 고급: 남은 체력이 이 비율 아래면 반드시 봉인
+  seal3_mat: { value: 20, min: 0, max: 100, step: 1 },          // 고급 하나에 드는 요괴 재료 (아무 종류나)
+  seal3_gold: { value: 1000, min: 0, max: 10000, step: 50 },    // 고급 하나에 드는 엽전
+  chief_mult: { value: 1.1, min: 1, max: 2, step: 0.01 },       // 우두머리 동료의 체력·공격 배율
+
   // ---- 동료 요괴 ----
   ally_max: { value: 2, min: 1, max: 3, step: 1 },              // 데리고 다니는 동료 수
   ally_power: { value: 0.75, min: 0.2, max: 2, step: 0.05 },    // 동료 공격력 배율 (같은 요괴의 적 대비)
@@ -91,6 +98,10 @@ window.CONFIG = {
   xp_pow: { value: 1.65, min: 1, max: 2.5, step: 0.05 },        // 클수록 뒤 레벨이 천천히 오른다
   ally_xp_base: { value: 27.2, min: 5, max: 200, step: 0.1 },   // 동료 레벨 n→n+1 필요 경험치 = ally_xp_base × n^1.2 (사냥꾼 표와 따로 둠)
   bounty_xp: { value: 0.25, min: 0, max: 1, step: 0.05 },       // 수배 보상 경험치 = 지금 레벨에 필요한 경험치의 이만큼
+  bounty_xp_low: { value: 0.12, min: 0, max: 1, step: 0.01 },   // 저잣거리와 장승골의 수배 보상 경험치 (JEOJAT-PACE-001)
+  cap_field: { value: 8, min: 1, max: 100, step: 1 },           // 이 레벨부터 들판·연못가·고갯길 요괴의 경험치가 over_xp배
+  cap_bamboo: { value: 11, min: 1, max: 100, step: 1 },         // 이 레벨부터 대숲 요괴의 경험치가 over_xp배
+  cap_jeojat: { value: 17, min: 1, max: 100, step: 1 },         // 이 레벨부터 저잣거리의 모든 경험치가 over_xp배 (굴은 산군을 이기기 전까지만)
   dun_xp: { value: 0.3, min: 0, max: 1, step: 0.05 },           // 도깨비 굴 보상 경험치 = 지금 레벨에 필요한 경험치의 이만큼
   gear_drop: { value: 0.22, min: 0, max: 1, step: 0.01 },       // 졸개가 장비를 떨굴 확률 (우두머리는 항상)
   ally_gear_drop: { value: 0.05, min: 0, max: 0.5, step: 0.01 }, // 요괴가 동료 장신구를 떨굴 확률 (우두머리는 세 배)
@@ -599,7 +610,7 @@ window.CONFIG = {
   bul2_dark: { value: 0.8, min: 0, max: 1, step: 0.05 }, // 해를 물었을 때 어두운 정도
   bul2_rush_cd: { value: 9, min: 2, max: 40, step: 0.5 }, // 날뛰기 간격, 초
   yeok_fast: { value: 1.3, min: 1, max: 3, step: 0.05 }, // 3단계: 빨라지는 배율
-  over_xp: { value: 0.25, min: 0, max: 1, step: 0.05 },         // 소금나루에서 레벨 19부터 받는 경험치 배율
+  over_xp: { value: 0.25, min: 0, max: 1, step: 0.05 },         // 지역이나 사냥터의 천장 레벨부터 받는 경험치 배율
   jangja_near: { value: 0.6, min: 0.2, max: 1, step: 0.05 },    // 뻘에 숨은 장자마리가 알아채는 거리 배율
   salt_n: { value: 12, min: 3, max: 40, step: 1 },              // 소금 굽기: 걷어야 하는 거품 수
   salt_fast: { value: 4.5, min: 1.5, max: 15, step: 0.5 },      // 거품이 가장 빨리 넘치는 시간, 초
@@ -818,6 +829,30 @@ window.CONFIG = {
   boon5_lv: { value: 42, min: 1, max: 100, step: 1 },           // 바람섬의 작은 보상 둘: 합동 게이지가 더 빨리 찬다
   boon5_gain: { value: 0.1, min: 0, max: 1, step: 0.05 },       // 그때 더 느는 비율
   tal_max: { value: 5, min: 1, max: 10, step: 1 },              // 재주 하나를 올릴 수 있는 횟수
+  tal_reset_gold: { value: 20, min: 0, max: 200, step: 5 },     // 다시 찍기 값: 레벨 × 이만큼 엽전 (첫 번은 무료, TREE-001)
+  stance_t: { value: 2, min: 0.5, max: 10, step: 0.5 },         // 굳은 자세: 칼을 맞힌 뒤 이어지는 시간, 초
+  stride_t: { value: 1, min: 0.5, max: 10, step: 0.5 },         // 부적 걸음: 던진 뒤 이어지는 시간, 초
+  perk_ember: { value: 0.2, min: 0, max: 1, step: 0.05 },       // 남는 불씨: 불칼 피해의 이만큼을 나눠서 더 준다
+  perk_ember_n: { value: 3, min: 1, max: 10, step: 1 },         // 1초마다 한 번씩, 모두 몇 번
+  perk_shield: { value: 0.2, min: 0, max: 0.8, step: 0.05 },    // 물결 방패: 받는 피해가 줄어드는 비율
+  perk_shield_t: { value: 1.5, min: 0.5, max: 10, step: 0.5 },  // 그 시간, 초
+  perk_twin: { value: 0.3, min: 0, max: 1, step: 0.05 },        // 두 번 도는 회오리: 둘째 회오리의 힘
+  perk_pull_r: { value: 80, min: 0, max: 300, step: 10 },       // 끌어당기는 회오리: 베는 범위보다 이만큼 멀리서도 끌어온다
+  perk_spark: { value: 0.3, min: 0, max: 1, step: 0.05 },       // 튀는 불꽃: 튄 불꽃의 힘
+  perk_spark_r: { value: 180, min: 50, max: 500, step: 10 },    // 튀는 거리, 픽셀
+  perk_wet: { value: 0.4, min: 0, max: 0.9, step: 0.05 },       // 젖은 부적: 걸음이 느려지는 비율
+  perk_wet_t: { value: 2, min: 0.5, max: 10, step: 0.5 },       // 그 시간, 초
+  perk_echo: { value: 0.4, min: 0, max: 1, step: 0.05 },        // 되돌이 벼락: 둘째 벼락의 힘
+  perk_again: { value: 0.35, min: 0.1, max: 2, step: 0.05 },    // 둘째 회오리와 둘째 벼락이 나오기까지, 초
+  perk_ward: { value: 0.25, min: 0, max: 0.8, step: 0.05 },     // 부적 결계: 받는 피해가 줄어드는 비율
+  perk_ward_t: { value: 2, min: 0.5, max: 10, step: 0.5 },      // 그 시간, 초
+  perk_blast: { value: 1.5, min: 0, max: 5, step: 0.1 },        // 터지는 도깨비불: 도깨비불 한 번 쏘기의 몇 배
+  perk_blast_r: { value: 120, min: 50, max: 300, step: 10 },    // 터지는 범위, 픽셀
+  perk_shade: { value: 0.15, min: 0, max: 0.8, step: 0.05 },    // 물귀신 그늘: 받는 피해가 줄어드는 비율
+  perk_shade_r: { value: 200, min: 50, max: 500, step: 10 },    // 곁으로 치는 거리, 픽셀
+  perk_repay: { value: 0.25, min: 0, max: 1, step: 0.05 },      // 되갚는 넋: 일어난 동료 공격이 느는 비율
+  perk_repay_t: { value: 5, min: 1, max: 20, step: 1 },         // 그 시간, 초
+  perk_share: { value: 0.1, min: 0, max: 1, step: 0.05 },       // 나누는 넋: 내가 채우는 체력 비율
 
   // ---- 불가사리 (두 번째 보스) ----
   bul_hp: { value: 24000, min: 500, max: 60000, step: 100 },
@@ -901,7 +936,7 @@ window.DUNGEON = { name: '도깨비 굴', sets: [
 window.STARTERS = ['wisp', 'water', 'jang'];
 
 // 들판의 무리: [영역, 우두머리 or null, 졸개 목록, 레벨, 타일 x, 타일 y]
-window.PACKS = [
+window.PACKS = [ // 용소 계곡과 설령은 장승골(8~14)을 다녀온 뒤의 레벨이다 (JEOJAT-PACE-001)
   ['들판', null, ['wisp'], 1, 35, 20],
   ['들판', null, ['wisp', 'wisp'], 1, 25, 19],
   ['들판', null, ['wisp'], 1, 40, 19],
@@ -937,34 +972,34 @@ window.PACKS = [
   ['대숲', 'eoduk', ['jangsan', 'eoduk'], 9, 22, 76],
   ['대숲', null, ['eoduk'], 8, 40, 76],
   ['대숲', null, ['jangsan', 'jangsan'], 8, 56, 72],
-  ['용소 계곡', null, ['yeongno', 'dueok'], 9, 68, 35],
-  ['용소 계곡', null, ['dueok'], 9, 74, 43],
-  ['용소 계곡', null, ['yeongno', 'yeongno'], 10, 82, 36],
-  ['용소 계곡', null, ['dueok', 'yeongno'], 10, 68, 50],
-  ['용소 계곡', 'dueok', ['yeongno', 'dueok'], 11, 82, 56],
-  ['용소 계곡', null, ['dueok', 'water'], 10, 70, 61],
-  ['용소 계곡', null, ['yeongno', 'water'], 11, 82, 68],
-  ['용소 계곡', null, ['dueok', 'yeongno'], 11, 70, 72],
-  ['용소 계곡', 'yeongno', ['dueok', 'water'], 12, 73, 85],
-  ['용소 계곡', null, ['yeongno', 'dueok'], 12, 83, 86],
-  ['용소 계곡', null, ['dueok', 'yeongno'], 11, 81, 44],
-  ['설령', null, ['changgwi'], 13, 90, 32],
-  ['설령', null, ['sammokgu'], 13, 103, 34],
-  ['설령', null, ['changgwi', 'changgwi'], 14, 104, 46],
-  ['설령', null, ['sammokgu', 'changgwi'], 14, 88, 50],
-  ['설령', 'sammokgu', ['changgwi', 'sammokgu'], 15, 100, 61],
-  ['설령', null, ['sammokgu', 'sammokgu'], 14, 108, 25],
-  ['설령', null, ['changgwi', 'sammokgu'], 15, 116, 10],
-  ['설령', null, ['changgwi'], 15, 126, 32],
-  ['설령', 'changgwi', ['sammokgu', 'changgwi'], 16, 114, 58],
-  ['설령', null, ['sammokgu'], 15, 96, 76],
-  ['설령', null, ['changgwi', 'sammokgu'], 16, 112, 86],
+  ['용소 계곡', null, ['yeongno', 'dueok'], 13, 68, 35],
+  ['용소 계곡', null, ['dueok'], 13, 74, 43],
+  ['용소 계곡', null, ['yeongno', 'yeongno'], 14, 82, 36],
+  ['용소 계곡', null, ['dueok', 'yeongno'], 14, 68, 50],
+  ['용소 계곡', 'dueok', ['yeongno', 'dueok'], 15, 82, 56],
+  ['용소 계곡', null, ['dueok', 'water'], 14, 70, 61],
+  ['용소 계곡', null, ['yeongno', 'water'], 15, 82, 68],
+  ['용소 계곡', null, ['dueok', 'yeongno'], 15, 70, 72],
+  ['용소 계곡', 'yeongno', ['dueok', 'water'], 16, 73, 85],
+  ['용소 계곡', null, ['yeongno', 'dueok'], 16, 83, 86],
+  ['용소 계곡', null, ['dueok', 'yeongno'], 15, 81, 44],
+  ['설령', null, ['changgwi'], 15, 90, 32],
+  ['설령', null, ['sammokgu'], 15, 103, 34],
+  ['설령', null, ['changgwi', 'changgwi'], 16, 104, 46],
+  ['설령', null, ['sammokgu', 'changgwi'], 16, 88, 50],
+  ['설령', 'sammokgu', ['changgwi', 'sammokgu'], 17, 100, 61],
+  ['설령', null, ['sammokgu', 'sammokgu'], 16, 108, 25],
+  ['설령', null, ['changgwi', 'sammokgu'], 17, 116, 10],
+  ['설령', null, ['changgwi'], 17, 126, 32],
+  ['설령', 'changgwi', ['sammokgu', 'changgwi'], 18, 114, 58],
+  ['설령', null, ['sammokgu'], 17, 96, 76],
+  ['설령', null, ['changgwi', 'sammokgu'], 18, 112, 86],
   // 넓힌 땅의 새 요괴: 독각귀는 대숲 남쪽 옛 성터 둘레, 강철이는 용소 계곡 남쪽
   ['대숲', 'dokgak', ['dokgak'], 10, -4, 74], ['대숲', null, ['dokgak', 'dokgak'], 9, 4, 80], ['대숲', null, ['dokgak', 'dokgak'], 9, -9, 82], ['대숲', null, ['dokgak', 'dokgak'], 10, 8, 88], ['대숲', null, ['dokgak', 'dokgak'], 10, 2, 70],
-  ['용소 계곡', 'gangcheol', ['gangcheol'], 13, 77, 76], ['용소 계곡', null, ['gangcheol', 'gangcheol'], 12, 66, 64], ['용소 계곡', null, ['gangcheol', 'gangcheol'], 12, 81, 82], ['용소 계곡', null, ['gangcheol', 'gangcheol'], 13, 69, 84], ['용소 계곡', null, ['gangcheol', 'gangcheol'], 12, 68, 68],
+  ['용소 계곡', 'gangcheol', ['gangcheol'], 17, 77, 76], ['용소 계곡', null, ['gangcheol', 'gangcheol'], 16, 66, 64], ['용소 계곡', null, ['gangcheol', 'gangcheol'], 16, 81, 82], ['용소 계곡', null, ['gangcheol', 'gangcheol'], 17, 69, 84], ['용소 계곡', null, ['gangcheol', 'gangcheol'], 16, 68, 68],
   // 넓은 대숲·설령이 한산하지 않게 다섯 무리씩 더
   ['대숲', null, ['jangsan', 'eoduk'], 8, -8, 66], ['대숲', null, ['eoduk', 'jangsan'], 9, -6, 87], ['대숲', null, ['jangsan', 'eoduk'], 8, 28, 72], ['대숲', null, ['eoduk', 'jangsan'], 9, 52, 87], ['대숲', null, ['jangsan', 'eoduk'], 8, 60, 60],
-  ['설령', null, ['changgwi', 'sammokgu'], 15, 127, 50], ['설령', null, ['sammokgu', 'changgwi'], 16, 126, 70], ['설령', null, ['changgwi', 'sammokgu'], 15, 106, 72], ['설령', null, ['sammokgu', 'changgwi'], 14, 90, 66], ['설령', null, ['changgwi', 'sammokgu'], 15, 127, 6],
+  ['설령', null, ['changgwi', 'sammokgu'], 17, 127, 50], ['설령', null, ['sammokgu', 'changgwi'], 18, 126, 70], ['설령', null, ['changgwi', 'sammokgu'], 17, 106, 72], ['설령', null, ['sammokgu', 'changgwi'], 16, 90, 66], ['설령', null, ['changgwi', 'sammokgu'], 17, 127, 6],
 ];
 
 // 현상수배: 게시판에 차례로 붙는다. 한 바퀴 돌면 더 센 놈으로 다시. [이름 붙은 강한 요괴, 영역, 타일 위치, 최소 레벨]
@@ -994,11 +1029,11 @@ window.REGION_BOUNTIES = {
     { kind: 'duduri', name: '가마 두드리는 두두리', zone: '숯가마 골', at: [36, 84], lv: 12 },
   ],
   sogeum: [
-    { kind: 'datbal', name: '소금밭 닷발 괴조', zone: '염전', at: [31, 9], lv: 15 },
-    { kind: 'jangja', name: '뻘 속의 큰 장자마리', zone: '갯벌', at: [30, 72], lv: 17 },
-    { kind: 'ineo', name: '배를 부르는 인어', zone: '갯바위', at: [80, 71], lv: 18 },
-    { kind: 'sondol', name: '섣달 스무날 손돌바람', zone: '갯바위', at: [98, 82], lv: 18 },
-    { kind: 'singiru', name: '없는 섬 보이는 신기루 조개', zone: '솔밭 모래', at: [102, 6], lv: 17 },
+    { kind: 'datbal', name: '소금밭 닷발 괴조', zone: '염전', at: [31, 9], lv: 18 },
+    { kind: 'jangja', name: '뻘 속의 큰 장자마리', zone: '갯벌', at: [30, 72], lv: 20 },
+    { kind: 'ineo', name: '배를 부르는 인어', zone: '갯바위', at: [80, 71], lv: 21 },
+    { kind: 'sondol', name: '섣달 스무날 손돌바람', zone: '갯바위', at: [98, 82], lv: 21 },
+    { kind: 'singiru', name: '없는 섬 보이는 신기루 조개', zone: '솔밭 모래', at: [102, 6], lv: 20 },
   ],
   seolpi: [
     { kind: 'yagwang', name: '짚신 백 켤레 야광귀', zone: '황태 덕장', at: [54, 80], lv: 20 },
@@ -1056,16 +1091,17 @@ window.QUESTS = [
   { id: 'jangsanboss', title: '목소리를 훔친 범', text: '사람 목소리를 흉내 내는 장산범 우두머리 물리치기', kind: 'boss', target: 'jangsan', n: 1, at: [54, 50], xp: 280, gold: 100, potions: 2 },
   { id: 'eodukboss', title: '그림자가 자라는 숲', text: '대숲 남쪽에서 커져 가는 어둑시니 우두머리 물리치기', kind: 'boss', target: 'eoduk', n: 1, at: [22, 76], xp: 300, gold: 110, gear: 2 },
   { id: 'bul', title: '불가사리 토벌', text: '쇠부리터의 불가사리를 물리치세요 (훈장 어른의 이야기를 따라가면 금줄이 풀려요 · 레벨 10에 1차 전직을 해야 열려요)', kind: 'raid2', n: 1, at: [32, 58], xp: 0, gold: 0 },
+  { id: 'jangseung', title: '장승골의 부름', text: '고갯길 북쪽 길 너머 장승골을 도와 괴오공을 물리치세요 (장승골 게시판과 장승장이의 이야기를 따라가면 돼요)', kind: 'raid', boss: 'ogong', n: 1, at: [-2, -8], xp: 0, gold: 0 },
   { id: 'yeongno1', title: '용소 계곡의 영노', text: '연못가 동쪽 길 너머 용소 계곡에서 영노 한 마리를 봉인하세요', kind: 'seal', target: 'yeongno', n: 1, at: [68, 35], xp: 320, gold: 110, seals: 3 },
   { id: 'valley12', title: '두억시니 몰아내기', text: '용소 계곡의 요괴를 12마리 물리치세요', kind: 'kill', zone: '용소 계곡', n: 12, at: [74, 45], xp: 380, gold: 130, gear: 2 },
   { id: 'dueokboss', title: '다리를 부순 주먹', text: '용소 계곡 다리를 부순 두억시니 우두머리 물리치기', kind: 'boss', target: 'dueok', n: 1, at: [82, 56], xp: 400, gold: 140, potions: 2 },
   { id: 'yeongnoboss', title: '하늘을 태우는 부리', text: '용소 계곡 남쪽, 불을 뿜는 영노 우두머리 물리치기', kind: 'boss', target: 'yeongno', n: 1, at: [73, 85], xp: 420, gold: 150, gear: 2 },
-  { id: 'imugi', title: '이무기 토벌', text: '용소의 이무기를 물리치세요 (훈장 어른의 이야기를 따라가면 금줄이 풀려요 · 나무 공격이 잘 들어요 · 레벨 12 권장)', kind: 'raid3', n: 1, at: [71.5, 24], xp: 0, gold: 0 },
+  { id: 'imugi', title: '이무기 토벌', text: '용소의 이무기를 물리치세요 (훈장 어른의 이야기를 따라가면 금줄이 풀려요 · 나무 공격이 잘 들어요 · 레벨 15 권장)', kind: 'raid3', n: 1, at: [71.5, 24], xp: 0, gold: 0 },
   { id: 'changgwi1', title: '설령의 창귀', text: '용소 계곡 동쪽 길 너머 눈 덮인 설령에서 창귀 한 마리를 봉인하세요', kind: 'seal', target: 'changgwi', n: 1, at: [90, 32], xp: 460, gold: 150, seals: 3 },
   { id: 'snow12', title: '삼목구 몰아내기', text: '설령의 요괴를 12마리 물리치세요', kind: 'kill', zone: '설령', n: 12, at: [100, 45], xp: 520, gold: 170, gear: 2 },
   { id: 'sammokboss', title: '눈밭의 세 눈', text: '설령에서 봇짐을 물어 가는 삼목구 우두머리 물리치기', kind: 'boss', target: 'sammokgu', n: 1, at: [100, 61], xp: 560, gold: 190, potions: 3 },
   { id: 'changgwiboss', title: '범의 길잡이', text: '사람을 산군에게 데려가는 창귀 우두머리 물리치기', kind: 'boss', target: 'changgwi', n: 1, at: [114, 58], xp: 600, gold: 200, gear: 2 },
-  { id: 'sangun', title: '산군 토벌', text: '범바위의 산군을 물리치세요 (훈장 어른의 이야기를 따라가면 금줄이 풀려요 · 불 공격이 잘 들어요 · 레벨 15 권장)', kind: 'raid4', n: 1, at: [97.5, 16], xp: 0, gold: 0 },
+  { id: 'sangun', title: '산군 토벌', text: '범바위의 산군을 물리치세요 (훈장 어른의 이야기를 따라가면 금줄이 풀려요 · 불 공격이 잘 들어요 · 레벨 17 권장)', kind: 'raid4', n: 1, at: [97.5, 16], xp: 0, gold: 0 },
   { id: 'dokgak1', title: '옛 성터의 독각귀', text: '대숲 남쪽 옛 성터에서 독각귀 한 마리를 봉인하세요', kind: 'seal', target: 'dokgak', n: 1, at: [4, 80], xp: 560, gold: 190, seals: 3 },
   { id: 'gangcheol', title: '가뭄을 부르는 강철이', text: '용소 계곡 남쪽의 강철이 우두머리를 물리치세요', kind: 'boss', target: 'gangcheol', n: 1, at: [77, 76], xp: 640, gold: 220, gear: 3 },
 ];
@@ -1090,10 +1126,11 @@ window.STORY = [
     '여우구슬이 빛나는구나! 이 빛이면 쇠부리터의 금줄이 풀린다.',
     '명심하거라. 껍질이 남아 있으면 칼은 거의 먹히지 않는다. 네 불 기술과 불 요괴로 껍질을 녹이고, 녹아내린 틈에 몰아쳐라.',
     '녹은 놈은 쇠더미를 삼켜 껍질을 되찾으려 할 게다. 쇠더미가 다 없어지면 껍질도 반밖에 못 돋지.'] },
-  { npc: 'jumo', title: '조용한 밤', hint: '훈장 어른이 찾으신대요', goal: null, reward: { gold: 300, gear: 3, xp: 300 }, lines: [
+  { npc: 'jumo', title: '조용한 밤', hint: '고갯길 북쪽 길 너머 장승골을 도와 괴오공을 물리치세요', goal: { kind: 'boss', key: 'ogong' }, reward: { gold: 300, gear: 3, xp: 300 }, lines: [
     '세상에, 소리가 뚝 그쳤어요! 사냥꾼 양반이 해냈군요.',
     '오늘 국밥은 공짜예요. 마을 사람들이 모은 거니 이것도 받아 가요. 보랏빛이 도는 게 귀한 물건 같아요.',
-    '참, 훈장 어른이 사냥꾼 양반을 찾으시던데요. 얼굴빛이 어두우셨어요.'] },
+    '참, 고갯길 북쪽 장승골에서 사람이 왔어요. 밤마다 장승이 하나씩 없어진대요. 가서 좀 도와주세요.',
+    '다녀오시면 훈장 어른도 찾아가 보시고요. 요즘 얼굴빛이 어두우세요.'] },
   { npc: 'hunjang', title: '용소의 울음', hint: '연못가 동쪽 용소 계곡에서 요괴를 6마리 물리치고 돌아오세요', goal: { kind: 'kill', zone: '용소 계곡', n: 6 }, lines: [
     '불가사리가 사라지자 이번엔 동쪽 계곡에서 밤마다 우는 소리가 들리는구나.',
     '연못가 동쪽 길을 따라가면 용소 계곡이다. 깊은 소(沼)에 천 년을 묵은 이무기가 산다고 했지.',
@@ -1167,20 +1204,49 @@ window.JOBS = {
     ['마지막 고비다. 폐궁 우물골로 가거라. 요괴를 쓰러뜨리고 큰 우물을 들여다보아라.', '거기 비친 너를 이겨야 한다.']],
 };
 
-// 재주: 레벨이 하나 오를 때마다 재주 한 점. 사냥꾼 창(R)에서 고른다. [이름, 설명, 한 번에 오르는 값, 1차 전직이 필요한가 (길 이름이면 그 길만)]
+// 재주: 레벨이 하나 오를 때마다 재주 한 점. 사냥꾼 창(R)의 재주 나무에서 고른다.
+// [이름, 설명, 한 번에 오르는 값, 언제 열리나(없으면 처음부터, true면 1차 전직, '길+단계'면 그 길의 그 전직부터)]
 window.TALENTS = {
   body: ['단련', '최대 체력 +5%', 0.05],
-  blade: ['날붙이', '칼 기술과 칼 비기 피해 +6%', 0.06],
-  ink: ['부적 글씨', '불꽃부·물결부와 부적 비기 피해 +6%', 0.06, 'talis'],
   swift: ['날랜 몸', '구르기 대기 −8%, 걷는 속도 +3%', 0.08],
-  bond: ['벗 부름', '동료 공격·체력, 부른 요괴 피해 +6%', 0.06],
   sealer: ['봉인 손', '봉인 확률 +2%', 0.02],
+  bond: ['벗 부름', '동료 공격·체력, 부른 요괴 피해 +6%', 0.06],
   art: ['비기 단련', '비기 피해·회복 +10%, 대기 −5%', 0.1, true],
   unite: ['합동 수련', '합동 게이지가 15% 빨리 차고 합동기 피해 +10%', 0.1, true],
-  // 3차 전직 뒤에 길마다 하나씩 (끝이 3이면 그 길의 3차부터, 다른 길에는 보이지 않는다)
+  // 칼의 길 (날붙이는 견습도 배운다. 다른 길로 전직하면 그 길의 첫 재주로 옮겨 간다)
+  blade: ['날붙이', '칼 기술과 칼 비기 피해 +6%', 0.06, 'sword1'],
+  stance: ['굳은 자세', '칼을 맞힌 뒤 2초 동안 받는 피해 −2%', 0.02, 'sword1'],
+  heavy: ['큰 일격', '3연격 마지막 일격 피해 +3%', 0.03, 'sword2'],
+  flow: ['흘려 구르기', '굴러서 공격을 피하면 X·C 대기 −0.2초', 0.2, 'sword2'],
   keen: ['맑은 칼끝', '칼로 치명타를 내면 X·C·비기 대기 −0.1초', 0.1, 'sword3'],
+  // 부적의 길
+  ink: ['부적 글씨', '불꽃부·물결부와 부적 비기 피해 +6%', 0.06, 'talis1'],
+  thrift: ['먹 아끼기', 'X·C를 다시 쓰는 시간 −1%', 0.01, 'talis1'],
+  bolt: ['벼락 글씨', '벼락 비기 피해 +4%', 0.04, 'talis2'],
+  stride: ['부적 걸음', '부적을 던진 뒤 1초 동안 걷는 속도 +3%', 0.03, 'talis2'],
   bind: ['매듭 글씨', '묶이거나 멍한 요괴에게 부적 피해 +6%', 0.06, 'talis3'],
+  // 요괴의 길
+  call: ['부름 다지기', '부른 요괴가 머무는 시간 +3%', 0.03, 'spirit1'],
+  care: ['보살핌', '동료가 받는 피해 −2%', 0.02, 'spirit1'],
+  cheer: ['신바람', '동료기(S)를 다시 쓰는 시간 −2%', 0.02, 'spirit2'],
+  link: ['넋 잇기', '비기로 일어난 동료의 체력 +4%', 0.04, 'spirit2'],
   hold: ['질긴 인연', '동료가 쓰러질 때 체력 8%로 한 번 버틴다', 0.08, 'spirit3'],
+};
+
+// 특기: 전직할 때마다 둘 가운데 하나를 고른다. 점수를 쓰지 않고 저절로 나온다. [이름, 설명, 열리는 전직]  수치는 위 tune의 perk_*
+window.PERKS = {
+  ember: ['남는 불씨', '불칼에 맞은 요괴가 3초 동안 탄다 (불칼 피해의 20%)', 'sword1'],
+  shield: ['물결 방패', '물결 베기 뒤 1.5초 동안 받는 피해 −20%', 'sword1'],
+  twin: ['두 번 도는 회오리', '회오리 베기가 30% 힘으로 한 번 더 돈다', 'sword2'],
+  pull: ['끌어당기는 회오리', '회오리 베기가 둘레 요괴를 끌어모은다 (보스 제외)', 'sword2'],
+  spark: ['튀는 불꽃', '불꽃부가 터지면 옆 요괴 하나에게 30% 힘으로 튄다', 'talis1'],
+  wet: ['젖은 부적', '물결부에 맞은 요괴가 2초 동안 느려진다 (보스 제외)', 'talis1'],
+  echo: ['되돌이 벼락', '첫 요괴에게 벼락이 40% 힘으로 한 번 더 내린다', 'talis2'],
+  ward: ['부적 결계', '비기를 쓴 뒤 2초 동안 받는 피해 −25%', 'talis2'],
+  blast: ['터지는 도깨비불', '도깨비불이 나타날 때 둘레에서 한 번 터진다', 'spirit1'],
+  shade: ['물귀신 그늘', '부른 물귀신 곁에 있는 동안 받는 피해 −15%', 'spirit1'],
+  repay: ['되갚는 넋', '비기로 일어난 동료의 공격이 5초 동안 +25%', 'spirit2'],
+  share: ['나누는 넋', '비기를 쓰면 나도 체력 10%를 채운다', 'spirit2'],
 };
 
 // 마을 사람 부탁: 사람마다 차례로 이어지는 이야기. 단계마다 필요한 레벨(lv), 할 일(goal)과 보상. choice가 있으면 둘 중 하나를 고른다.

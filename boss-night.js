@@ -10,12 +10,11 @@
   /** 새 싸움의 보스 하나 */
   const boss = (kind, hp, atk, def, more) => { const at = D().at, k = grow(kind), h = Math.round(hp * k); return { side: 'enemy', boss: true, kind, x: (at[0] + 0.5) * TS, y: (at[1] + 0.5) * TS, hp: h, hpMax: h, ghost: h, atk: atk * k, def, type: D().type, phase: 1, face: -1, hurt: 0, act: 0, t: 0, walk: 0, tele: null, target: null, retarget: 0, dead: false, ...more }; };
   const retarget = (R, dt) => { const f = R.boss; f.retarget -= dt; if (f.retarget <= 0 || !f.target || f.target.hp <= 0 || f.target.dead || f.target.down) { f.retarget = 3; const tank = R.bots[0], fr = friends().filter(x => x !== tank); f.target = tank.hp > 0 && rng() < tune.tank_taunt ? tank : fr.length ? fr[Math.floor(rng() * fr.length)] : tank; } return f.target; };
-  const best = key => (state.stats.best || {})[key], clock = s => `${Math.floor(s / 60)}분 ${Math.floor(s % 60)}초`;
   /** 이겼다: 처음에는 큰 보상, 다음부터는 작은 보상과 기록 */
   function won(R, key, name) {
-    const f = R.boss, p = state.p, first = !state.bossWon[key], old = best(key), B = D(); f.dead = true; f.hp = 0; f.under = 0; f.stuck = 0; R.fakes = []; R.pools = []; R.fog = 0; R.water = 0; if (state.night) state.night.extra = []; sfx.sealed(); sfx.victory(); state.shake = 12;
+    const f = R.boss, p = state.p, first = !state.bossWon[key], B = D(); f.dead = true; f.hp = 0; f.under = 0; f.stuck = 0; R.fakes = []; R.pools = []; R.fog = 0; R.water = 0; if (state.night) state.night.extra = []; sfx.sealed(); sfx.victory(); state.shake = 12;
     gainXp(Math.round(xpNeed(Math.min(p.lv, B.lv)) * B.xpF * (first ? 1 : tune.nboss_again))); p.gold += Math.round(B.gold * (first ? 1 : tune.nboss_again)); const it = makeGear(p.lv + 1, first ? 3 : 2); p.bag.push(it); if (first) p.potions += 4;
-    (state.stats.best = state.stats.best || {})[key] = old ? Math.min(old, R.t) : R.t; toast(old && R.t < old ? `새 기록! ${clock(R.t)} (예전 ${clock(old)})` : `${name}에게서 얻은 ${it.name} (${EQN()}에서 끼기)`, GEAR.rarity_col[it.r], 5); sfx.rare();
+    toast(`${name}에게서 얻은 ${it.name} (${EQN()}에서 끼기)`, GEAR.rarity_col[it.r], 5); sfx.rare();
     state.bossWon[key] = true; state.lastBoss = key; questAuto(); save(); events.push({ t: key + '_won' }); state.raidWin = 1.6;
   }
 
@@ -91,7 +90,7 @@
       textO(`그믐 괴오공${s}`, 516, 594, 17, f.stuck > 0 ? UI.gold : n ? '#ffd8a0' : '#ffb0a0', 'left', true); text('약점: 불', 1048, 594, 13, TYPE_COL['불'], 'right');
     },
     pose(x, y, t) { ogongPose(x, y + 25, t); glow(x, y - 65, 190, 0.3, [130, 70, 220]); textO(O.result.title, x, 110, 64, UI.gold, 'center', true); } /* 키가 커서 제목을 그림 위에 한 번 더 */,
-    result: { title: '그믐 괴오공을 물리쳤다!', say: '[봇] 포졸 막걸리왕: 장승 넷이 켜지니 대낮 같았어요! 장승장이에게 알려 드려요' },
+    result: { title: '그믐 괴오공을 물리쳤다!' },
   };
 
   // ---- 그믐 역신 ----
@@ -167,7 +166,7 @@
       textO(`그믐 역신${s}`, 516, 594, 17, f.stun > 0 ? UI.gold : R.fog > 0 ? '#c8f0b0' : '#ffb0a0', 'left', true); text('약점: 나무', 1048, 594, 13, TYPE_COL['나무'], 'right');
     },
     pose(x, y, t) { glow(x, y - 80, 180, 0.35, [90, 120, 200]); base.pose(x, y, t); },
-    result: { title: '그믐 역신을 물리쳤다!', say: '[봇] 포졸 막걸리왕: 그림자가 이렇게 반가울 줄이야! 뱃사공에게 알려 드려요' },
+    result: { title: '그믐 역신을 물리쳤다!' },
   };
   Object.assign(window.BOSSX, { ogongN: O, yeoksinN: Y2 });
 })();

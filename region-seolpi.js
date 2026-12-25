@@ -278,7 +278,7 @@
     if (Math.floor(t * 3 + f.x) % 3 === 0) { q('#ffffff', 18, -33, 3, 9); q('#ffffff', 15, -30, 9, 3); }
   }
   const px = ([x, y]) => ({ x: x * 48, y: y * 48 });
-  const region = { id: 'seolpi', town: '설피마을', OX: 0, OY: 0, MW: W, MH: H, START: px(START), HOUSES, yard: YARD, BOARD, WELL, TENTS: [], HEALER: px(HEALER), NPCS: NPCS.map(n => ({ ...n, ...px(n.at) })), SIGHTS, HERB_SPOTS: [], BUL_PILES: [], PROPS: [], PACKS, bots: false, view: [58, 47], snow: true, dawn: true, xpCap: 24, drawFind, drawBeacon, SHOES, THIN, BOSS, LAIR, LAIR_GATES, bossKey: 'bulgae', PLAY: window.PLAY_SEOLPI,
+  const region = { id: 'seolpi', town: '설피마을', OX: 0, OY: 0, MW: W, MH: H, START: px(START), HOUSES, yard: YARD, BOARD, WELL, TENTS: [], HEALER: px(HEALER), NPCS: NPCS.map(n => ({ ...n, ...px(n.at) })), SIGHTS, HERB_SPOTS: [], BUL_PILES: [], PROPS: [], PACKS, bots: false, view: [58, 47], snow: true, dawn: true, xpCap: 24, xpKeep: true, drawFind, drawBeacon, SHOES, THIN, BOSS, LAIR, LAIR_GATES, bossKey: 'bulgae', PLAY: window.PLAY_SEOLPI,
     lair: { zone: '해 삼킨 터', open: '해 삼킨 터의 금줄이 풀렸다', chat: '해 삼킨 터의 금줄이 풀렸습니다! 눈보라 봉우리 가운데로 가세요' }, goalAt: { '눈보라 봉우리': [49, 20, '눈보라 봉우리'], bulgae: [33, 29, '해 삼킨 터'] },
     finds: { bits: { name: '그을린 털', col: '#ffb080', done: '그을린 털을 다 모았다 · 덕장 할멈에게 보여 주세요' }, sams: { npc: 'halmeom', name: '황태', col: '#ecc67c', done: '황태를 다 주웠다 · 덕장 할멈에게 돌아가세요' }, shoes: { npc: 'seolpi', name: '신발 한 짝', col: '#e0c888', done: '신발을 다 찾았다 · 설피장이에게 돌아가세요' } },
     zoneOf, build, paint, scenery, lights, ice, spring, FIRES, safe: new Set(['설피마을', '해 삼킨 터']), calm: new Set(['설피마을', '해 삼킨 터']), ropes: [{ x: 33, y: 28 }],

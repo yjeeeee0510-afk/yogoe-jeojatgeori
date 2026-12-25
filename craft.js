@@ -53,7 +53,7 @@ function dropMats(e) {
 /** 요괴 재료를 n개 얻는다 */
 function addMat(kind, n = 1) {
   const M = mk(), first = !Object.keys(M.got).length; M.m[kind] = (M.m[kind] || 0) + n; M.got[kind] = 1;
-  if (first) { toast(`요괴 재료 ${window.MATS[kind]} · 대장간 '장비 만들기'에서 쓴다`, UI.gold, 4); addChat(null, '요괴가 떨어뜨린 재료로 대장간에서 장비를 만들 수 있습니다', UI.gold); }
+  if (first) { toast(`요괴 재료 ${window.MATS[kind]} · 대장간 '장비 만들기'에서 쓰고, ${keyN('B 재료 창', '메뉴의 재료 창')}에서 본다`, UI.gold, 5); addChat(null, '요괴가 떨어뜨린 재료로 대장간에서 장비를 만들 수 있습니다', UI.gold); }
   for (const id in window.SETS) if (window.SETS[id].ks.every(k => M.got[k])) learnRecipe(id, 'armor');
 }
 /** 제작법 한 장을 익힌다. 이미 있으면 아무 일도 없다 */

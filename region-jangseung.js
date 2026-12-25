@@ -266,7 +266,7 @@
   ];
   // 지역 틀(index.html의 REGIONS)이 바로 쓰는 모양. 사람 자리는 픽셀로 바꾼다
   const px = ([x, y]) => ({ x: x * 48, y: y * 48 });
-  const region = { id: 'jangseung', town: '장승골', OX: 0, OY: 0, MW: W, MH: H, START: px(START), HOUSES, yard: YARD, BOARD, WELL, TENTS: [], HEALER: px(HEALER), NPCS: NPCS.map(n => ({ ...n, ...px(n.at) })), SIGHTS, HERB_SPOTS: [], BUL_PILES: [], PROPS: [], PACKS, bots: false, view: [60, 47],
+  const region = { id: 'jangseung', town: '장승골', OX: 0, OY: 0, MW: W, MH: H, START: px(START), HOUSES, yard: YARD, BOARD, WELL, TENTS: [], HEALER: px(HEALER), NPCS: NPCS.map(n => ({ ...n, ...px(n.at) })), SIGHTS, HERB_SPOTS: [], BUL_PILES: [], PROPS: [], PACKS, bots: false, view: [60, 47], xpCap: 14,
     zoneOf, build, goalAt: { ogong: [112, 28, '지네 굴'], '옛 광산': [111, 20, '옛 광산'] }, safe: new Set(['장승골', '지네 굴']), ropes: [{ x: 112, y: 28 }],
     exits: [{ to: 'jeojat', hit: (x, y) => x >= 143.6 && y > 77 && y < 83, at: [-1.5, -8.5], tag: ['저잣거리 가는 길', 142, 77.2] }], dirt: new Set(['장승골', '지네 굴']),
     kinds: { '장승 고개': ['inmyeon', 'jang'], '솔숲': ['geuseun', 'dongja'], '숯가마 골': ['samjok', 'duduri'], '옛 광산': ['dokgak', 'geuseun'] }, zoneLv: { '장승 고개': 8, '솔숲': 9, '숯가마 골': 10, '옛 광산': 12 },
