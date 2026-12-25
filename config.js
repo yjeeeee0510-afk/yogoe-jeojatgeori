@@ -723,6 +723,31 @@ window.CONFIG = {
   forge_rate_5: { value: 0.3, min: 0, max: 1, step: 0.05 },      // +5로 올릴 때 (최대 단계를 늘리면 그 위도 이 값)
   forge_fall_from: { value: 3, min: 1, max: 10, step: 1 },       // 지금 단계가 이 값 이상이면 실패했을 때 한 단계 떨어진다 (+4 도전부터). 10이면 안 떨어진다
   salvage_shard: { value: 1, min: 0, max: 10, step: 1 },         // 장비 하나 녹이면 얻는 쇳조각 = 이 값 × 2^등급 (낡은 1 · 단단한 2 · 푸른 4 · 보라 8)
+  // ---- 요괴 재료와 제작 (craft.js) ----
+  mat_drop: { value: 0.3, min: 0, max: 1, step: 0.01 },          // 졸개가 요괴 재료를 떨굴 확률
+  mat_rare: { value: 0.45, min: 0, max: 1, step: 0.01 },         // 들판에 적게 나오는 요괴 넷의 확률
+  mat_lead: { value: 2, min: 0, max: 20, step: 1 },              // 우두머리가 떨구는 재료 수
+  mat_bounty: { value: 5, min: 0, max: 40, step: 1 },            // 수배 요괴가 떨구는 재료 수
+  mat_cave: { value: 3, min: 0, max: 40, step: 1 },              // 끝없는 굴 다섯 층마다 주는 재료 수
+  mat_boss_first: { value: 3, min: 0, max: 20, step: 1 },        // 보스를 처음 이기면 주는 보스 재료
+  mat_boss_again: { value: 2, min: 0, max: 20, step: 1 },        // 다시 이기면 주는 보스 재료
+  craft_mat: { value: 6, min: 0, max: 60, step: 1 },             // 푸른 장비 하나에 드는 요괴 재료 (종류 상관없이)
+  craft_purple_mat: { value: 20, min: 0, max: 99, step: 1 },     // 보랏빛 장비 하나에 드는 같은 속성 재료
+  set_mat: { value: 8, min: 0, max: 60, step: 1 },               // 세트 장비 하나에 드는 요괴 재료 (두 종류를 이만큼씩)
+  set_boss: { value: 3, min: 0, max: 20, step: 1 },              // 세트 장비 하나에 드는 보스 재료
+  set_shard: { value: 40, min: 0, max: 200, step: 1 },           // 세트 장비 하나에 드는 쇳조각
+  set_gold0: { value: 100, min: 0, max: 5000, step: 10 },        // 세트 장비 엽전 = 이 값 + set_gold1 × 장비 레벨
+  set_gold1: { value: 30, min: 0, max: 500, step: 5 },
+  set_charm_wins: { value: 3, min: 1, max: 20, step: 1 },        // 세트 노리개 제작법을 얻는 승리 횟수
+  set_fox2: { value: 0.03, min: 0, max: 0.3, step: 0.01 },       // 여우불 둘: 치명 +
+  set_fox3: { value: 0.15, min: 0, max: 1, step: 0.01 },         // 여우불 셋: 구른 뒤 주는 피해 +
+  set_fox3_t: { value: 2, min: 0, max: 10, step: 0.5 },          // 그 시간, 초
+  set_bul2: { value: 0.08, min: 0, max: 0.5, step: 0.01 },       // 쇠껍질 둘: 방어 +
+  set_bul3: { value: 0.1, min: 0, max: 0.5, step: 0.01 },        // 쇠껍질 셋: 받는 피해 −
+  set_imu2: { value: 0.06, min: 0, max: 0.5, step: 0.01 },       // 용비늘 둘: 체력 +
+  set_imu3: { value: 0.1, min: 0, max: 0.5, step: 0.01 },        // 용비늘 셋: X·C 대기 −
+  set_san2: { value: 0.04, min: 0, max: 0.5, step: 0.01 },       // 흰 범 둘: 공격 +
+  set_san3: { value: 0.15, min: 0, max: 1, step: 0.01 },         // 흰 범 셋: 체력이 절반 아래인 적에게 주는 피해 +
   craft_shard: { value: 12, min: 0, max: 100, step: 1 },         // 대장간에서 푸른 장비 하나 만드는 쇳조각
   craft_gold: { value: 120, min: 0, max: 1000, step: 10 },       // 그때 드는 엽전
   craft_purple_shard: { value: 40, min: 0, max: 200, step: 1 },  // 보랏빛 장비 하나 만드는 쇳조각

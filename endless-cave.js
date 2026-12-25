@@ -85,7 +85,7 @@ function caveClear(D) {
   state.allies.forEach(a => { const am = allyStats(a.m).hpMax; a.down = 0; a.hp = Math.min(am, Math.max(0, a.hp) + am * tune.cave_ally_rest); });
   const G = caveGift(f); let gift = null;
   if (G && !R.got.includes(f)) { R.got.push(f); G[1](p); D.gifts.push(`${f}층: ${G[0]}`); gift = `${f}층에 처음 닿았다 · ${G[0]}`; addChat(null, gift, '#ffd870'); sfx.rare(); }
-  weekBonus('cave', f, true); state.shots = []; state.tele = []; state.enemies = state.enemies.filter(e => !e.dun); sfx.quest(); events.push({ t: 'cave_floor', floor: f }); save();
+  caveMats(f); weekBonus('cave', f, true); state.shots = []; state.tele = []; state.enemies = state.enemies.filter(e => !e.dun); sfx.quest(); events.push({ t: 'cave_floor', floor: f }); save();
   const can = Object.keys(BLESS).filter(k => (BLESS[k].once || (D.bless[k] || 0) < tune.cave_bless_max) && (!BLESS[k].need || BLESS[k].need())), out = [];
   while (out.length < 3 && can.length) out.push(can.splice(Math.floor(rng() * can.length), 1)[0]);
   state.caveWin = { page: 'pick', i: 0, t: 0, ks: out, gift }; state.mode = 'cave'; down.clear();
