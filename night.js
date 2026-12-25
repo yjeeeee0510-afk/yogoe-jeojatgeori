@@ -121,7 +121,7 @@ const NIGHT = (() => {
   }
   /** 밤이 처음 열렸을 때 마을에서 한 번 알린다 */
   function news() {
-    for (const [n, s] of [['seolpiN', '설피마을'], ['dokjangN', '도깨비 장']]) if (SPEC[n] && opened(n) && !(state.nightTold || {})[n] && zoneAt(state.p.x, state.p.y) === REGION.town && !state.raid && !state.travel) { state.nightTold = { ...state.nightTold, [n]: true }; if (state.region !== n) { toast(`${s}의 당산 등이 꺼졌다는 소식이 왔다 · 역참에서 ${s}로 가 보세요`, '#ffd890', 7); addChat(null, `${s}의 당산 등에서 깊은 밤으로 들어갈 수 있습니다`, '#ffd890'); } return; }
+    for (const [n, s] of [['seolpiN', '설피마을'], ['dokjangN', '도깨비 장'], ['jeojatN', '저잣거리']]) if (SPEC[n] && opened(n) && !(state.nightTold || {})[n] && zoneAt(state.p.x, state.p.y) === REGION.town && !state.raid && !state.travel) { state.nightTold = { ...state.nightTold, [n]: true }; if (state.region !== n) { toast(`${s}의 당산 등이 꺼졌다는 소식이 왔다 · 역참에서 ${s}로 가 보세요`, '#ffd890', 7); addChat(null, `${s}의 당산 등에서 깊은 밤으로 들어갈 수 있습니다`, '#ffd890'); } return; }
     if (state.nightNews || state.nightSeen || !opened('jangseungN') || zoneAt(state.p.x, state.p.y) !== REGION.town || state.raid || state.travel) return;
     state.nightNews = true; toast('장승골의 당산 등이 꺼졌다는 소식이 왔다 · 장승골 당산나무로 가 보세요', '#ffd890', 7); addChat(null, '장승골 당산나무 아래에서 깊은 밤으로 들어갈 수 있습니다', '#ffd890');
   }

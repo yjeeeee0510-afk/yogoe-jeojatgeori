@@ -78,20 +78,20 @@
     sprites(L, t, near) {
       const R = state.raid && state.raid.kind === 'jigwi' ? state.raid : null; if (!R) return; const f = R.boss, m = mid();
       for (const w of wells()) if (R.dry[w.i] && near(w.x, w.y)) L.push({ y: w.y + 1, d: () => B.well(w, t, true) });
-      for (const o of R.fires) L.push({ y: o.y, d: () => REGION.water.flame(o.x, o.y, t, tune.jig_fire_time - o.t < 1.2 ? 0.3 : 0.5, o.x) });
-      for (const g of R.rings) if (g.r > 20) { const n = Math.ceil(g.r * 5.6 / 46); for (let i = 0; i < n; i++) { const a = g.a + g.gap + (i + 0.5) / n * (Math.PI * 2 - g.gap * 2), x = m.x + Math.cos(a) * g.r, y = m.y + Math.sin(a) * g.r / 1.25; if (near(x, y) && zoneAt(x, y) === ZONE) L.push({ y, d: () => REGION.water.flame(x, y, t, 0.62, i) }); } }
+      for (const o of R.fires) L.push({ y: o.y, d: () => REGIONS.palace.water.flame(o.x, o.y, t, tune.jig_fire_time - o.t < 1.2 ? 0.3 : 0.5, o.x) });
+      for (const g of R.rings) if (g.r > 20) { const n = Math.ceil(g.r * 5.6 / 46); for (let i = 0; i < n; i++) { const a = g.a + g.gap + (i + 0.5) / n * (Math.PI * 2 - g.gap * 2), x = m.x + Math.cos(a) * g.r, y = m.y + Math.sin(a) * g.r / 1.25; if (near(x, y) && zoneAt(x, y) === ZONE) L.push({ y, d: () => REGIONS.palace.water.flame(x, y, t, 0.62, i) }); } }
       if (!f.dead || state.raidWin) L.push({ y: f.y + 4, d: () => { if (f.dead) ctx.globalAlpha = Math.max(0, state.raidWin / 1.6); B.body(f.x, f.y, f.face, t, { robe: robed(R) && !f.dead, flare: R.flare > 0, act: f.act > 0 || !!f.tele, walk: f.walk, flash: f.hurt > 0 && Math.floor(f.hurt * 24) % 2, heart: f.phase >= 3 && !f.dead, stun: f.stun > 0, calm: f.dead }); ctx.globalAlpha = 1; } });
     },
     body(x, y, face, t, o) { // 지귀: 봉두난발의 여윈 사내. 불옷이 벗겨지면 그을린 베옷과 빛나는 가슴이 드러난다
       shadowAt(x, y, 84); const s = Math.round(Math.sin((o.walk || 0)) * 2) * 3, b = o.stun ? 9 : Math.round(Math.sin(t * 2.4)) * 3, q = brush(x, y + 3, face < 0), arm = o.act ? -24 : 0;
-      if (o.robe) { REGION.water.flame(x - 24, y - 6, t, o.flare ? 1.9 : 1.25, 1); REGION.water.flame(x + 24, y - 6, t, o.flare ? 1.8 : 1.2, 4); }
+      if (o.robe) { const flame = REGIONS.palace.water.flame; flame(x - 24, y - 6, t, o.flare ? 1.9 : 1.25, 1); flame(x + 24, y - 6, t, o.flare ? 1.8 : 1.2, 4); }
       for (const [a, k] of [[-18, s], [6, -s]]) { q(INK, a - 3, -36, 18, 39); q('#3a2c2c', a, -36, 12, 33 - Math.max(0, k)); q('#7a5444', a, -6 - Math.max(0, k), 15, 6); }
       q(INK, -30, -99 + b, 60, 69); q(o.robe ? '#a83a1c' : '#5a4a48', -27, -96 + b, 54, 63); q(o.robe ? '#e8662a' : '#7a6864', -27, -96 + b, 36, 63); q(o.robe ? '#ffb648' : '#9a8880', -27, -96 + b, 9, 57); q(INK, -27, -57 + b, 54, 6); q('#2a2020', -21, -39 + b, 12, 9); q('#2a2020', 6, -42 + b, 15, 12);
       const h = Math.floor(t * (o.heart ? 6 : 2.4)) % 2; q(o.calm ? '#ffe9a0' : '#7a1808', -9, -87 + b, 21, 21); q(o.calm ? '#fff8d8' : h ? '#ffd060' : '#ff7a30', -6, -84 + b, 15, 15); if (o.heart) q('#fff6c8', -3, -81 + b, 9, 9); // 타는 가슴
       q(INK, 24, -93 + b + arm, 21, 54); q('#b8806a', 27, -90 + b + arm, 15, 48); q('#8a5a4a', 36, -90 + b + arm, 6, 48); q(INK, -45, -90 + b, 18, 51); q('#8a5a4a', -42, -87 + b, 12, 45); if (o.act) { q('#ff8a30', 24, -57 + b + arm, 24, 18); q('#ffe070', 30, -54 + b + arm, 12, 9); }
       q(INK, -24, -144 + b, 54, 51); q('#c8947c', -21, -141 + b, 48, 45); q('#a06c5a', -21, -141 + b, 12, 45); q(INK, 0, -123 + b, 9, 9); q(INK, 18, -123 + b, 9, 9); if (!o.stun && !o.calm) { q('#ffe45a', 3, -120 + b, 3, 6); q('#ffe45a', 21, -120 + b, 3, 6); } q('#9ce0ff', 3, -114 + b, 3, o.calm ? 0 : 9 + h * 3); q(INK, 9, -105 + b, 12, 3); // 얼굴과 눈물
       q(INK, -36, -159 + b, 69, 24); q(o.robe ? '#6a2414' : '#241c22', -33, -156 + b, 63, 18); q(INK, -39, -147 + b, 21, 60); q(o.robe ? '#6a2414' : '#241c22', -36, -147 + b, 15, 54); for (let i = 0; i < 5; i++) q(o.robe ? '#ff9a40' : '#4a3c46', -30 + i * 12, -162 + b - (i + Math.floor(t * 8)) % 3 * (o.robe ? 6 : 0), 6, 9); // 머리
-      if (o.robe) { ctx.globalAlpha = 0.75; REGION.water.flame(x, y + 3, t + 0.3, 0.9, 2); ctx.globalAlpha = 1; } if (o.calm) { q('#ffd860', 21, -48, 21, 6); q('#fff0a0', 21, -48, 9, 3); }
+      if (o.robe) { ctx.globalAlpha = 0.75; REGIONS.palace.water.flame(x, y + 3, t + 0.3, 0.9, 2); ctx.globalAlpha = 1; } if (o.calm) { q('#ffd860', 21, -48, 21, 6); q('#fff0a0', 21, -48, 9, 3); }
       if (o.flash) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.45; q('#ffffff', -27, -141, 54, 105); ctx.restore(); }
     },
     over(R, t) { const s = REGION.water.S(); if (R.boss.dead) return; for (const w of wells()) if (!R.dry[w.i]) { const on = s.n < 1 && Math.floor(t * 3) % 2; if (on || dist(w, state.p) < 420) textO(on ? '▼ 물' : '우물', w.x, w.y - 92, on ? 20 : 15, '#9ce0ff', 'center', true); } const f = R.boss; if (!robed(R)) bar(f.x - 45, f.y - 182, 90, 7, R.bare / tune.jig_bare, null, '#6ac0f8'); },

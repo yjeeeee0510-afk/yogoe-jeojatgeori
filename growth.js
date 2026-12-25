@@ -8,6 +8,8 @@ window.EVOLVE2 = {
   dongja: '산신의 동자삼', duduri: '하늘 대장 두두리', jangja: '한바다 장자마리', datbal: '스무 발 주둥이', ineo: '용왕의 인어', sondol: '섣달 바람 손돌', singiru: '없는 섬 신기루 조개', yagwang: '설날 밤 야광귀',
   dalgyal: '금 간 하늘 달걀귀', palcheok: '구름 닿은 팔척귀', yonggari: '얼음 밑 용갈이', maegu: '구슬 머금은 매구', dungap: '정승 둔갑쥐', mongdal: '백년해로 몽달귀', geolgwi: '곳간 지킨 걸귀', songaksi: '꽃가마 손각시',
   bitjaru: '달마당 빗자루 도깨비', oenun: '먼바다 외눈배기', geuseunsae: '비바람 그슨새', dochaebi: '일곱 형제 도채비', saette: '해 가린 새 떼', samdu: '천 년 삼두구미', mulgoe: '궁궐 지킨 물괴', eocheo: '하늘 용마루 어처구니', myodusa: '비구름 묘두사',
+  gaekgwi: '집에 돌아온 객귀', kkamagwi: '이름을 돌려준 까마귀', nachal: '저승문의 우두나찰',
+  mangtae: '산 하나 멘 망태 영감', sanmae: '흰 고개 산매', sammae: '삼재 쫓는 삼두매',
 };
 /** 보랏빛 장비 하나를 금빛으로 올린다. 강화한 단계는 그대로 */
 function gildGear(it) {

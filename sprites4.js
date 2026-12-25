@@ -485,6 +485,8 @@ const FACES = {
       ['jangja', 'toad', 'rgba(96,84,40,0.6)'], ['datbal', 'dokgak', 'rgba(196,120,40,0.5)'], ['ineo', 'water', 'rgba(40,190,180,0.45)'], ['yagwang', 'club', 'rgba(255,170,40,0.5)'], ['dalgyal', 'water', 'rgba(250,244,228,0.8)'], ['palcheok', 'jang', 'rgba(228,232,244,0.6)'],
       ['dungap', 'sammokgu', 'rgba(120,104,92,0.6)'], ['mongdal', 'changgwi', 'rgba(70,96,180,0.5)'], ['geolgwi', 'toad', 'rgba(214,150,96,0.6)']]) if (!ART.SPR[k] && ART.SPR[base]) ART.SPR[k] = { ...dyed(ART.SPR[base], col), ...add, placeholder: true };
     if (window.BARAM_SPR) window.BARAM_SPR(ART.SPR, dyed); // 바람섬 요괴 임시 그림 (foes-baram.js)
+    if (window.HWANGCHEON_SPR) window.HWANGCHEON_SPR(ART.SPR, dyed); // 황천나루 요괴 임시 그림 (foes-hwangcheon.js)
+    if (window.GUREUM_SPR) window.GUREUM_SPR(ART.SPR, dyed); // 구름재 요괴 임시 그림 (foes-gureum.js)
     if (window.PALACE_SPR) window.PALACE_SPR(ART.SPR, dyed); // 우물골 요괴 임시 그림 (foes-palace.js)
     if (window.VILLAGE_SPR) window.VILLAGE_SPR(ART.SPR); // 마을 새 요괴 임시 그림 (foes-villages.js)
     if (window.DENSE) DENSE.attach(ART.SPR, ['club', 'toad', 'wisp', 'jang', 'jangsan', 'eoduk', 'dokgak', 'yeongno', 'dueok', 'gangcheol', 'changgwi', 'sammokgu', 'bul', 'imugi', 'sangun', 'geuseun', 'inmyeon', 'samjok', 'jangja', 'ineo', 'datbal', 'ogong', 'yagwang']); // 두 배 촘촘한 그림 (dense.js)

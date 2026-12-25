@@ -73,7 +73,7 @@
         if (e.tug <= 0) { hurtFriend(p, e.atk * tune.enemy_atk_mult, e.type, 1.4 * NIGHT.hurtMult(e)); pop(p.x, p.y - 120, '어둠으로 끌려왔다', '#ff9a9a', 18); } return true; }
       e.tugCd = (e.tugCd === undefined ? 1 + rng() * 3 : e.tugCd) - dt; if (e.tugCd > 0 || !free(e) || e.target !== p) return false; const d = dist(e, p) || 1; if (d < 90 || d > tune.night_tug_len || state.enemies.some(q => q.tug > 0 && !q.dead)) return false;
       e.tugCd = tune.night_tug_cd * (0.8 + rng() * 0.4); e.face = p.x > e.x ? 1 : -1;
-      warn(e, { shape: 'line', len: tune.night_tug_len + 20, w: 54, dx: (p.x - e.x) / d, dy: (p.y - e.y) / d, dur: tune.night_tug_warn, name: '붉은 옷고름', done(q, tl) { sfx.slash(); q.act = 0.3; if (inTele(tl, p) && !(p.roll > 0) && !p.dead) { q.tug = tune.night_tug_time; pop(p.x, p.y - 120, '감겼다!', '#ff9a9a', 22); once('tugSay', '몽달귀가 어둠으로 끌고 간다 · 켜진 등 곁으로 가거나 구르면 끊어진다', '#ffb0a0'); } return true; } });
+      warn(e, { shape: 'line', len: tune.night_tug_len + 20, w: 54, dx: (p.x - e.x) / d, dy: (p.y - e.y) / d, dur: tune.night_tug_warn, name: '붉은 옷고름', done(q, tl) { sfx.slash(); q.act = 0.3; if (inTele(tl, p) && !(p.roll > 0) && !p.dead) { q.tug = tune.night_tug_time; pop(p.x, p.y - 120, '감겼다!', '#ff9a9a', 22); once('tugSay', '몽달귀가 어둠으로 끌고 간다 · 켜진 등 곁으로 가거나 축지하면 끊어진다', '#ffb0a0'); } return true; } });
       return true;
     },
     onHit(e) { if (e.tug > 0) e.tug = Math.max(0.01, e.tug - 0.35); return 1; },

@@ -11,7 +11,7 @@ const QUEST = (() => {
   const COL = { 메인: '#ff9ad0', 퀘스트: '#f0c060', 이야기: '#d0b4ff', 전직: '#ff9a8a', 부탁: '#9ce0ff', 수배: '#ffb060', 주간: '#9cf0d0', 마을: '#c8e08a' }, WARN = '#ff9a8a';
   const VIS = 8, ROW = 62, SPAN = 0.25; // 창에 보이는 줄 수, 줄 높이, 목록을 다시 읽는 틈(초)
   // 손으로 하는 부탁(goal.kind 'act')을 어디서 하는가: 그 요괴가 나오는 곳이거나 사냥터 이름
-  const ACT = { crash: { k: 'geuseunsae' }, glide: { zone: '억새 오름' }, dodge: { k: 'mulgoe' }, douse: { zone: '그을린 뒤뜰' }, unline: { k: 'eocheo' }, flush: { k: 'myodusa' }, ember: { k: 'samjok' }, song: { k: 'ineo' }, fake: { k: 'jangja' }, count: { k: 'yagwang' }, twin: { k: 'dalgyal' }, shrink: { k: 'palcheok' }, tail: { k: 'dungap' }, full: { k: 'geolgwi' }, ribbon: { k: 'mongdal' } };
+  const ACT = { crash: { k: 'geuseunsae' }, glide: { zone: '억새 오름' }, dodge: { k: 'mulgoe' }, douse: { zone: '그을린 뒤뜰' }, unline: { k: 'eocheo' }, flush: { k: 'myodusa' }, ember: { k: 'samjok' }, song: { k: 'ineo' }, fake: { k: 'jangja' }, count: { k: 'yagwang' }, twin: { k: 'dalgyal' }, shrink: { k: 'palcheok' }, tail: { k: 'dungap' }, full: { k: 'geolgwi' }, cut: { k: 'gaekgwi' }, name: { k: 'kkamagwi' }, spear: { k: 'nachal' }, laugh: { zone: '서천꽃밭' }, petal: { zone: '서천꽃밭' }, slip: { k: 'mangtae' }, unfog: { k: 'sanmae' }, perch: { k: 'sammae' }, ring: { zone: '구름바다' }, ribbon: { k: 'mongdal' }, bright: { zone: '들판' }, fade: { zone: '들판' } };
   const day = id => REGIONS[id].day || id, townOf = id => REGIONS[id].town + (REGIONS[id].night ? '의 밤' : '');
   /** 다른 지역의 표를 잠깐 끼우고 읽는다 (땅은 굽지 않는다) */
   function inRegion(id, fn) { if (id === REGION.id) return fn(); const back = REGION.id; useRegion(id); try { return fn(); } finally { useRegion(back); } }
@@ -54,12 +54,12 @@ const QUEST = (() => {
   function jobTask() {
     const J = state.p.job, tr = J && J.trial, nth = n => ['1차', '2차', '3차'][n - 1], hj = homeOfNpc('hunjang'); if (!hj) return null;
     if (!tr) return jobCanTry() ? { id: 'j', k: '전직', t: `${nth(jobT() + 1)} 전직`, s: `${npcAt(hj, 'hunjang').label}께 말을 걸면 시험을 받아요`, reg: hj, fresh: true, at: npcAt(hj, 'hunjang'), gift: jobT() ? '새 비기' : '새 기술 둘과 비기, 합동기' } : null;
-    const T = trialOf(tr), L = JOBS.lines[tr.line], full = tr.prog >= T.n, o = { id: 'j', k: '전직', t: `${nth(tr.tier)} 전직 시험`, p: Math.min(tr.prog, T.n), n: T.n, gift: `${josa(L.names[tr.tier - 1], '으로/로')} 전직 · 비기 ${L.art[tr.tier - 1]}` }, reg = T.region || homeOf(T.zone) || hj;
-    if (full && T.duel) { const w = REGIONS[reg].WELL; return { ...o, s: '마을 큰 우물을 들여다보고 비친 나와 겨루세요', done: true, reg, at: { x: (w[0] + 0.5) * TS, y: (w[1] + 0.5) * TS, label: '큰 우물' } }; }
+    const T = trialOf(tr), L = JOBS.lines[tr.line], full = tr.prog >= T.n, o = { id: 'j', k: '전직', t: tr.tier > 3 ? `${L.name} 배우기` : `${nth(tr.tier)} 전직 시험`, p: Math.min(tr.prog, T.n), n: T.n, gift: tr.tier > 3 ? `${L.name}도 익힌 길이 된다` : `${josa(L.names[tr.tier - 1], '으로/로')} 전직 · 비기 ${L.art[tr.tier - 1]}` }, reg = T.region || homeOf(T.zone) || hj;
+    if (full && T.duel) { const at = T.duelAt || reg, w = REGIONS[at].WELL; return { ...o, s: `${T.duelAt ? '우물골 ' : ''}마을 큰 우물을 들여다보고 비친 나와 겨루세요`, done: true, reg: at, at: { x: (w[0] + 0.5) * TS, y: (w[1] + 0.5) * TS, label: '큰 우물' } }; }
     if (full) return { ...o, s: `${npcAt(hj, 'hunjang').label}께 보고하세요`, done: true, reg: hj, at: npcAt(hj, 'hunjang') };
     return { ...o, s: `${T.zone}에서 요괴 ${T.n}마리 쓰러뜨리기`, sub: `${L.how} 쓰러뜨려야 셉니다`, reg, zone: T.zone, at: pack(reg, z => z === T.zone) || (T.region ? pack(reg, () => true) : null) }; // '궁궐 안'처럼 그 지역 어디나 되는 시험은 가까운 무리로
   }
-  const homeOfNpc = id => Object.keys(REGIONS).find(r => REGIONS[r].NPCS.some(n => n.id === id));
+  const homeOfNpc = id => NPCS.some(n => n.id === id) ? REGION.id : Object.keys(REGIONS).find(r => REGIONS[r].NPCS.some(n => n.id === id));
   function errandTask(id) {
     const E = ERRANDS[id], S = errS(id), st = errStep(id), reg = homeOfNpc(id); if (!st || !reg) return null; const o = { id: 'e:' + id, k: '부탁', t: `${E.name}의 부탁`, reg, gift: gift(st.reward) };
     if (!S.active) return errMark(id) ? { ...o, s: `${E.name}에게 말을 거세요`, sub: st.title, fresh: true, at: npcAt(reg, id) } : null;
@@ -74,7 +74,7 @@ const QUEST = (() => {
   }
   function weekTask() {
     const S = weekState(), I = weekInfo(S.w), B = WEEK_BONUS[S.bonus]; if (S.claimed) return null;
-    const o = { id: 'w', k: '주간', t: '이번 주 도전', gift: `엽전 ${tune.week_gold} · 봉인부 3 · ${potText(tune.pot_t_quest, 3)} · 장비`, sub: S.bonusGot ? '덤은 받았어요' : `덤: ${B.text(S)} (${Math.min(S.bn, B.n)}/${B.n})` };
+    const o = { id: 'w', k: '주간', t: '이번 주 도전', gift: `엽전 ${tune.week_gold} · 봉인부 3 · 중급 ${tune.week_seal2} · ${potText(tune.pot_t_quest, 3)} · 장비`, sub: S.bonusGot ? '덤은 받았어요' : `덤: ${B.text(S)} (${Math.min(S.bn, B.n)}/${B.n})` };
     if (weekDone()) return { ...o, s: '다 했어요! 게시판에서 보상을 받으세요', done: true, p: I.n + 1, n: I.n + 1, reg: REGION.id, at: board() };
     const hunt = S.kills < I.n, k = Math.min(S.kills, I.n), d = Math.min(1, S.dun); o.p = k + d; o.n = I.n + 1; o.s = `${Y[I.kind].name} 쓰러뜨리기 ${k}/${I.n}, 도깨비 굴 비우기 ${d}/1`;
     const reg = hunt ? [REGION.id, ...Object.keys(REGIONS).filter(id => !REGIONS[id].night)].find(id => kindAt(id, I.kind)) : 'jeojat'; if (!reg) return { ...o, reg: 'jeojat', at: null };
@@ -116,7 +116,7 @@ const QUEST = (() => {
     const to = chapters().find(id => !beaten(id)); if (!to || to === REGION.id) return null;
     const R = REGIONS[to], lv = levels(to), L = trip(to), n = L && L.length, home = to === 'jeojat';
     const o = { id: 'm', k: '메인', t: home ? `${josa(R.town, '으로/로')} 돌아가기` : R.night ? `깊은 밤: ${R.town}` : `다음 마을: ${R.town}`, reg: to, at: null, way: n ? { x: L[0].x, y: L[0].y, label: L[0].label, way: true } : null, sub: home ? '남은 이야기가 기다리고 있어요' : `레벨 ${lv[0]}~${lv[1]}의 요괴가 나와요` };
-    if (!n) return { ...o, s: whyShut(to) || '지금은 가는 길이 막혀 있어요', first: to === 'palace' && state.p.lv < tune.palace_lv ? `레벨 ${tune.palace_lv}까지 올리기` : '' };
+    if (!n) return { ...o, s: whyShut(to) || '지금은 가는 길이 막혀 있어요', first: { palace: tune.palace_lv, gureum: tune.gureum_lv, hwangcheon: tune.hwang_lv }[to] > state.p.lv ? `레벨 ${{ palace: tune.palace_lv, gureum: tune.gureum_lv, hwangcheon: tune.hwang_lv }[to]}까지 올리기` : '' };
     if (R.night) o.sub += ` · 당산나무 아래 당산 등에 다가가 ${keyN(KJ('act', '을/를'), '금빛 버튼을')} 누르세요`;
     return { ...o, s: L[0].say, list: n > 1 ? L.slice(1).map(w => `그다음: ${w.say}`) : null };
   }

@@ -77,7 +77,7 @@
     start(W) { W.on = false; W.n = 0; W.wave = 0; W.hp = me().hp; },
     drop(W, say) { W.on = false; state.enemies = state.enemies.filter(e => !e.work); if (say) { sfx.broke(); toast(say, UI.dim, 3); } },
     use(W) {
-      if (!W.on) return gap(at(D().kettle), 95) ? { label: '묵 소반 들기', fn: () => { Object.assign(W, { on: true, n: 3, wave: tune.jelly_wave, hp: me().hp }); sfx.loot(); for (let i = 0; i < 2; i++) workFoe('geolgwi', 25, me().x, me().y); toast('걸귀가 냄새를 맡았다! 구르기로 피하며 탁자로 가세요', '#ffe0b0', 3.5); } } : null;
+      if (!W.on) return gap(at(D().kettle), 95) ? { label: '묵 소반 들기', fn: () => { Object.assign(W, { on: true, n: 3, wave: tune.jelly_wave, hp: me().hp }); sfx.loot(); for (let i = 0; i < 2; i++) workFoe('geolgwi', 25, me().x, me().y); toast('걸귀가 냄새를 맡았다! 축지로 피하며 탁자로 가세요', '#ffe0b0', 3.5); } } : null;
       const o = left(D().tables).find(o => gap(o, 95)); return o ? { label: '묵 소반 내려놓기', fn: () => { jelly.drop(W); burst(o.x, o.y - 40, '#e8e0d0', 18, 180); workDone(o.i, '묵을 내려놓았다 · 가마로 돌아가 다음 소반을 드세요'); } } : null;
     },
     update(W, dt) {
@@ -86,7 +86,7 @@
       W.wave -= dt; if (W.wave <= 0) { W.wave = tune.jelly_wave; if (state.enemies.filter(e => e.work && !e.dead).length < 3) workFoe('geolgwi', 25, p.x, p.y); }
     },
     slow: W => W.on ? tune.jelly_slow : 1,
-    busy: W => W.on ? '소반을 들고 있다 · 구르기로 피하세요' : null,
+    busy: W => W.on ? '소반을 들고 있다 · 축지로 피하세요' : null,
     target(W) { return W.on ? nearest(left(D().tables), '탁자') : { ...at(D().kettle), label: '묵 가마' }; },
     table(x, y, full) { const q = brush(x, y); shadowAt(x, y, 105); q(INK, -48, -36, 96, 15); q('#a0703c', -45, -33, 90, 9); q('#c8945a', -45, -33, 90, 3); for (const a of [-42, 33]) { q(INK, a - 3, -24, 15, 24); q('#7a5228', a, -21, 9, 18); } if (full) jelly.tray(x, y - 36, 3); },
     tray(x, y, n) { const q = brush(x, y); q(INK, -33, -12, 66, 12); q('#8a3a2a', -30, -9, 60, 6); for (let i = 0; i < n; i++) { q(INK, -27 + i * 18, -27, 18, 18); q('#9a8c88', -24 + i * 18, -24, 12, 12); q('#c0b4ae', -24 + i * 18, -24, 12, 3); } },

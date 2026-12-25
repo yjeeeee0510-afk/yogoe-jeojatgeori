@@ -92,6 +92,22 @@ window.CONFIG = {
   seal3_sure: { value: 0.4, min: 0.1, max: 1, step: 0.05 },     // 고급: 남은 체력이 이 비율 아래면 반드시 봉인
   seal3_mat: { value: 20, min: 0, max: 100, step: 1 },          // 고급 하나에 드는 요괴 재료 (아무 종류나)
   seal3_gold: { value: 1000, min: 0, max: 10000, step: 50 },    // 고급 하나에 드는 엽전
+  lv_max: { value: 100, min: 1, max: 999, step: 1 },            // 사냥꾼의 최고 레벨. 그 뒤의 경험치는 덕이 된다 (after-max.js)
+  deok_need: { value: 30000, min: 1000, max: 1000000, step: 1000 }, // 첫 덕에 드는 경험치
+  deok_grow: { value: 0.02, min: 0, max: 0.2, step: 0.005 },    // 덕 하나마다 다음 덕에 드는 경험치가 느는 비율
+  deok_stat: { value: 0.002, min: 0, max: 0.05, step: 0.001 },  // 덕 하나마다 오르는 공격과 체력
+  deok_cap: { value: 50, min: 0, max: 500, step: 5 },           // 능력치는 이 덕까지만 오른다
+  deok_seal: { value: 5, min: 1, max: 50, step: 1 },            // 덕이 이만큼 쌓일 때마다 중급 봉인부 하나
+  week_seal2: { value: 1, min: 0, max: 5, step: 1 },            // 주간 도전 보상의 중급 봉인부
+  bseal_at: { value: 0.1, min: 0.02, max: 0.5, step: 0.01 },    // 보스 봉인: 남은 체력이 이 비율 아래면 된다 (boss-seal.js)
+  bseal_floor: { value: 0.03, min: 0.01, max: 0.1, step: 0.01 },// 봉인할 준비가 된 사냥꾼 앞에서 버티는 체력
+  bseal_wait: { value: 5, min: 0, max: 20, step: 0.5 },         // 그렇게 버티는 시간, 초
+  bseal_stamp: { value: 1.3, min: 0.3, max: 4, step: 0.1 },     // 도장 하나가 찍히는 시간, 초
+  bseal_r: { value: 420, min: 100, max: 1000, step: 10 },       // 봉인할 수 있는 거리
+  bseal_hp: { value: 435, min: 50, max: 3000, step: 10 },       // 보스 동료의 바탕 체력: 황천나루·구름재 요괴의 평균
+  bseal_atk: { value: 28.5, min: 1, max: 300, step: 0.5 },      // 보스 동료의 바탕 공격 (1.4초에 한 번 칠 때)
+  bseal_mult: { value: 1.15, min: 1, max: 2, step: 0.01 },      // 두 번 진화한 같은 레벨 동료보다 이만큼 세다
+  bseal_tall: { value: 118, min: 50, max: 250, step: 2 },       // 보스 동료의 화면 키
   chief_mult: { value: 1.1, min: 1, max: 2, step: 0.01 },       // 우두머리 동료의 체력·공격 배율
 
   // ---- 동료 요괴 ----
@@ -347,6 +363,34 @@ window.CONFIG = {
   mix_time: { value: 13, min: 3, max: 60, step: 0.5 }, // 등불 섞기: 손님이 기다리는 시간, 초
   mix_faster: { value: 1.5, min: 0, max: 5, step: 0.25 }, // 판마다 짧아지는 기다림, 초
   mix_miss: { value: 3, min: 1, max: 9, step: 1 }, // 이만큼 틀리면 손님이 모두 간다
+  // 저잣거리의 깊은 밤 (region-night3.js, play-jeojat.js, boss-geurimja.js)
+  shade_hp: { value: 0.35, min: 0.05, max: 1, step: 0.05 }, // 그림자로 일어설 때의 체력 (원래의 몇 배)
+  shade_stun: { value: 0.8, min: 0, max: 5, step: 0.1 }, // 막 일어선 그림자가 멍한 시간, 초
+  shade_lit: { value: 3, min: 1, max: 20, step: 0.5 }, // 빛 안의 그림자가 받는 피해 배율
+  tread_r: { value: 34, min: 10, max: 120, step: 2 }, // 그림자밟기: 밟았다고 보는 거리, px
+  tread_see: { value: 330, min: 80, max: 900, step: 10 }, // 그림자가 달아나기 시작하는 거리, px
+  tread_run: { value: 3, min: 0.5, max: 15, step: 0.1 }, // 지치기까지 내달리는 시간, 초
+  tread_rest: { value: 1.8, min: 0.2, max: 8, step: 0.1 }, // 지쳐서 느린 시간, 초
+  tread_fast: { value: 1.12, min: 0.3, max: 3, step: 0.02 }, // 내달릴 때의 빠르기 (사냥꾼 걸음의 몇 배)
+  tread_slow: { value: 0.35, min: 0.05, max: 2, step: 0.05 }, // 지쳤거나 등불 곁일 때의 빠르기
+  tread_home: { value: 560, min: 100, max: 2000, step: 20 }, // 제자리에서 이보다 멀어지면 되돌아온다, px
+  geu_hp: { value: 1250000, min: 10000, max: 5000000, step: 10000 }, // 그믐 그림자 체력
+  geu_atk: { value: 540, min: 20, max: 3000, step: 5 }, // 그믐 그림자 공격
+  geu_speed: { value: 92, min: 20, max: 300, step: 2 }, // 그믐 그림자가 걷는 빠르기, px/초
+  geu_guard: { value: 0.5, min: 0.05, max: 1, step: 0.05 }, // 등이 꺼져 있을 때 받는 피해 배율
+  geu_pinned: { value: 1.6, min: 0.5, max: 5, step: 0.05 }, // 그림자를 밟혀 묶인 동안 받는 피해 배율
+  geu_pin: { value: 5, min: 0, max: 15, step: 0.1 }, // 묶여 있는 시간, 초
+  geu_tread: { value: 2, min: 0.2, max: 8, step: 0.1 }, // 누운 그림자를 밟고 있어야 하는 시간, 초
+  geu_shade_len: { value: 250, min: 60, max: 700, step: 10 }, // 누운 그림자의 길이, px
+  geu_shade_w: { value: 58, min: 15, max: 200, step: 2 }, // 누운 그림자의 반 너비, px
+  geu_lamp_r: { value: 330, min: 80, max: 900, step: 10 }, // 석등이 그림자를 눕히는 거리, px
+  geu_fire: { value: 16, min: 2, max: 90, step: 1 }, // 석등이 켜져 있는 시간, 초
+  geu_rest: { value: 18, min: 0, max: 90, step: 1 }, // 밟고 나서 꺼진 석등을 다시 켜기까지, 초
+  geu_swap: { value: 15, min: 3, max: 90, step: 1 }, // 2단계에서 불가사리와 이무기가 바뀌는 간격, 초
+  geu_a_cd: { value: 3, min: 0.5, max: 15, step: 0.1 }, // 가까운 공격 간격, 초
+  geu_b_cd: { value: 6.5, min: 1, max: 40, step: 0.5 }, // 바닥 공격 간격, 초
+  geu_c_cd: { value: 10, min: 2, max: 60, step: 0.5 }, // 큰 공격 간격, 초
+  geu_echo_cd: { value: 7, min: 2, max: 60, step: 0.5 }, // 3단계에서 다른 그림자가 거드는 간격, 초
   // 깊은 밤 둘째의 보스 (boss-night2.js)
   bulgaeN_hp: { value: 420000, min: 10000, max: 2000000, step: 5000 }, // 그믐 불개의 체력
   bulgaeN_atk: { value: 320, min: 20, max: 1500, step: 5 }, // 그믐 불개의 공격
@@ -481,6 +525,97 @@ window.CONFIG = {
   clam_stun: { value: 2.6, min: 0, max: 8, step: 0.1 },      // 진주를 놓친 뒤 멍한 시간, 초
   glide_pad: { value: 0.8, min: 0.3, max: 3, step: 0.1 },       // 바람길 어귀의 넓이, 칸
   wind_end: { value: 0.4, min: 0, max: 1, step: 0.1 },       // 이야기가 끝난 뒤 맞바람이 남는 몫
+  // ---- 황천나루 ----
+  hwang_lv: { value: 88, min: 1, max: 100, step: 1 },         // 황천나루로 가는 길이 열리는 레벨 (그믐 그림자도 물리쳐야 한다)
+  petal_rest: { value: 40, min: 5, max: 300, step: 5 },       // 꺾은 저승꽃이 다시 피는 시간, 초
+  laugh_r: { value: 300, min: 60, max: 800, step: 10 },       // 웃음꽃이 닿는 거리, px
+  laugh_t: { value: 4, min: 0.5, max: 12, step: 0.5 },        // 요괴가 웃느라 멈추는 시간, 초
+  laugh_weak: { value: 1.25, min: 1, max: 3, step: 0.05 },    // 웃는 동안 받는 피해 배율
+  fight_t: { value: 15, min: 2, max: 60, step: 1 },           // 싸움꽃의 힘이 남는 시간, 초
+  fight_up: { value: 0.3, min: 0, max: 2, step: 0.05 },       // 싸움꽃: 주는 피해 +
+  heal_up: { value: 0.35, min: 0, max: 1, step: 0.05 },       // 살살이꽃: 차는 체력의 비율
+  styx_mist: { value: 0.34, min: 0, max: 1, step: 0.02 },     // 강 위 물안개의 짙기
+  gaek_link: { value: 300, min: 80, max: 800, step: 10 },     // 객귀의 넋줄이 이어지는 거리, px
+  gaek_guard: { value: 0.6, min: 0.1, max: 1, step: 0.05 },   // 이어진 객귀가 받는 피해 배율
+  gaek_heal: { value: 0.012, min: 0, max: 0.2, step: 0.002 }, // 이어진 객귀가 1초에 낫는 비율
+  gaek_stun: { value: 2.6, min: 0, max: 8, step: 0.1 },       // 줄이 끊긴 객귀가 멍한 시간, 초
+  gaek_rest: { value: 8, min: 0, max: 40, step: 0.5 },        // 줄을 다시 잇기까지, 초
+  kka_time: { value: 3, min: 0.8, max: 10, step: 0.1 },       // 이름표가 터지기까지, 초
+  kka_r: { value: 150, min: 40, max: 400, step: 5 },          // 이름표 불길이 닿는 거리, px
+  kka_mult: { value: 1.5, min: 0, max: 5, step: 0.05 },       // 이름표가 터질 때 다치는 배율 (요괴와 나누면 0.4배)
+  kka_back: { value: 0.3, min: 0, max: 1, step: 0.02 },       // 곁의 요괴가 잃는 체력의 비율
+  kka_stun: { value: 1.8, min: 0, max: 8, step: 0.1 },        // 그때 요괴가 멍한 시간, 초
+  na_stun: { value: 2.6, min: 0, max: 8, step: 0.1 },         // 창이 박힌 우두나찰이 멍한 시간, 초
+  na_quick: { value: 0.78, min: 0.3, max: 1, step: 0.02 },    // 맞힌 뒤 잇달아 찌를 때 빨라지는 배율
+  pairs_show: { value: 3.5, min: 0, max: 15, step: 0.5 },     // 꽃씨를 처음에 보여 주는 시간, 초
+  pairs_wait: { value: 0.8, min: 0.2, max: 3, step: 0.1 },    // 짝이 아닌 꽃씨를 보여 주는 시간, 초
+  souls_v: { value: 5, min: 1, max: 20, step: 0.5 },          // 넋 이끌기: 강아지의 빠르기, 칸/초
+  skip_time: { value: 1.15, min: 0.3, max: 4, step: 0.05 },   // 물수제비: 한 번 튀는 시간, 초
+  skip_quick: { value: 0.09, min: 0, max: 0.18, step: 0.01 }, // 튈 때마다 빨라지는 비율
+  skip_win: { value: 0.17, min: 0.03, max: 0.6, step: 0.01 }, // 때가 맞았다고 쳐 주는 앞뒤 시간, 초
+  dong_hp: { value: 1200000, min: 10000, max: 9000000, step: 10000 }, // 동방삭 체력
+  dong_atk: { value: 580, min: 20, max: 3000, step: 5 },      // 동방삭 공격
+  dong_speed: { value: 96, min: 20, max: 300, step: 2 },      // 동방삭이 걷는 빠르기, px/초
+  dong_guard: { value: 0.85, min: 0.05, max: 1, step: 0.05 }, // 여느 때 받는 피해 배율
+  dong_weak: { value: 1.6, min: 0.5, max: 5, step: 0.05 },    // 웃음이 터진 동안 받는 피해 배율
+  dong_laugh: { value: 6, min: 0, max: 15, step: 0.1 },       // 웃음이 터져 멍한 시간, 초
+  dong_hide_first: { value: 9, min: 1, max: 60, step: 0.5 },  // 처음 숨기까지, 초
+  dong_hide_cd: { value: 17, min: 3, max: 90, step: 0.5 },    // 숨기 간격, 초
+  dong_hide_time: { value: 14, min: 4, max: 60, step: 1 },    // 숨어 있는 시간, 초. 지나면 스스로 나온다
+  dong_wash: { value: 2.2, min: 0.4, max: 10, step: 0.1 },    // 숯을 씻는 시간, 초
+  dong_rest: { value: 22, min: 1, max: 90, step: 1 },         // 한 번 씻은 물대야가 쉬는 시간, 초
+  dong_back: { value: 0.03, min: 0, max: 0.3, step: 0.01 },   // 스스로 나올 때 되돌리는 체력의 비율
+  dong_seed_cd: { value: 2.8, min: 0.5, max: 15, step: 0.1 }, // 숨은 얼굴 하나가 씨를 던지는 간격, 초
+  dong_staff_cd: { value: 3, min: 0.5, max: 15, step: 0.1 },  // 지팡이 간격, 초
+  dong_peach_cd: { value: 6.5, min: 1, max: 40, step: 0.5 },  // 복숭아 간격, 초
+  dong_page_cd: { value: 8, min: 2, max: 40, step: 0.5 },     // 명부 넘기기 간격, 초
+  dong_ring_cd: { value: 9, min: 2, max: 40, step: 0.5 },     // 갑자 고리 간격, 초
+  dong_echo: { value: 1.2, min: 0.4, max: 5, step: 0.05 },    // 지나간 공격이 다시 오기까지, 초
+  set_styx2: { value: 0.06, min: 0, max: 0.5, step: 0.01 },      // 명부 둘: 주는 피해 +
+  set_styx3: { value: 0.3, min: 0, max: 1, step: 0.05 },         // 명부 셋: 쓰러질 때 버티고 남는 체력의 비율
+  set_styx3_cd: { value: 90, min: 5, max: 600, step: 5 },        // 다시 버틸 수 있기까지, 초
+  // ---- 구름재 ----
+  gureum_lv: { value: 70, min: 1, max: 100, step: 1 },        // 구름재로 가는 길이 열리는 레벨 (그믐 금돼지도 물리쳐야 한다)
+  bell_r: { value: 620, min: 200, max: 1200, step: 20 },      // 구름종 소리가 닿는 거리, px
+  bell_time: { value: 26, min: 5, max: 120, step: 1 },        // 종소리에 구름이 걷혀 있는 시간, 초
+  bell_stun: { value: 2.4, min: 0, max: 8, step: 0.1 },       // 구름이 걷혀 눈부신 요괴가 멍한 시간, 초
+  cloud_guard: { value: 0.65, min: 0.1, max: 1, step: 0.05 }, // 구름 속 요괴가 받는 피해 배율
+  cloud_open: { value: 1.4, min: 1, max: 3, step: 0.1 },      // 눈부셔 멍한 동안 받는 피해 배율
+  cloud_show: { value: 0.42, min: 0.1, max: 1, step: 0.02 },  // 구름이 짙게 보이는 정도
+  mang_drag: { value: 2.4, min: 0.5, max: 8, step: 0.1 },     // 망태에 잡혀 끌려가는 시간, 초
+  mang_speed: { value: 150, min: 40, max: 400, step: 5 },     // 망태 영감이 끌고 가는 빠르기, px/초
+  mang_nip: { value: 0.35, min: 0, max: 2, step: 0.05 },      // 끌려가는 동안 한 번에 다치는 배율
+  mang_stun: { value: 2.4, min: 0, max: 8, step: 0.1 },       // 놓치거나 헛던진 망태 영감이 멍한 시간, 초
+  san_hop: { value: 2.1, min: 0.5, max: 10, step: 0.1 },      // 산매가 구름 속에서 옮겨 다니는 간격, 초
+  san_tired: { value: 2, min: 0, max: 8, step: 0.1 },         // 세 번 옮긴 산매가 숨을 고르는 시간, 초
+  mae_quick: { value: 0.72, min: 0.3, max: 1, step: 0.02 },   // 삼두매의 둘째, 셋째 덮치기가 빨라지는 배율
+  mae_stun: { value: 2.8, min: 0, max: 8, step: 0.1 },        // 세 번 덮친 삼두매가 내려앉아 있는 시간, 초
+  cairn_v: { value: 1.5, min: 0.3, max: 6, step: 0.05 },      // 돌탑 쌓기: 돌이 좌우로 움직이는 빠르기
+  cairn_slack: { value: 12, min: 0, max: 60, step: 1 },       // 딱 맞았다고 쳐 주는 어긋남, 판 px
+  climb_v: { value: 1.7, min: 0.3, max: 8, step: 0.1 },       // 돌계단: 돌이 구르는 빠르기, 칸/초
+  rope_time: { value: 15, min: 4, max: 60, step: 1 },         // 줄 하나를 건너는 시간, 초
+  rope_tip: { value: 2.6, min: 0, max: 12, step: 0.1 },       // 기운 쪽으로 더 기우는 힘
+  rope_push: { value: 4.6, min: 0.5, max: 20, step: 0.1 },    // 누를 때 바로 서는 힘
+  rope_gust: { value: 2.6, min: 0, max: 12, step: 0.1 },      // 돌풍의 힘
+  rope_warn: { value: 0.9, min: 0.1, max: 4, step: 0.05 },    // 깃발이 돌풍을 미리 알려 주는 시간, 초
+  geo_hp: { value: 800000, min: 10000, max: 5000000, step: 10000 }, // 거구귀 체력
+  geo_atk: { value: 430, min: 20, max: 3000, step: 5 },       // 거구귀 공격
+  geo_speed: { value: 84, min: 20, max: 300, step: 2 },       // 거구귀가 걷는 빠르기, px/초
+  geo_guard: { value: 0.55, min: 0.05, max: 1, step: 0.05 },  // 입을 다물었을 때 받는 피해 배율
+  geo_open: { value: 1.2, min: 0.5, max: 4, step: 0.05 },     // 들이마실 때 받는 피해 배율
+  geo_choked: { value: 1.6, min: 0.5, max: 5, step: 0.05 },   // 사레가 들린 동안 받는 피해 배율
+  geo_choke: { value: 5, min: 0, max: 15, step: 0.1 },        // 사레가 들려 멍한 시간, 초
+  geo_rest: { value: 14, min: 1, max: 60, step: 1 },          // 한 번 친 종이 쉬는 시간, 초
+  geo_suck: { value: 3, min: 0.8, max: 8, step: 0.1 },        // 들이마시는 시간, 초
+  geo_suck_cd: { value: 11, min: 2, max: 40, step: 0.5 },     // 들이마시기 간격, 초
+  geo_pull: { value: 150, min: 0, max: 400, step: 5 },        // 들이마실 때 끌리는 빠르기, px/초 (걸으면 벗어날 수 있다)
+  geo_bite_cd: { value: 3, min: 0.5, max: 15, step: 0.1 },    // 물기 간격, 초
+  geo_lips_cd: { value: 10, min: 2, max: 40, step: 0.5 },     // 입술 내리찍기 간격, 초
+  geo_lips_t: { value: 1.7, min: 0.6, max: 5, step: 0.05 },   // 입술이 닿기까지, 초
+  geo_spit_cd: { value: 8, min: 2, max: 40, step: 0.5 },      // 매운 구름 간격, 초
+  geo_fog_time: { value: 7, min: 1, max: 30, step: 0.5 },     // 매운 구름이 남는 시간, 초
+  geo_fog_mult: { value: 0.35, min: 0, max: 2, step: 0.05 },  // 매운 구름 안에서 다치는 배율
+  geo_moon_cd: { value: 7, min: 2, max: 40, step: 0.5 },      // 달 조각 간격, 초
   // ---- 우물골 ----
   palace_lv: { value: 50, min: 1, max: 100, step: 1 },        // 폐궁 우물골로 가는 길이 열리는 레벨 (큰 뱀도 물리쳐야 한다)
   jar_max: { value: 3, min: 1, max: 9, step: 1 },             // 물동이로 물을 끼얹는 횟수
@@ -847,6 +982,9 @@ window.CONFIG = {
   tier_fit_yeoksin: { value: 1.3, min: 0.3, max: 3, step: 0.05 }, // 중급·고급 체력을 보스마다 맞추는 배율. 역신 (tier-boss.js로 잼)
   tier_fit_bulgae: { value: 0.9, min: 0.3, max: 3, step: 0.05 }, // 중급·고급 체력을 보스마다 맞추는 배율. 불개 (tier-boss.js로 잼)
   tier_fit_geumdwaeji: { value: 1.3, min: 0.3, max: 3, step: 0.05 }, // 중급·고급 체력을 보스마다 맞추는 배율. 금돼지 (tier-boss.js로 잼)
+  tier_fit_geogu: { value: 0.85, min: 0.3, max: 3, step: 0.05 }, // 중급·고급 체력을 보스마다 맞추는 배율. 거구귀: 초급부터 길어 줄임 (tier-boss.js로 잼)
+  tier_fit_geurimja: { value: 0.85, min: 0.3, max: 3, step: 0.05 }, // 중급·고급 체력을 보스마다 맞추는 배율. 그믐 그림자: 초급부터 길어 줄임 (tier-boss.js로 잼)
+  tier_fit_dongbang: { value: 0.9, min: 0.3, max: 3, step: 0.05 }, // 중급·고급 체력을 보스마다 맞추는 배율. 동방삭: 초급부터 길어 줄임 (tier-boss.js로 잼)
   tier_hard_first: { value: 7, min: 0, max: 60, step: 1 },       // 고급의 새 공격이 처음 나오기까지, 초
   tier_hard_cd: { value: 15, min: 4, max: 90, step: 1 },         // 그다음 간격, 초
   tier_hard_mult: { value: 1.6, min: 0.2, max: 5, step: 0.1 },   // 새 공격의 피해 배율
@@ -870,6 +1008,11 @@ window.CONFIG = {
   set_bulgae2: { value: 0.06, min: 0, max: 0.5, step: 0.01 },    // 해 삼킨 개 둘: 약점을 찌를 때 주는 피해 +
   set_bulgae3: { value: 0.15, min: 0, max: 1, step: 0.01 },      // 해 삼킨 개 셋: 멈춘 적에게 주는 피해 +
   set_goldpig2: { value: 0.05, min: 0, max: 0.5, step: 0.01 },   // 황금 둘: 받는 피해 −
+  set_geogu2: { value: 0.06, min: 0, max: 0.5, step: 0.01 },     // 큰 입 둘: X·C 기술 대기 −
+  set_geogu3: { value: 0.1, min: 0, max: 1, step: 0.01 },        // 큰 입 셋: 보스에게 주는 피해 +
+  set_shadow2: { value: 0.12, min: 0, max: 0.5, step: 0.01 },    // 그림자 둘: 구른 뒤 받는 피해 −
+  set_shadow2_t: { value: 2, min: 0, max: 10, step: 0.5 },       // 그 시간, 초
+  set_shadow3: { value: 0.1, min: 0, max: 1, step: 0.01 },       // 그림자 셋: 체력이 절반 넘은 적에게 주는 피해 +
   set_goldpig3: { value: 0.1, min: 0, max: 1, step: 0.01 },      // 황금 셋: 내 체력이 절반 넘게 있으면 주는 피해 +
   craft_shard: { value: 12, min: 0, max: 100, step: 1 },         // 대장간에서 푸른 장비 하나 만드는 쇳조각
   craft_gold: { value: 120, min: 0, max: 1000, step: 10 },       // 그때 드는 엽전
@@ -1181,6 +1324,16 @@ window.REGION_BOUNTIES = {
     { kind: 'saette', name: '밭을 덮은 새 떼', zone: '돌담밭', at: [112, 67], lv: 37 },
     { kind: 'samdu', name: '무덤 파는 삼두구미', zone: '곶자왈', at: [101, 28], lv: 40 },
   ],
+  hwangcheon: [ // 우물골처럼 꺼지지 않는 불씨와 달 뜬 우물물을 더 준다
+    { kind: 'gaekgwi', name: '백 년째 기다리는 객귀', zone: '갈대 여울', at: [130, 88], lv: 91 },
+    { kind: 'kkamagwi', name: '이름을 삼킨 까마귀', zone: '서천꽃밭', at: [18, 12], lv: 94 },
+    { kind: 'nachal', name: '문을 잃은 우두나찰', zone: '검은 벌', at: [60, 22], lv: 97 },
+  ],
+  gureum: [ // 우물골처럼 꺼지지 않는 불씨와 달 뜬 우물물을 더 준다
+    { kind: 'mangtae', name: '아이 셋 업은 망태 영감', zone: '돌계단 비탈', at: [34, 38], lv: 73 },
+    { kind: 'sanmae', name: '길 바꿔 놓는 산매', zone: '구름바다', at: [72, 20], lv: 76 },
+    { kind: 'sammae', name: '부적에서 나온 삼두매', zone: '솔바위 벼랑', at: [124, 84], lv: 80 },
+  ],
   palace: [ // 우물골 수배는 한 건마다 꺼지지 않는 불씨 하나, 한 바퀴마다 달 뜬 우물물 하나를 더 준다
     { kind: 'mulgoe', name: '숙직청 덮친 물괴', zone: '무너진 궐문', at: [36, 27], lv: 53 },
     { kind: 'eocheo', name: '줄을 버린 어처구니', zone: '빈 전각', at: [76, 74], lv: 57 },
@@ -1200,6 +1353,11 @@ window.REGION_BOUNTIES = {
     { kind: 'yagwang', name: '등 구멍 다 센 야광귀', zone: '황태 덕장', at: [54, 80], lv: 63 },
     { kind: 'dalgyal', name: '그믐에 셋으로 보인 달걀귀', zone: '얼음 호수', at: [104, 64], lv: 65 },
     { kind: 'palcheok', name: '봉우리보다 긴 팔척귀', zone: '눈보라 봉우리', at: [30, 41], lv: 66 },
+  ],
+  jeojatN: [ // 우물골처럼 꺼지지 않는 불씨와 달 뜬 우물물을 더 준다
+    { kind: 'jangsan', name: '제 이름을 부르는 장산범', zone: '대숲', at: [46, 58], lv: 85 },
+    { kind: 'gangcheol', name: '재만 남은 강철이', zone: '용소 계곡', at: [82, 68], lv: 87 },
+    { kind: 'changgwi', name: '그림자 없는 창귀', zone: '설령', at: [112, 86], lv: 88 },
   ],
   dokjangN: [
     { kind: 'dungap', name: '당산 등 흉내 낸 둔갑쥐', zone: '안개 벌', at: [26, 52], lv: 67 },
@@ -1343,7 +1501,7 @@ window.JOBS = {
 // [이름, 설명, 한 번에 오르는 값, 언제 열리나(없으면 처음부터, true면 1차 전직, '길+단계'면 그 길의 그 전직부터)]
 window.TALENTS = {
   body: ['단련', '최대 체력 +5%', 0.05],
-  swift: ['날랜 몸', '구르기 대기 −8%, 걷는 속도 +3%', 0.08],
+  swift: ['날랜 몸', '축지 대기 −8%, 걷는 속도 +3%', 0.08],
   sealer: ['봉인 손', '봉인 확률 +2%', 0.02],
   bond: ['벗 부름', '동료 공격·체력, 부른 요괴 피해 +6%', 0.06],
   art: ['비기 단련', '비기 피해·회복 +10%, 대기 −5%', 0.1, true],
@@ -1352,7 +1510,7 @@ window.TALENTS = {
   blade: ['날붙이', '칼 기술과 칼 비기 피해 +6%', 0.06, 'sword1'],
   stance: ['굳은 자세', '칼을 맞힌 뒤 2초 동안 받는 피해 −2%', 0.02, 'sword1'],
   heavy: ['큰 일격', '3연격 마지막 일격 피해 +3%', 0.03, 'sword2'],
-  get flow() { return ['흘려 구르기', `굴러서 공격을 피하면 ${KXC()} 대기 −0.2초`, 0.2, 'sword2']; },
+  get flow() { return ['흘려 축지', `축지로 공격을 피하면 ${KXC()} 대기 −0.2초`, 0.2, 'sword2']; },
   get keen() { return ['맑은 칼끝', `칼로 치명타를 내면 ${KXC()}·비기 대기 −0.1초`, 0.1, 'sword3']; },
   reach: ['칼 기운', '칼과 칼 기술, 칼 비기가 닿는 거리 +2%', 0.02, 'sword3'],
   // 부적의 길
@@ -1456,7 +1614,7 @@ window.BOTS = {
   names: ['막걸리왕', '한양불주먹', '부적장인', '갓쓴고양이', '도깨비사냥꾼', '물귀신무서워', '장승지기', '엽전부자', '달밤산책', '초보무녀', '구미호잡자', '저잣거리단골', '삼지창', '호박엿'],
   chat: [
     '들판 우두머리 같이 잡을 분?', '봉인부 하나만 빌려주실 분 ㅠ', '도깨비불 불속성이라 물 요괴 데려가면 편해요', '연못가 두꺼비 덮치기 아프다',
-    '대장간 앞 자리 좋네', '오늘 보라색 노리개 떴다!!', '구미호 꼬리 줄면 빨라지는 거 실화?', '장승은 불 기술로 지져야 함', '흉 뜨면 구르세요 여러분',
+    '대장간 앞 자리 좋네', '오늘 보라색 노리개 떴다!!', '구미호 꼬리 줄면 빨라지는 거 실화?', '장승은 불 기술로 지져야 함', '흉 뜨면 축지하세요 여러분',
     '치유소 무녀님 친절하시네', '고갯길 무서워서 못 가겠음', '레벨 6 되면 법당 가요', '엽전 다 썼다..', '물귀신 끌어당기기 옆으로 피하면 됨',
     '대숲에서 누가 부르면 대답하지 마요 장산범임', '어둑시니 순간이동 너무 얄미움', '불가사리는 불로만 녹는대', '길에서 보부상 만나면 봉인부 사 두세요', '궤짝 열었는데 요괴 튀어나옴 ㅋㅋ',
   ],

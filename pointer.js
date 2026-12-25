@@ -111,12 +111,13 @@ function touchPlan() {
     left('메뉴', 'KeyP'); if (state.travel || state.p.dead) return B;
     const p = state.p, fight = touchFight(), it = !state.raid || bossX() ? interactTarget() : null, C = window.HUD_CD || {}, cd = c => C[c] && C[c][1] ? Math.min(1, Math.max(0, C[c][0] / C[c][1])) : 0, sk = c => ({ t: C[c] ? C[c][2] : '', c, f: cd(c) });
     if (it && !fight) act(useLabel(it.label)); else { B.act = { t: '베기', c: 'KeyZ' }; if (it) B.use = { t: useLabel(it.label), c: 'Enter', k: 'gold' }; }
-    B.roll = { t: '구르기', c: 'Space', f: cd('Space') };
+    B.roll = { t: '축지', c: 'Space', f: cd('Space') };
     if (fight || zoneAt(p.x, p.y) !== REGION.town) {
       B.x = sk('KeyX'); B.c = sk('KeyC');
       const U = ultList(), go = U.find(u => u[2]); B.ult = { t: U.length > 1 ? '필살' : '동료기', s: U.length > 1 && go ? go[1] : '', c: 'ULT', f: go ? 0 : Math.min(...U.map(u => u[3])) };
     }
     if (state.enemies.some(e => !e.dead && !e.boss && !e.hidden && !unseen(e) && e.st !== 'seal' && e.hp / e.hpMax <= tune.seal_hint && dist(p, e) <= tune.seal_range)) B.seal = { t: `봉인 ${sealN(sealPick())}`, s: sealPick() > 1 ? SEAL_NAME[sealPick()] : '', c: 'KeyE', k: ['', 'seal', 'seal2', 'seal3'][sealPick()] };
+    if (BSEAL.ready()) B.seal = { t: '보스 봉인', s: SEAL_NAME[3], c: 'KeyE', k: 'seal3' };
     if (potAll() > 0 && p.hp / pStats().hpMax < tune.touch_potion_at) B.heal = { t: `약재 ${potN(potPick())}`, s: POT_NAME[potPick()], c: 'KeyQ', k: 'heal' };
   }
   return B;

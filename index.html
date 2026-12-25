@@ -69,12 +69,19 @@
 <script src="play-palace.js"></script>
 <script src="region-palace.js"></script>
 <script src="boss-jigwi.js"></script>
+<script src="foes-gureum.js"></script>
+<script src="play-gureum.js"></script>
+<script src="region-gureum.js"></script>
+<script src="foes-hwangcheon.js"></script>
+<script src="play-hwangcheon.js"></script>
+<script src="region-hwangcheon.js"></script>
 <script src="boss-mirror.js"></script>
 <script src="growth.js"></script>
 <script src="craft.js"></script>
 <script src="seals.js"></script>
 <script src="potions.js"></script>
 <script src="allies.js"></script>
+<script src="after-max.js"></script>
 <script src="talents.js"></script>
 <script src="mat-icons.js"></script>
 <script src="mat-window.js"></script>
@@ -86,9 +93,15 @@
 <script src="night-foes2.js"></script>
 <script src="play-night2.js"></script>
 <script src="boss-night2.js"></script>
+<script src="boss-geogu.js"></script>
+<script src="boss-dongbang.js"></script>
+<script src="play-jeojat.js"></script>
+<script src="boss-geurimja.js"></script>
 <script src="boss-tier.js"></script>
+<script src="boss-seal.js"></script>
 <script src="region-night.js"></script>
 <script src="region-night2.js"></script>
+<script src="region-night3.js"></script>
 <script src="art.js"></script>
 <script src="bul5.js"></script>
 <script src="yo5.js"></script>
@@ -225,7 +238,7 @@ function tone(freq, dur, type = 'square', vol = 0.3) {
 // ---- 글자와 창 (도트 스타일) ------------------------------------------------------------
 const A = window.ART, Y = window.YOKAI, GEAR = window.GEAR, QUESTS = window.QUESTS, BOTS = window.BOTS, STORY = window.STORY; let PACKS = window.PACKS;
 const WEEK_KINDS = Object.keys(Y); // 주간 도전은 저잣거리 요괴 열셋에서만 뽑는다
-const LANDS = [window.REGION_JANGSEUNG, window.REGION_SOGEUM, window.REGION_SEOLPI, window.REGION_DOKJANG, window.REGION_BARAM, window.REGION_PALACE, window.REGION_JANGSEUNG_NIGHT, window.REGION_SOGEUM_NIGHT, window.REGION_SEOLPI_NIGHT, window.REGION_DOKJANG_NIGHT]; // 저잣거리 밖의 지역 자료
+const LANDS = [window.REGION_JANGSEUNG, window.REGION_SOGEUM, window.REGION_SEOLPI, window.REGION_DOKJANG, window.REGION_BARAM, window.REGION_PALACE, window.REGION_GUREUM, window.REGION_HWANGCHEON, window.REGION_JANGSEUNG_NIGHT, window.REGION_SOGEUM_NIGHT, window.REGION_SEOLPI_NIGHT, window.REGION_DOKJANG_NIGHT]; // 저잣거리 밖의 지역 자료
 for (const D of LANDS) { Object.assign(Y, D.YOKAI); Object.assign(window.EVOLVE, D.EVOLVE); }
 const TAU = Math.PI * 2;
 const INK = '#140c14'; // 인물·지도·창이 함께 쓰는 검은 선 색
@@ -302,6 +315,7 @@ function headBox(kind, sp) {
   return HEADC[kind] = [Math.round(cx - side / 2), Math.max(0, y0 - 2), side, side];
 }
 function portrait(kind, cx, cy, size, dim) { // 작은 창용 얼굴 그림: 속성 색 바탕에 얼굴만 잘라 넣는다
+  if (BSEAL.kind(kind)) return BSEAL.portrait(kind, cx, cy, size, dim);
   const sp = A.SPR[kind].idle, x = Math.round(cx - size / 2), y = Math.round(cy - size / 2), col = TYPE_COL[Y[kind] && Y[kind].type] || '#8a8aa0';
   rr(x - 3, y - 3, size + 6, size + 6, INK, 3); rr(x, y, size, size, A.shade(col, -0.45), 2); ctx.fillStyle = A.shade(col, -0.2); ctx.fillRect(x, y + size * 0.6, size, size * 0.4);
   let c = A.V4 ? (kind === 'fox' && !A.SPR.fox.v6 ? [sp.w - 34, 0, 32, 32] : CROP[kind] || (kind === 'hunter' ? A.HEAD_BOX : headBox(kind, sp))) : null;
@@ -504,7 +518,9 @@ const REGIONS = { jeojat: { id: 'jeojat', town: '저잣거리', OX, OY, MW, MH, 
   exits: [{ to: 'jangseung', hit: (x, y) => y < (state.won ? -10.2 : -8.9) && x > -4 && x < 2, stop: -8.9, at: [140.5, 79.5], need: () => state.won, why: '길이 금줄로 막혀 있다. 구미호를 물리치면 열린다', tag: ['장승골 가는 길', -1, -7.4] },
     { to: 'sogeum', hit: (x, y) => y > (state.won3 ? 89 : 87.6) && x > 29 && x < 35, stop: 87.6, south: true, at: [62, 5], how: '바다 냄새를 따라간다', need: () => state.won3, why: '길이 금줄로 막혀 있다. 이무기를 물리치면 열린다', tag: ['소금나루 가는 길', 32, 87.2] },
     { to: 'seolpi', hit: (x, y) => y < (state.won4 ? -10.2 : -8.9) && x > 113 && x < 121, stop: -8.9, at: [61, 96], how: '눈 덮인 고개를 넘는다', need: () => state.won4, why: '길이 금줄로 막혀 있다. 산군을 물리치면 열린다', tag: ['설피마을 가는 길', 117, -7.4] },
-    { to: 'palace', hit: (x, y) => x > (wellOpen() ? 130.8 : 129.2) && y > 76 && y < 84, stop: 129.2, east: true, at: [4, 77], how: '버려진 궁궐로 가는 옛길을 걷는다', need: () => wellOpen(), why: '무너진 돌이 길을 막고 있다. 바람섬의 큰 뱀을 물리치고 레벨 50이 되면 치울 수 있다', tag: ['우물골 가는 길', 128.4, 79.4] }] } };
+    { to: 'palace', hit: (x, y) => x > (wellOpen() ? 130.8 : 129.2) && y > 76 && y < 84, stop: 129.2, east: true, at: [4, 77], how: '버려진 궁궐로 가는 옛길을 걷는다', need: () => wellOpen(), why: '무너진 돌이 길을 막고 있다. 바람섬의 큰 뱀을 물리치고 레벨 50이 되면 치울 수 있다', tag: ['우물골 가는 길', 128.4, 79.4] },
+    { to: 'hwangcheon', hit: (x, y) => y < (styxOpen() ? -10.2 : -8.9) && x > 54 && x < 61, stop: -8.9, at: [72.8, 97.6], how: '물안개 속으로 걸어 들어간다', need: () => styxOpen(), why: '물안개가 짙어 앞이 안 보인다. 깊은 밤의 그믐 그림자를 물리치고 레벨 88이 되면 지날 수 있다', tag: ['황천나루 가는 길', 57.5, -7.4] }] } };
+LANDS.push(window.JEOJAT_NIGHT(REGIONS.jeojat)); // 저잣거리의 깊은 밤 (region-night3.js)
 for (const D of LANDS) { // 땅과 사람은 region-*.js. 아직 만들지 않은 요괴는 무리에서 빼 둔다 (YOKAI에 들어오면 저절로 나온다)
   const has = k => !!Y[k];
   REGIONS[D.id] = { ...D.region, QUESTS: D.QUESTS, STORY: D.STORY, BITS: D.BITS, SAMS: D.SAMS, POSTS: D.POSTS, LAIR_POSTS: D.LAIR_POSTS, WORK: D.WORK, PACKS: D.PACKS.map(([z, lead, small, ...r]) => [z, lead && has(lead) ? lead : null, small.filter(has), ...r]).filter(p => p[1] || p[2].length), kinds: Object.fromEntries(Object.entries(D.region.kinds).map(([z, l]) => [z, l.filter(has)])) };
@@ -512,9 +528,11 @@ for (const D of LANDS) { // 땅과 사람은 region-*.js. 아직 만들지 않�
 let REGION = REGIONS.jeojat;
 const landId = () => REGION.day || REGION.id; // 밤 지역이면 그 낮 지역의 id. 땅·지도·명소는 낮과 밤이 함께 쓴다
 const wellOpen = () => !!(state.towns && state.towns.palace) || (!!(state.bossWon && state.bossWon.keunbaem) && state.p.lv >= tune.palace_lv); // 폐궁 우물골로 가는 길
+const skyOpen = () => !!(state.towns && state.towns.gureum) || (!!(state.bossWon && state.bossWon.geumdwaejiN) && state.p.lv >= tune.gureum_lv); // 구름재로 가는 길
+const styxOpen = () => !!(state.towns && state.towns.hwangcheon) || (!!(state.bossWon && state.bossWon.geurimja) && state.p.lv >= tune.hwang_lv); // 황천나루로 가는 길
 const atHome = () => REGION === REGIONS.jeojat; // 법당·금줄·도깨비 굴·쇳조각처럼 저잣거리에만 있는 것을 가릴 때
 const zoneOfTile = (tx, ty) => REGION.zoneOf(tx, ty);
-const inCave = (tx, ty) => REGION.cave ? REGION.cave(tx, ty) : atHome() && tx >= 132; // 바위벽이 까만 굴속
+const inCave = (tx, ty) => REGION.cave ? REGION.cave(tx, ty) : landId() === 'jeojat' && tx >= 132; // 바위벽이 까만 굴속
 function useRegion(id) { // 그 지역의 표만 끼운다
   const D = REGION = REGIONS[id];
   ({ OX, OY, MW, MH, START, HOUSES, BOARD, WELL, TENTS, HEALER, NPCS, SIGHTS, HERB_SPOTS, BUL_PILES, PROPS, PACKS } = D);
@@ -573,6 +591,7 @@ function jeojatBuild() {
   for (let y = Y0 + 1; y <= 1; y++) for (let x = 63; x <= 131; x++) set(x, y, TL.TREE); // 용소·범바위 위 북쪽 끝은 숲
   for (let y = 41; y <= 80; y++) for (let x = 91; x <= 92; x++) set(x, y, TL.PATH); for (let y = 79; y <= 80; y++) for (let x = 93; x <= 131; x++) set(x, y, TL.PATH); for (let y = 24; y <= 78; y++) for (let x = 120; x <= 121; x++) set(x, y, TL.PATH); for (let y = 39; y <= 40; y++) for (let x = 107; x <= 119; x++) set(x, y, TL.PATH); for (let y = 56; y <= 57; y++) for (let x = 93; x <= 106; x++) set(x, y, TL.PATH);
   for (let y = 24; y <= 25; y++) for (let x = 116; x <= 119; x++) set(x, y, TL.PATH); for (let y = Y0 + 1; y <= 1; y++) for (let x = 113; x <= 130; x++) set(x, y, TL.GRASS); for (let y = Y0; y <= 25; y++) for (let x = 116; x <= 117; x++) set(x, y, TL.PATH); // 설령 북쪽 끝: 설피마을로 넘어가는 길
+  for (let y = Y0; y <= -4; y++) for (let x = 57; x <= 58; x++) set(x, y, TL.PATH); // 연못가 북쪽 끝: 황천나루로 가는 물안개 길
   for (const [x, y] of [[87, 3], [109, 3], [87, 17], [109, 17], [92, 2], [104, 2]]) set(x, y, TL.ROCK); // 범바위 가장자리 바위
   // 도깨비 굴: 바위로 둘러싼 방 셋을 좁은 굴길이 잇는다. 방 사이엔 금줄(DOOR). 저잣거리 동문 밖 입구 바위
   for (let y = Y0; y <= Y1; y++) for (let x = 132; x <= X1; x++) set(x, y, TL.ROCK);
@@ -642,6 +661,16 @@ const PALS = {
   reed: ['#5e5a30', '#70693a', '#857c46', '#998f54', '#aca264', '#c0b678', '#d8ce96'].map(rgb), // 억새 오름: 마른 풀빛
   batdam: ['#3c5c2a', '#486c30', '#578038', '#689444', '#7caa52', '#94bc64', '#b2d07e'].map(rgb), // 돌담밭: 볕 잘 드는 풀
   gotjawal: ['#17322a', '#1e3e30', '#274c37', '#325b3f', '#416d4a', '#548157', '#6d9868'].map(rgb), // 곶자왈: 이끼 낀 짙은 숲
+  styxreed: ['#343c4a', '#3e4856', '#4a5662', '#586670', '#687880', '#7e8e92', '#9aa8a8'].map(rgb), // 황천나루: 물안개 낀 갈대밭
+  styxflower: ['#2a4a50', '#345a5c', '#406a68', '#507c74', '#649080', '#7ea690', '#a0c0a6'].map(rgb), // 서천꽃밭: 푸른 기운이 도는 꽃밭
+  styxblack: ['#22202c', '#2a2836', '#343242', '#403e50', '#4e4c60', '#605e74', '#7a788e'].map(rgb), // 검은 벌: 재가 쌓인 들
+  styxgate: ['#2c2440', '#362c4c', '#42365a', '#50446a', '#60547c', '#766a92', '#9488ae'].map(rgb), // 저승 문턱: 보랏빛 돌땅
+  skygrass: ['#2e5648', '#3a6654', '#4a7860', '#5e8c6c', '#74a07a', '#8eb48c', '#aecaa4'].map(rgb), // 구름재: 바람 맑은 고개 풀밭
+  skyslope: ['#3c5450', '#4a645c', '#5a7468', '#6e8676', '#849a86', '#9cae98', '#b8c6b0'].map(rgb), // 돌계단 비탈: 돌빛이 도는 풀
+  cloudsea: ['#4a6c78', '#5a7e88', '#6c9098', '#82a4a8', '#9ab8b8', '#b4ccca', '#d2e2de'].map(rgb), // 구름바다: 안개 젖은 푸른 풀
+  skycliff: ['#4e4a46', '#5e5a52', '#706a5e', '#847c6c', '#98907c', '#aea48e', '#c6bca4'].map(rgb), // 솔바위 벼랑: 볕 받은 바위 땅
+  skylake: ['#2c4662', '#385674', '#466886', '#587c98', '#6e90a8', '#88a6b8', '#a8c0cc'].map(rgb), // 하늘못: 하늘이 비친 땅
+  cloudtop: ['#8ea6c4', '#a2b8d2', '#b6c9de', '#c8d8e8', '#d8e4f0', '#e8f0f7', '#f7fafd'].map(rgb), // 구름 위 빈터
   court: ['#3e462c', '#4c5434', '#5c643e', '#6e764a', '#828a58', '#989e6c', '#b2b688'].map(rgb), // 무너진 궐문: 돌보지 않아 마른 풀
   hall: ['#48483c', '#565646', '#666652', '#78785f', '#8a8a6e', '#9e9e80', '#b6b498'].map(rgb), // 빈 전각: 먼지 앉은 잿빛 풀
   rockyard: ['#36443a', '#435246', '#516152', '#617260', '#74846f', '#8a9882', '#a4b09a'].map(rgb), // 바위 뜰: 이끼 낀 돌밭
@@ -664,7 +693,7 @@ function groundOf(tx, ty) {
   if (c === TL.WATER) return GT.WATER;
   if (c === TL.PATH || c === TL.ROPE2 || c === TL.ROPE3) return GT.PATH;
   if (REGION.yard && REGION.yard.dirtAt(tx, ty)) return REGION.yard.grassAt(tx, ty) ? GT.GRASS : GT.DIRT;
-  if (c === TL.STONE || c === TL.GATE || c === TL.WALL || (c === TL.HOUSE && ty <= 13 && atHome())) return GT.STONE;
+  if (c === TL.STONE || c === TL.GATE || c === TL.WALL || (c === TL.HOUSE && ty <= 13 && landId() === 'jeojat')) return GT.STONE;
   if (REGION.dirt.has(zoneOfTile(tx, ty))) return GT.DIRT;
   return GT.GRASS;
 }
@@ -678,7 +707,7 @@ function grassPal(tx, ty) {
   if (z === '범바위') return PALS.crag;
   if (z === '설령') return PALS.snow;
   if (z === '대숲' || z === '쇠부리터') return PALS.bamboo;
-  if (ty <= 14 && ty >= 1 && atHome()) return PALS.temple;
+  if (ty <= 14 && ty >= 1 && landId() === 'jeojat') return PALS.temple;
   return PALS.field;
 }
 // 나무·집·문은 지도에 굽지 않고 따로 세워 사람과 앞뒤가 맞게 그린다
@@ -739,7 +768,7 @@ function renderMap() {
   });
   if (REGION.yard) for (const [kind, v, tx, ty] of REGION.yard.trees) { OBJ.push({ k: 'tree', kind, v, lx: tx * LP, ly: ty * LP, x: tx * TS, y: ty * TS, ph: hash(Math.floor(tx), Math.floor(ty)) * 6.28 }); if (!REGION.yard.art) ell((tx + OX) * LP + 5, (ty + OY) * LP + 1, 13, 5, 0.9); } // 마당의 나무
   for (const r of REGION.ropes || []) OBJ.push({ k: 'rope', lair: true, x: r.x * TS, y: r.y * TS - 8 });
-  if (atHome()) { // 법당 문, 금줄 셋, 도깨비 굴
+  if (landId() === 'jeojat') { // 법당 문, 금줄 셋, 도깨비 굴
     OBJ.push({ k: 'gate', x: 32.5 * TS, y: 14 * TS - 2, spr: makeGate() });
     OBJ.push({ k: 'rope', exit: true, x: -1 * TS, y: -9 * TS - 8 }); OBJ.push({ k: 'rope', south: true, x: 32 * TS, y: 88 * TS + 20 }); OBJ.push({ k: 'rope', north: true, x: 117 * TS, y: -9 * TS - 8 });
     OBJ.push({ k: 'rope', x: 32.5 * TS, y: 55 * TS - 8 });
@@ -1166,7 +1195,7 @@ function musicWant() {
   if (state.raid && state.raid.boss && !state.raid.boss.dead) return { bul: 'raidIron', imugi: 'raidWater', sangun: 'raidTiger', ogong: 'raidIron' }[state.raid.kind] || (bossX() || {}).music || 'raid';
   if (state.dun) return 'cave';
   const z = state.zone; if (NIGHT.on() && z !== REGION.town) return 'dark';
-  return { '저잣거리': 'town', '장승골': 'town', '지네 굴': 'cave', '솔숲': 'pass', '옛 광산': 'dark', '숯가마 골': 'valley', '장승 고개': 'pass', '대숲': 'dark', '쇠부리터': 'dark', '도깨비 굴': 'cave', '법당': 'temple', '연못가': 'pond', '고갯길': 'pass', '용소 계곡': 'valley', '용소': 'valley', '설령': 'snow', '범바위': 'snow', '설피마을': 'town', '도깨비 장': 'town', '안개 벌': 'valley', '메밀밭': 'field', '버려진 절': 'temple', '황금 굴': 'cave', '금돼지 터': 'cave', '바람섬': 'town', '검은 바당': 'pond', '섬 나루터': 'pond', '억새 오름': 'pass', '곶자왈': 'dark', '큰 뱀의 굴': 'cave', '우물골': 'town', '옛 궁길': 'pass', '무너진 궐문': 'pass', '연못 뜰': 'pond', '빈 전각': 'temple', '바위 뜰': 'valley', '그을린 뒤뜰': 'dark', '불탄 탑 터': 'dark' }[z] || (REGION.snow ? 'snow' : 'field');
+  return { '저잣거리': 'town', '장승골': 'town', '지네 굴': 'cave', '솔숲': 'pass', '옛 광산': 'dark', '숯가마 골': 'valley', '장승 고개': 'pass', '대숲': 'dark', '쇠부리터': 'dark', '도깨비 굴': 'cave', '법당': 'temple', '연못가': 'pond', '고갯길': 'pass', '용소 계곡': 'valley', '용소': 'valley', '설령': 'snow', '범바위': 'snow', '설피마을': 'town', '도깨비 장': 'town', '안개 벌': 'valley', '메밀밭': 'field', '버려진 절': 'temple', '황금 굴': 'cave', '금돼지 터': 'cave', '바람섬': 'town', '검은 바당': 'pond', '섬 나루터': 'pond', '억새 오름': 'pass', '곶자왈': 'dark', '큰 뱀의 굴': 'cave', '우물골': 'town', '구름재': 'town', '구름 옛길': 'pass', '돌계단 비탈': 'pass', '구름바다': 'snow', '솔바위 벼랑': 'valley', '하늘못': 'pond', '황천나루': 'town', '갈대 여울': 'pond', '서천꽃밭': 'field', '검은 벌': 'dark', '저승 문턱': 'temple', '명부 마당': 'temple', '구름 위 빈터': 'snow', '옛 궁길': 'pass', '무너진 궐문': 'pass', '연못 뜰': 'pond', '빈 전각': 'temple', '바위 뜰': 'valley', '그을린 뒤뜰': 'dark', '불탄 탑 터': 'dark' }[z] || (REGION.snow ? 'snow' : 'field');
 }
 const mfreq = (st, deg) => { const sc = st.scale, o = Math.floor(deg / 5), k = ((deg % 5) + 5) % 5; return 440 * Math.pow(2, (st.root + o * 12 + sc[k] - 69) / 12); };
 function mNote(type, f, t, dur, vol, bend) { // 하나의 음: 가야금(뜯기) 또는 대금(불기)
@@ -1284,8 +1313,8 @@ const waveCd = () => tune[C_CD[way()] || 'wave_cd'] * (xcScroll('wave') ? tune.s
 function pStats() {
   const p = state.p;
   return {
-    hpMax: Math.round((tune.hp_base + tune.hp_per_lv * (p.lv - 1) + gearSum('hp')) * (food('gukbap') ? 1 + tune.gukbap_hp : food('sam') ? 1 + tune.sam_hp : food('hwangtae') ? 1 + tune.hwangtae_hp : 1) * (1 + tune.job_hp * jobT() + talV('body')) * (1 + blessV('hp')) * setMul('hp')),
-    atk: (tune.atk_base + tune.atk_per_lv * (p.lv - 1) + gearSum('atk')) * (food('makgeolli') ? 1 + tune.makgeolli_atk : food('bapsang') ? 1 + tune.bapsang_atk : 1) * (1 + tune.job_atk * jobT()) * (1 + blessV('atk')) * setMul('atk'),
+    hpMax: Math.round((tune.hp_base + tune.hp_per_lv * (p.lv - 1) + gearSum('hp')) * (food('gukbap') ? 1 + tune.gukbap_hp : food('sam') ? 1 + tune.sam_hp : food('hwangtae') ? 1 + tune.hwangtae_hp : 1) * (1 + tune.job_hp * jobT() + talV('body')) * (1 + blessV('hp')) * setMul('hp') * DEOK.mul()),
+    atk: (tune.atk_base + tune.atk_per_lv * (p.lv - 1) + gearSum('atk')) * (food('makgeolli') ? 1 + tune.makgeolli_atk : food('bapsang') ? 1 + tune.bapsang_atk : 1) * (1 + tune.job_atk * jobT()) * (1 + blessV('atk')) * setMul('atk') * DEOK.mul(),
     def: (tune.def_per_lv * (p.lv - 1) + gearSum('def')) * setMul('def'),
     crit: tune.crit_chance + gearSum('crit') + (food('makgeolli') ? tune.makgeolli_crit : 0) + blessV('crit') + setCrit(),
   };
@@ -1608,12 +1637,13 @@ function drawStorm(cx, cy, t) {
 }
 // ---- 움직임과 충돌 -------------------------------------------------------------------------
 function tileAt(x, y) { const tx = Math.floor(x / TS), ty = Math.floor(y / TS); return !inMap(tx, ty) ? TL.TREE : G[gI(tx, ty)]; }
+const gateOpen = () => atHome() ? state.unlocked : lairOpen(); // 법당 문: 밤에는 이야기가 연다
 function solidAt(x, y, who) {
   const c = tileAt(x, y);
   if (state.work && state.work.kind === 'rock' && rockAt(x, y)) return true;
   if (REGION.solid && REGION.solid(x, y)) return true;
-  if (c === TL.GATE) return !state.unlocked || who === 'enemy';
-  if (c === TL.ROPE) return !(atHome() ? bulReady() : lairOpen()) || who === 'enemy';
+  if (c === TL.GATE) return !gateOpen() || who === 'enemy';
+  if (c === TL.ROPE) return !(landId() === 'jeojat' ? atHome() && bulReady() : lairOpen()) || who === 'enemy';
   if (c === TL.ROPE2) return !state.imuOpen || who === 'enemy';
   if (c === TL.DOOR) { const i = DUN_GATES.indexOf(Math.floor(y / TS)); return !(state.dun && !inEndless() && (state.dun.room > i || state.dun.done)); }
   if (c === TL.ROPE3) return !state.sanOpen || who === 'enemy' || who === 'sangun';
@@ -1710,13 +1740,15 @@ function hurtFoe(e, att, atk, aType, mult, byPlayer) {
   burst(e.x, e.y - 30, TYPE_COL[aType] || '#ffffff', 5, 120);
   const mark = { k: 'hit', x: e.x + (rng() - 0.5) * 16, y: e.y - 40 - rng() * 20, col: TYPE_COL[aType] || '#ffffff', big: !!r.crit, rot: rng() * 0.6, t: 0, life: r.crit ? 0.26 : 0.18 };
   fxAdd(AFX && AFX.make('hit_' + (r.crit ? 'crit' : { 불: 'fire', 물: 'water', 나무: 'wood' }[aType] || 'n'), mark.x, mark.y), mark);
-  if (e.hp <= 0) { e.hp = 0; if (e === (state.raid && state.raid.boss)) bossDown(); else killEnemy(e, byPlayer); }
+  if (raidBoss) BSEAL.hold(e);
+  if (e.hp <= 0) { e.hp = 0; if (e === (state.raid && state.raid.boss)) bossDown(); else if (!(REGION.rise && !e.minion && REGION.rise(e))) killEnemy(e, byPlayer); }
 }
 function hurtFriend(f, atk, aType, mult) {
   if (f === state.p) {
     const p = state.p; if (p.roll > 0 && !p.dead) talDodge(); if (p.dead || p.roll > 0 || p.inv > 0) return;
     const r = calcDmg(null, atk, aType, { type: null, def: 0 }, mult); const d = Math.max(1, Math.round((r.d - pStats().def * tune.def_factor) * (p.ward > 0 ? 1 - tune.charm_def : 1) * setGuard() * talGuard()));
     p.hp -= d; p.hurt = 0.3; p.inv = 0.25; state.redT = 0.35; state.hitstop = Math.max(state.hitstop || 0, tune.hitstop * 0.8); pop(p.x, p.y - 80, String(d), UI.red, 24); sfx.hurt(); state.shake = Math.min(8, d / 4 + 2);
+    if (p.hp <= 0 && setN('styx') >= 3 && !(state.t < p.styxT)) { p.styxT = state.t + tune.set_styx3_cd; p.hp = Math.max(1, Math.round(pStats().hpMax * tune.set_styx3)); p.inv = 1.5; pop(p.x, p.y - 120, '아직 이름이 멀다!', UI.gold, 24); burst(p.x, p.y - 30, '#d8b8ff', 40, 300); sfx.heal(); } // 명부 셋
     if (p.hp <= 0) playerDown();
     return;
   }
@@ -1758,6 +1790,7 @@ function addLoot(x, y, k, item) {
 const kindXp = k => (REGION.boost || {})[k] ? REGION.boost[k][2] : Y[k].xp;
 // 그 지역에서 배울 만큼 배운 뒤에는 경험치를 덜 받는다 (엽전과 장비는 그대로). from은 쓰러뜨리거나 봉인한 요괴, 또는 게시판·이야기·부탁이면 'quest'
 function xpCut(from) {
+  if (DEOK.on()) return false; // 만렙 뒤에는 어디서 얻든 그대로 덕이 된다
   const lv = state.p.lv, z = from && from.zone && (REGION.zoneCap || {})[from.zone];
   if (state.dun && state.won4) return false; // 굴은 산군을 이긴 뒤 제값
   if (z && lv >= tune[z]) return true;
@@ -1766,12 +1799,14 @@ function xpCut(from) {
 const xpOf = (n, from) => xpCut(from) ? Math.max(1, Math.round(n * tune.over_xp)) : n;
 function gainXp(n, from) {
   n = xpOf(n, from);
-  const p = state.p; p.xp += n; pop(p.x + 30, p.y - 100, `+${n} 경험치`, '#c89ae8', 16);
-  while (p.xp >= xpNeed(p.lv)) {
+  const p = state.p; if (DEOK.on()) { pop(p.x + 30, p.y - 100, `+${n} 덕`, '#ffe9a0', 16); DEOK.gain(n); return; }
+  p.xp += n; pop(p.x + 30, p.y - 100, `+${n} 경험치`, '#c89ae8', 16);
+  while (p.lv < tune.lv_max && p.xp >= xpNeed(p.lv)) {
     p.xp -= xpNeed(p.lv); p.lv++; p.hp = pStats().hpMax; p.glow = 1.2; sfx.level();
     pop(p.x, p.y - 120, '레벨 업!', UI.gold, 30); toast(`레벨 ${p.lv}! 체력과 공격력이 올랐다`, UI.gold);
     const bot = state.bots[Math.floor(rng() * state.bots.length)]; if (bot) addChat(bot.name, BOTS.cheer_lv[Math.floor(rng() * BOTS.cheer_lv.length)]);
     events.push({ t: 'level', lv: p.lv }); save();
+    if (DEOK.on()) { const x = p.xp; p.xp = 0; DEOK.reached(); if (x > 0) DEOK.gain(x); }
   }
 }
 /** 동료가 경험치를 얻는다. 최고 레벨(ally_lv_max)부터는 쌓지 않고, 그보다 높던 예전 동료는 깎지 않는다 (ALLY-CAP-001) */
@@ -1799,6 +1834,7 @@ function respawn() {
 let uid = 1;
 function newMon(kind, lv) { return { id: uid++, kind, lv, lv0: lv, xp: 0 }; } // lv0: 잡은 때의 레벨
 function syncAllies() { // party 목록대로 들판의 동료를 맞춘다
+  BSEAL.one();
   const keep = [];
   state.party.forEach((m, i) => {
     let a = state.allies.find(x => x.m === m);
@@ -1890,7 +1926,7 @@ function startBounty() {
   sfx.warn(); toast(`현상수배: ${B.name} (${B.zone}) · Lv${lv}`, '#ffb060', 4); addChat(null, `게시판에 수배 방이 붙었습니다: ${B.name}`, '#ffb060');
 }
 function bountyKilled(e) { if (!state.bounty || state.bounty.e !== e) return; state.bounty.done = true; sfx.quest(); toast(`수배 완료: ${e.bounty} · 게시판에 보고하세요`, '#ffb060', 3.5); }
-const GROW_BOUNTY = ['palace', 'seolpiN', 'dokjangN']; // 불씨와 우물물을 주는 수배
+const GROW_BOUNTY = ['palace', 'gureum', 'hwangcheon', 'seolpiN', 'dokjangN', 'jeojatN']; // 불씨와 우물물을 주는 수배
 function bountyReward() {
   const p = state.p, Bo = state.bounty, tier = Bo.tier, g = Math.round(tune.bounty_gold * (1 + tier * 0.5)), full = Math.round(xpNeed(p.lv) * (Bo.id === 'jeojat' || Bo.id === 'jangseung' ? tune.bounty_xp_low : tune.bounty_xp)), xp = xpOf(full);
   p.gold += g; p.seals += 2; gainXp(full);
@@ -2148,7 +2184,7 @@ const trialAt = T => (T.land ? T.land + ' ' : '') + T.zone;
 const jobCanTry = () => jobT() < 3 && !(state.p.job && state.p.job.trial) && !jobNeed(jobT() + 1).length;
 const trialDone = () => { const tr = state.p.job && state.p.job.trial; return !!tr && tr.prog >= trialOf(tr).n && !trialOf(tr).duel; }; // 겨루기가 있는 시험은 우물가에서 바로 끝난다
 function jobRows() {
-  const p = state.p, t = jobT(), J = p.job;
+  const p = state.p, t = jobT(), J = p.job; if (t >= 3) return DEOK.rows();
   if (J.trial) {
     const L = JOBS.lines[J.trial.line], T = trialOf(J.trial), full = J.trial.prog >= T.n, ok = full && !T.duel;
     const rows = [{ name: ok ? `시험 보고 → ${L.names[J.trial.tier - 1]}` : `시험 중 (${J.trial.prog}/${T.n})`, desc: ok ? '훈장 어른께 보고하고 전직한다' : full ? '우물골 마을 큰 우물에서 비친 나와 겨루기' : `${trialAt(T)}에서 ${L.how} 요괴를 ${T.n}마리 쓰러뜨리기`,
@@ -2156,7 +2192,6 @@ function jobRows() {
     if (t === 0) rows.push({ name: '다른 길로 바꾸기', desc: '지금 시험을 그만두고 길을 다시 고른다', cost: 0, buy: () => { J.trial = null; state.shop.i = 0; state.shop.msg = '그래, 서두를 것 없다. 다시 골라 보거라.'; } });
     return rows;
   }
-  if (t >= 3) return [{ name: `${jobName()} · 끝까지 올랐다`, desc: '더 가르칠 것이 없구나', cost: null, none: '이제 네가 나를 가르쳐야겠구나. 허허.' }];
   const need = jobNeed(t + 1), nth = ['1차', '2차', '3차'][t];
   if (need.length) return [{ name: `${nth} 전직 · 아직 이르다`, desc: `필요: ${need.join(', ')}`, cost: null, none: JOBS.trial[t + 1].soon ? '마지막 고비는 아직 길이 열리지 않은 마을에 있다. 그때까지 힘을 기르거라.' : `아직 이르다. ${need.join(', ')}부터 하고 오너라.` }];
   if (t === 0) return Object.entries(JOBS.lines).map(([k, L]) => ({ name: `${L.name} → ${L.names[0]}`, desc: `${L.desc} · 비기(${K('art')}) ${L.art[0]}`, cost: 0, buy: () => startTrial(k, 1) }));
@@ -2170,7 +2205,7 @@ function startTrial(line, tier) {
   toast(`전직 시험 · ${trialAt(T)}에서 ${L.how} 요괴 ${T.n}마리${T.duel ? ', 그다음 큰 우물' : ''}`, L.col, 4); sfx.quest();
 }
 function promote() {
-  const p = state.p, J = p.job, tr = J.trial, L = JOBS.lines[tr.line];
+  const p = state.p, J = p.job, tr = J.trial, L = JOBS.lines[tr.line]; if (tr.tier > 3) { DEOK.learned(); return; }
   J.line = tr.line; J.tier = tr.tier; J.trial = null; p.unite = p.unite || 0; if (J.tier === 1) talMove();
   const nm = L.names[J.tier - 1]; if (state.shop) { state.shop.msg = L.done[0].replace('{name}', josa(nm, '이라/라')); state.shop.i = 0; } // 우물가에서 이기면 창이 없다
   p.hp = pStats().hpMax; p.glow = 2; sfx.level(); sfx.victory(); state.shake = 6; burst(p.x, p.y - 40, L.col, 30, 260);
@@ -2633,7 +2668,7 @@ function aimFace(p, aim) {
   return [dx, dy];
 }
 function throwSeal() {
-  const p = state.p;
+  const p = state.p; if (BSEAL.press()) return;
   if (sealN(sealPick()) <= 0) { toast(sealUp()[2] + sealUp()[3] > 0 ? `초급 봉인부가 없다 · ${keyN(`${K('allies')} 동료 창에서 ${KJ('seal', '으로/로')}`, '동료 창의 [봉인부]에서')} 던질 단계를 골라요` : '봉인부가 없다 (요괴가 떨구거나 퀘스트 보상으로 얻어요)', UI.dim, 2.5); return; }
   let best = null, bs = -1;
   for (const e of state.enemies) { if (e.dead || e.st === 'seal') continue; const d = dist(p, e); if (d > tune.seal_range) continue; const sc = (1 - e.hp / e.hpMax) * 2 - d / tune.seal_range; if (sc > bs) { bs = sc; best = e; } }
@@ -2795,7 +2830,7 @@ function resolveHeavy(e) {
       if (behindRock(e, f)) { pop(f.x, f.y - 90, '바위가 노래를 막았다', '#9cf0e0', 16); continue; }
       if (f !== state.p || f.roll <= 0) { const d = dist(e, f) || 1, s = Math.max(0, Math.min(song, d - 60)); move(f, -(f.x - e.x) / d * s, -(f.y - e.y) / d * s, 14, 'p'); } }
     const hp0 = f.hp; hurtFriend(f, e.atk * tune.enemy_atk_mult, e.type, tl.mult * ((inLight(e) ? tune.lamp_calm : 1) * NIGHT.hurtMult(e)));
-    if (Y[e.kind].heavy.bind && f === state.p && f.hp < hp0 && !f.dead) { f.bind = tune.bind_time; pop(f.x, f.y - 110, '옷고름에 묶였다!', '#ff9a8a', 22); if (!state.boundSay) { state.boundSay = true; toast('옷고름에 묶였다 · 구르면 풀린다', '#ff9a8a', 3); } }
+    if (Y[e.kind].heavy.bind && f === state.p && f.hp < hp0 && !f.dead) { f.bind = tune.bind_time; pop(f.x, f.y - 110, '옷고름에 묶였다!', '#ff9a8a', 22); if (!state.boundSay) { state.boundSay = true; toast('옷고름에 묶였다 · 축지하면 풀린다', '#ff9a8a', 3); } }
     if (tl.pull && tl.shape === 'line' && (f !== state.p || f.roll <= 0)) { const d = dist(e, f) || 1; move(f, -(f.x - e.x) / d * Math.min(tl.pull, d - 40), -(f.y - e.y) / d * Math.min(tl.pull, d - 40), 14, 'p'); }
   }
 }
@@ -2854,10 +2889,11 @@ function yardPath(n, to) { // 지금 자리에서 to까지 자리들을 잇는 �
 }
 function npcUpdate(n, dt) {
   if (!n.spots) return; const p = state.p, dx = p.x - n.x, dy = p.y - n.y;
-  if (!p.dead && Math.hypot(dx, dy) < tune.npc_notice) { // 말을 걸 수 있게 멈춰서 바라본다
+  const crowd = (x, y, r) => yardFolk().some(m => { if (m === n) return false; const e = m.path && m.path.length ? m.path[m.path.length - 1] : m; return Math.hypot(e.x - x, e.y - y) < r; }); // 두 사람이 겹쳐 서면 말 걸기가 엇갈린다
+  if (!p.dead && Math.hypot(dx, dy) < tune.npc_notice && !(n.path.length && crowd(n.x, n.y, TS * 1.2))) { // 말을 걸 수 있게 멈춰서 바라본다
     n.face = n._lf = dx > 0 ? 1 : -1; n._dir = Math.abs(dy) > Math.abs(dx) ? (dy > 0 ? 'down' : 'up') : dx > 0 ? 'right' : 'left'; n.rest = Math.max(n.rest, 0.8); return; }
   if (n.rest > 0) { n.rest -= dt; return; }
-  if (!n.path.length) { const near = [...n.spots.keys()].filter(k => { const o = n.spots.get(k), d = Math.hypot(o.x - n.x, o.y - n.y); return d > 60 && d < 260 && (n !== HEALER || Math.hypot(o.x - n.hx, o.y - n.hy) < tune.healer_roam); }); n.turn++;
+  if (!n.path.length) { const near = [...n.spots.keys()].filter(k => { const o = n.spots.get(k), d = Math.hypot(o.x - n.x, o.y - n.y); return d > 60 && d < 260 && !crowd(o.x, o.y, TS * tune.npc_apart) && (n !== HEALER || Math.hypot(o.x - n.hx, o.y - n.hy) < tune.healer_roam); }); n.turn++;
     if (!near.length) { n.rest = 3; return; } n.path = yardPath(n, near[Math.floor(hash(n.turn, 811) * near.length)]); return; }
   const o = n.path[0], d = Math.hypot(o.x - n.x, o.y - n.y), s = Math.min(d, tune.npc_walk * dt);
   if (d > 0.5) { n.x += (o.x - n.x) / d * s; n.y += (o.y - n.y) / d * s; if (Math.abs(o.x - n.x) > 4) n.face = o.x > n.x ? 1 : -1; }
@@ -2941,8 +2977,10 @@ function startRaid() {
 }
 /** 이 자리의 보스와 겨룰 수 있으면 [이름, 싸움을 시작하는 함수] */
 function bossHere(z) {
-  if (z === '법당' && state.unlocked) return ['fox', startRaid]; if (z === '쇠부리터' && bulReady()) return ['bul', startBul]; if (z === '용소' && state.imuOpen) return ['imugi', startImugi];
-  if (z === '지네 굴' && REGION.id === 'jangseung' && lairOpen()) return ['ogong', startOgong]; if (z === '범바위' && state.sanOpen) return ['sangun', startSangun];
+  if (atHome()) { // 저잣거리의 밤에는 그믐 그림자가 나온다
+    if (z === '법당' && state.unlocked) return ['fox', startRaid]; if (z === '쇠부리터' && bulReady()) return ['bul', startBul]; if (z === '용소' && state.imuOpen) return ['imugi', startImugi]; if (z === '범바위' && state.sanOpen) return ['sangun', startSangun];
+  }
+  if (z === '지네 굴' && REGION.id === 'jangseung' && lairOpen()) return ['ogong', startOgong];
   for (const k in BOSSX) if (z === BOSSX[k].zone && BOSSX[k].canStart()) return [k, () => BOSSX[k].start()]; return null;
 }
 function endRaid(won) { state.raid = null; state.tele = state.tele.filter(tl => !tl.fox); state.enemies = state.enemies.filter(e => !e.minion); state.allies.forEach(a => { a.target = null; }); } // 동료가 사라진 보스를 계속 때리지 않게
@@ -2974,7 +3012,7 @@ function foxDown() {
   state.raidWin = 1.6;
 }
 function raidUpdate(dt) {
-  const R = state.raid, f = R.boss, p = state.p; if (!f.dead) state.fightT = R.t += dt; // 걸린 시간: 싸움을 시작한 때부터 이길 때까지 (결과 화면과 밤 보스 기록이 쓴다)
+  const R = state.raid, f = R.boss, p = state.p; BSEAL.tick(dt); if (state.raid !== R) return; if (!f.dead) state.fightT = R.t += dt; // 걸린 시간: 싸움을 시작한 때부터 이길 때까지 (결과 화면과 밤 보스 기록이 쓴다)
   for (const b of R.bots) {
     b.hurt = Math.max(0, b.hurt - dt); b.act = Math.max(0, b.act - dt); b.t += dt;
     if (b.hp <= 0) { b.reviveT -= dt; if (b.reviveT <= 0) { b.hp = Math.round(b.hpMax * 0.6); pop(b.x, b.y - 90, '부활', UI.green, 16); } continue; }
@@ -3483,8 +3521,8 @@ function weekBonus(k, n, to) { // n만큼 더한다. to면 그만큼까지 올�
 const weekDone = () => { const S = weekState(), I = weekInfo(S.w); return S.kills >= I.n && S.dun >= 1; };
 function weekReward() {
   const S = weekState(), p = state.p; S.claimed = true;
-  p.gold += tune.week_gold; p.seals += 3; potAdd(tune.pot_t_quest, 3); const it = makeGear(p.lv + 2, 3); p.bag.push(it); sfx.rare();
-  toast(`주간 도전 완료! 엽전 +${tune.week_gold} · 봉인부 +3 · ${POT_NAME[tune.pot_t_quest]} 약재 +3`, '#9cf0d0', 4); toast(`보상: ${it.name} (${EQN()}에서 끼기)`, GEAR.rarity_col[it.r], 4); save();
+  p.gold += tune.week_gold; p.seals += 3; sealAdd(2, tune.week_seal2); potAdd(tune.pot_t_quest, 3); const it = makeGear(p.lv + 2, 3); p.bag.push(it); sfx.rare();
+  toast(`주간 도전 완료! 엽전 +${tune.week_gold} · 봉인부 +3 · 중급 봉인부 +${tune.week_seal2} · ${POT_NAME[tune.pot_t_quest]} 약재 +3`, '#9cf0d0', 4); toast(`보상: ${it.name} (${EQN()}에서 끼기)`, GEAR.rarity_col[it.r], 4); save();
 }
 function startDungeon() {
   const p = state.p;
@@ -3572,6 +3610,7 @@ function save() {
     q: state.q, qid: state.q < QUESTS.length ? QUESTS[state.q].id : null, qLast: state.q > 0 ? QUESTS[Math.min(state.q, QUESTS.length) - 1].id : null, qState: state.qState, qProg: state.qProg, unlocked: state.unlocked, won: state.won, stats: state.stats,
     won2: state.won2, bulOpen: state.bulOpen, won3: state.won3, imuOpen: state.imuOpen, won4: state.won4, sanOpen: state.sanOpen, st: state.st, stProg: state.stProg, track: state.track || null, mainTo: state.mainTo || null, irons: state.irons.map(i => i.got), bountyN: state.bountyN || 0, bountyBy: state.bountyBy || {}, bountyLen: state.bountyLen || {}, cave: state.cave || null, week: state.week || null, dexR: state.dexR || [], title: state.title || null, scrolls: p.scrolls || {}, food: p.food || null, job: p.job, skills: 4, tal: p.tal || {}, talX: p.talX || 0, perk: p.perk || {}, talN: p.talN || 0, unite: p.unite || 0, boonSeen: p.boonSeen || 0, err: state.err || {}, sights: state.sightsBy.jeojat, region: state.region, towns: state.towns, sightsBy: state.sightsBy, lastTown: state.lastTown, zones: state.zones, night: [!!state.nightSeen, !!state.nightNews, !!state.nightHint, state.nightTold || {}], keys: state.keysNews ? 1 : 2, charms: p.charms || 0, salts: p.salts || 0, shoes: !!p.shoes, ward: p.ward || 0, hood: p.hood || 0, mart: state.mart, lairOpen: state.lairOpen, bossWon: state.bossWon,
     rp: Object.fromEntries(Object.entries(state.rp).map(([id, P]) => [id, { ...P, qid: (REGIONS[id].QUESTS[P.q] || {}).id || null }])) };
+  Object.assign(data, DEOK.save()); // 덕과 익힌 길 (after-max.js)
   data.pace = [!!state.jangSkip, !!state.xpKeep]; // 장승골을 건너뛰어도 되는 저장인가, 소금나루·설피마을의 퀘스트 경험치를 다 받는 저장인가
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch (e) { /* 저장을 못 하는 브라우저면 그냥 넘어간다 */ }
 }
@@ -3596,7 +3635,7 @@ function load() {
   [state.jangSkip, state.xpKeep] = d.pace || [state.won2, p.lv >= tune.cap_jeojat]; // 천장과 필수 장승골이 생기기 전 저장: 이미 지나온 길은 막지 않고, 앞선 레벨은 손해 보지 않게
   [state.nightSeen, state.nightNews, state.nightHint, state.nightTold] = d.night || [];
   for (const id in state.rp) { const { qid, ...P } = (d.rp || {})[id] || {}, k = qid ? REGIONS[id].QUESTS.findIndex(q => q.id === qid) : qid === null ? REGIONS[id].QUESTS.length : -1; Object.assign(state.rp[id], P); if (k >= 0) state.rp[id].q = k; } // 하던 퀘스트는 id로 찾는다
-  loadCraft(d); loadSeals(d); loadPots(d); loadAllies(d); // 요괴 재료와 제작법 (craft.js), 봉인부 단계 (seals.js), 약재 단계 (potions.js), 기운 구슬 (allies.js)
+  DEOK.load(d); loadCraft(d); loadSeals(d); loadPots(d); loadAllies(d); // 요괴 재료와 제작법 (craft.js), 봉인부 단계 (seals.js), 약재 단계 (potions.js), 기운 구슬 (allies.js)
   questAuto(); // 예전 저장: 구미호를 이미 이겼으면 레이드 퀘스트를 끝낸다
   uid = 1 + Math.max(0, ...state.party.map(m => m.id), ...state.box.map(m => m.id));
   [...state.party, ...state.box].forEach(m => { if (!m.evo && EVO[m.kind] && m.lv >= tune.evolve_lv) m.evo = true; }); // 예전 저장: 이미 높은 레벨이면 진화한 채로
@@ -3669,7 +3708,7 @@ function worldUpdate(dt) {
     if (state.stProg >= storyGoal().n) { sfx.quest(); toast('쇳조각을 다 모았다 · 대장장이에게 가져가세요', '#d8c0ff', 3.5); } save();
   }
   if (state.mart) state.mart.t = Math.max(0, state.mart.t - dt); // 도깨비 상회는 어디에 있든 시간이 흐른다
-  if (REGION.tick) REGION.tick(dt); NIGHT.news(); QUEST.news(); if (atHome() && !state.towns.palace && !state.wellNews && wellOpen()) { state.wellNews = true; toast('설령 동쪽 끝의 무너진 돌을 치웠다 · 버려진 궁궐로 가는 길이 열렸다', UI.gold, 6); addChat(null, '설령 동쪽 끝으로 가면 폐궁 우물골(레벨 50~62)로 갈 수 있습니다', UI.gold); }
+  if (REGION.tick) REGION.tick(dt); NIGHT.news(); QUEST.news(); if (!state.styxNews && !state.towns.hwangcheon && !state.raid && styxOpen()) { state.styxNews = true; toast('주인 없는 그림자가 물가로 걸어갔다 · 저잣거리 연못가 북쪽으로 황천나루 가는 길이 열렸다', UI.gold, 6); addChat(null, '저잣거리 연못가 북쪽 끝으로 가면 황천나루(레벨 88~100)로 갈 수 있습니다', UI.gold); } if (!state.skyNews && !state.towns.gureum && !state.raid && skyOpen()) { state.skyNews = true; toast('굴러간 달 조각이 고개를 올라갔다 · 도깨비 장 동쪽으로 구름재 가는 길이 열렸다', UI.gold, 6); addChat(null, '도깨비 장 메밀밭 동쪽 끝으로 가면 구름재(레벨 70~82)로 갈 수 있습니다', UI.gold); } if (atHome() && !state.towns.palace && !state.wellNews && wellOpen()) { state.wellNews = true; toast('설령 동쪽 끝의 무너진 돌을 치웠다 · 버려진 궁궐로 가는 길이 열렸다', UI.gold, 6); addChat(null, '설령 동쪽 끝으로 가면 폐궁 우물골(레벨 50~62)로 갈 수 있습니다', UI.gold); }
   if (!atHome()) { tideUpdate(dt); stormUpdate(dt); findsUpdate(); postsUpdate(dt); workUpdate(dt); }
   SIGHTS.forEach((S, i) => { // 명소 발견
     if (state.sights[i] || Math.hypot(p.x - (S.x + 0.5) * TS, p.y - (S.y + 0.5) * TS) > 3.4 * TS) return;
@@ -4052,7 +4091,7 @@ function drawTree(o, tr, t, a) {
 function drawGate(o, s, ww, hh, a) {
   ctx.imageSmoothingEnabled = false; ctx.globalAlpha = a;
   const x0 = Math.round(o.x - ww / 2), y0 = Math.round(o.y - hh + 2);
-  if (!state.unlocked) {
+  if (!gateOpen()) {
     const dx = x0 + 10 * PX, dw = 44 * PX, dy0 = y0 + 18 * PX, dh = hh - 20 * PX;
     ctx.fillStyle = '#1a0c0c'; ctx.fillRect(dx, dy0, dw, dh);
     ctx.fillStyle = '#9a2c24'; ctx.fillRect(dx + 3, dy0 + 3, dw / 2 - 4, dh - 6); ctx.fillRect(dx + dw / 2 + 1, dy0 + 3, dw / 2 - 4, dh - 6);
@@ -4136,7 +4175,7 @@ function drawLights(cx, cy, t, list) {
 }
 function gatherLights(t) {
   const Ls = [], fl = k => 0.9 + Math.sin(t * 9 + k) * 0.06 + Math.sin(t * 23 + k * 3) * 0.04;
-  PROPS.forEach(([k, tx, ty], i) => { if (k === 'lantern') Ls.push([tx * TS, ty * TS - 40, 110 * fl(i), [255, 168, 80], 0.5]); });
+  PROPS.forEach(([k, tx, ty], i) => { if (k === 'lantern' && !(bossX() && bossX().dim && bossX().dim(tx, ty))) Ls.push([tx * TS, ty * TS - 40, 110 * fl(i), [255, 168, 80], 0.5]); });
   if (REGION.lights) REGION.lights(Ls, fl); else if (NIGHT.on()) NIGHT.glows(Ls, fl);
   if (TOWN) { HOUSES.forEach((h, i) => { if (h.art) Ls.push([(h.x + h.w / 2) * TS, (h.y + h.h) * TS - 20, 130 * fl(i), [255, 200, 120], 0.4]); }); for (const [x, y, r, c, a] of REGION.yard.lamps) Ls.push([x * TS, y * TS, r * fl(x), c, a]); }
   for (const o of OBJ) if (o.k === 'house') {
@@ -4325,6 +4364,7 @@ function drawWorld() {
   if (atHome()) nameTag('도깨비 굴', DUN_DOOR.x, 37 * TS - 150, '#9cf0d0', 15);
   for (const tl of state.tele) if (tl.src && !tl.src.dead) { const hh = (tl.src.leader ? 3 : CPX) * A.SPR[tl.src.kind].idle.h; seal(tl.src.x, tl.src.y - hh - 34, 42, '흉'); textO(tl.name, tl.src.x + 32, tl.src.y - hh - 34, 17, '#ff8a6a', 'left', true); }
   if (state.raid && state.raid.boss.tele) { const f = state.raid.boss, hy = state.raid.kind === 'bul' ? 200 : state.raid.kind === 'imugi' ? 260 : state.raid.kind === 'sangun' ? 200 : state.raid.kind === 'ogong' ? 170 : bossX() ? bossX().sealH : 230; seal(f.x, f.y - hy, 48, '흉'); textO(f.tele.name, f.x + 40, f.y - hy, 20, '#ff8a6a', 'left', true); }
+  BSEAL.over(t);
   if (state.raid && state.raid.kind === 'bul') { const f = state.raid.boss;
     if (f.melt > 0) textO(`녹아내림 ${f.melt.toFixed(1)}초`, f.x, f.y - 240, 18, '#ffb070', 'center', true);
     else if (f.pile && f.eat > 0) { textO('쇠더미를 삼키는 중', f.x, f.y - 252, 16, '#d8e0f0', 'center', true); bar(f.x - 60, f.y - 238, 120, 6, f.eat / tune.bul_eat_time, null, '#b8c0d0'); } }
@@ -4474,14 +4514,16 @@ function drawEnemy(e, t) {
   if (e.hidden && Y[e.kind].lurk) { const x = Math.round(e.x / 3) * 3, y = Math.round(e.y / 3) * 3, b = Math.floor(t * 4 + e.x) % 4, f = (c, a, q, w, h) => { ctx.fillStyle = c; ctx.fillRect(x + a, y + q, w, h); }; f('#2c2620', -30, -12, 60, 21); f('#5e5442', -27, -15, 54, 18); f('#7a6e58', -21, -18, 42, 6); f(INK, -12, -15, 6, 6); f(INK, 6, -15, 6, 6); f('#e8e0c0', -9, -15, 3, 3); f('#e8e0c0', 9, -15, 3, 3); if (b < 3) f('#d8ecf0', 15, -24 - b * 6, 6, 6); return; } // 뻘 속: 눈과 숨구멍만 보인다
   if (e.hidden && Y[e.kind].guise && e.st !== 'seal') { REGION.drawGuise ? REGION.drawGuise(e, t) : drawActor(e, 'peddler', e.x, e.y, CPX); return; }
   if (Y[e.kind].look && Y[e.kind].look(e, t)) return;
+  if (e.shade) { ctx.save(); ctx.globalAlpha = 0.62; ctx.filter = 'brightness(0.34) sepia(1) hue-rotate(215deg) saturate(2.6)'; }
   const h = drawActor(e, e.kind, e.x, e.y, px, null, { shakeX, alpha: e.hidden ? tune.mimic_alpha * seenK : seenK < 1 ? seenK : null });
+  if (e.shade) ctx.restore();
   if (e.st === 'seal') { talisman(e.x + shakeX, e.y - h * 0.55, 3, SEAL_COL[e.sealTier || 1]); return; }
   if (e.hidden || seenK < 0.5) return;
   const showBar = e.hp < e.hpMax || e.target || e.leader;
   if (showBar) bar(e.x - 34, e.y + 8, 68, 7, e.hp / e.hpMax, e.ghost / e.hpMax, UI.ehp);
   if (e.bounty) nameTag(`수배 ${e.bounty} Lv${e.lv}`, e.x, e.y + 31, '#ffc060', 15);
   else if (e.leader) nameTag(`우두머리 ${Y[e.kind].name} Lv${e.lv}`, e.x, e.y + 31, '#ffb0a0', 14);
-  else if (showBar) nameTag(`${Y[e.kind].name} Lv${e.lv}`, e.x, e.y + 29, UI.text, 12);
+  else if (showBar) nameTag(`${Y[e.kind].name}${e.shade ? '의 그림자' : ''} Lv${e.lv}`, e.x, e.y + 29, UI.text, 12);
   if (e.hp / e.hpMax <= tune.seal_hint && !e.tele) seal(e.x, e.y - h - 20 - (Math.floor(t * 3) % 2) * 3, 27, '봉', '#c89a20');
   ctx.fillStyle = UI.edge; ctx.fillRect(e.x - 43, e.y + 5, 8, 13); ctx.fillStyle = TYPE_COL[e.type]; ctx.fillRect(e.x - 41, e.y + 7, 4, 9);
 }
@@ -4501,6 +4543,7 @@ function evoMotes(a, t) {
 }
 function drawAlly(a, t) {
   if (a.down > 0) { ctx.globalAlpha = 0.6; talisman(a.x, a.y - 10, 2); ctx.globalAlpha = 1; textO(`${Math.ceil(a.down)}`, a.x, a.y - 40, 14, UI.dim); return; }
+  if (BSEAL.is(a.m)) { BSEAL.draw(a, t); return; }
   if (a.m.evo2) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.5 + 0.15 * Math.sin(t * 2.4 + a.x); ctx.drawImage(glowSpr(255, 236, 170), a.x - 66, a.y - 100, 132, 132); ctx.restore(); ctx.save(); ctx.globalAlpha = 0.75; ctx.strokeStyle = '#ffe9a0'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(a.x, a.y + 2, 34 + Math.sin(t * 2.4) * 3, 12, 0, 0, TAU); ctx.stroke(); ctx.restore(); } // 두 번째 진화: 달빛과 발밑의 물무늬
   if (a.m.evo) { const c = A.rgbOf ? A.rgbOf(TYPE_COL[a.type] || '#ffe080') : [255, 224, 128]; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.35 + 0.12 * Math.sin(t * 4 + a.x); ctx.drawImage(glowSpr(c[0], c[1], c[2]), a.x - 46, a.y - 80, 92, 92); ctx.restore(); } // 진화한 동료는 몸에 기운이 돈다
   if (a.m.evo) evoMotes(a, t);
@@ -4514,9 +4557,11 @@ function drawPlayer(t) {
   const col = hunterColors(p);
   ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.22 + 0.06 * Math.sin(t * 3); ctx.drawImage(glowSpr(255, 210, 120), p.x - 40, p.y - 13, 80, 26); ctx.restore();
   if (p.dead) ctx.globalAlpha = Math.max(0, p.dead / 1.6);
+  DEOK.draw(p, t, false);
   drawActor(p, 'hunter', p.x, p.y, CPX, col, { alpha: p.roll > 0 || p.hood > 0 ? 0.55 : (p.inv > 0 && Math.floor(t * 20) % 2 ? 0.6 : null) });
   if (p.roll > 0) { ctx.globalAlpha = 0.25; drawActor({ walk: p.walk, face: p.face, _dir: p._dir, _lf: p.face, _mv: true, _lt: state.t }, 'hunter', p.x - p.rx * 26, p.y - p.ry * 26, CPX, col, { noShadow: true }); }
   ctx.globalAlpha = 1;
+  DEOK.draw(p, t, true);
   if (p.bind > 0) { const x = Math.round(p.x / 3) * 3, y = Math.round(p.y / 3) * 3; for (const [b, c] of [[-54, '#c8384a'], [-36, '#e86a78'], [-18, '#c8384a']]) { ctx.fillStyle = INK; ctx.fillRect(x - 27, y + b - 3, 54, 12); ctx.fillStyle = c; ctx.fillRect(x - 24, y + b, 48, 6); } }
   if (p.glow > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = p.glow * 0.7; const g2 = ctx.createLinearGradient(0, p.y - 170, 0, p.y); g2.addColorStop(0, 'rgba(255,230,140,0)'); g2.addColorStop(1, 'rgba(255,230,140,0.9)'); ctx.fillStyle = g2; ctx.fillRect(p.x - 27, p.y - 170, 54, 170); ctx.restore(); }
   const it = (!state.raid || bossX()) && state.mode === 'world' ? interactTarget() : null;
@@ -4693,7 +4738,7 @@ function drawMinimap() {
 // ---- 전체 지도 (Tab·M) ----------------------------------------------------------------------
 // 땅·나무·집·길·사람 자리를 모두 지금 지역의 자료(MAP·OBJ·HOUSES·REGION)에서 읽어 그린다. 마을을 넓히거나 집을 옮기면 지도도 따라 바뀐다
 const DUN_ZONE = '도깨비 굴', mapCave = () => zoneAt(state.p.x, state.p.y) === DUN_ZONE; // 파티 던전: 바깥과 이어지지 않아 따로 보인다
-const WORLD_AT = { jangseung: [150, 92], seolpi: [700, 92], jeojat: [420, 296], sogeum: [300, 500], dokjang: [720, 500], baram: [48, 296], palace: [792, 296] }; // 일곱 마을 지도에서 놓는 자리. 이어진 길은 exits와 DOCKS에서 읽는다
+const WORLD_AT = { jangseung: [150, 92], seolpi: [700, 92], jeojat: [420, 296], sogeum: [300, 500], dokjang: [704, 500], baram: [48, 296], palace: [792, 296], gureum: [980, 500], hwangcheon: [425, 92] }; // 아홉 마을 지도에서 놓는 자리. 이어진 길은 exits와 DOCKS에서 읽는다
 let MAPC = null; const WTHUMB = {};
 function mapForget() { MAPC = null; }
 function mapInfo() { // 구역마다 차지한 칸과 바깥 지도의 범위
@@ -4770,7 +4815,7 @@ function drawMap() {
   const M = state.map, cave = mapCave(); if (M.world && !cave) { drawWorldMap(); return; }
   const near = M.near || cave, p = state.p, id = landId(), zone = zoneAt(p.x, p.y), I = mapInfo(), V = near ? REGION.box[zone] || REGION.box[REGION.town] : I.view;
   const ax = 40, ay = 74, aw = 936, ah = 610, s = Math.min(aw / (V[2] - V[0]), ah / (V[3] - V[1])), dw = (V[2] - V[0]) * s, dh = (V[3] - V[1]) * s, ox = ax + (aw - dw) / 2, oy = ay + (ah - dh) / 2;
-  mapFrame(cave ? `${zone} 지도` : near ? `${zone} 크게 보기` : `${REGION.town} 지도`, cave ? [] : [[keyN(K('x') + ' ', '') + '일곱 마을', 'KeyX'], [keyN(K('slash') + ' ', '') + (near ? '전체 보기' : '크게 보기'), 'KeyZ']]);
+  mapFrame(cave ? `${zone} 지도` : near ? `${zone} 크게 보기` : `${REGION.town} 지도`, cave ? [] : [[keyN(K('x') + ' ', '') + '모든 마을', 'KeyX'], [keyN(K('slash') + ' ', '') + (near ? '전체 보기' : '크게 보기'), 'KeyZ']]);
   if (!cave) rolls(40, 74, 936, 610, 120, d => { M.near = d < 0; }, 90); // 휠을 올리면 크게, 내리면 전체
   ctx.fillStyle = '#0c0a14'; ctx.fillRect(ax, ay, aw, ah); ctx.save(); ctx.beginPath(); ctx.rect(ax, ay, aw, ah); ctx.clip();
   ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(mapBake(V, s, near), ox, oy, dw, dh); ctx.imageSmoothingEnabled = false;
@@ -4808,9 +4853,9 @@ function drawMap() {
   for (const k in MICON) if (used2.has(k)) { MICON[k][1](lx + 12, y + (['quest', 'bounty', 'todo', 'main'].includes(k) ? 8 : 0)); text(MICON[k][0], lx + 34, y, 14, UI.text, 'left'); y += 27; }
   if (!near && Object.keys(I.zones).some(z => z !== DUN_ZONE && !zoneKnown(id, z))) { ctx.fillStyle = '#6a6e96'; ctx.fillRect(lx + 2, y - 9, 20, 18); ctx.fillStyle = '#1d2038'; ctx.fillRect(lx + 3, y - 8, 18, 16); text('아직 못 가 본 곳', lx + 34, y, 14, UI.text, 'left'); }
 }
-function drawWorldMap() { // 일곱 마을을 한눈에. 걷는 길은 exits, 뱃길은 DOCKS에서 읽어 잇는다
+function drawWorldMap() { // 모든 마을을 한눈에. 걷는 길은 exits, 뱃길은 DOCKS에서 읽어 잇는다
   const w = 264, h = 172, here = landId(), ids = Object.keys(WORLD_AT).filter(id => REGIONS[id]), mid = id => [WORLD_AT[id][0] + w / 2, WORLD_AT[id][1] + h / 2];
-  mapFrame('일곱 마을 지도', [[keyN(K('x') + ' ', '') + '돌아가기', 'KeyX']]);
+  mapFrame('모든 마을 지도', [[keyN(K('x') + ' ', '') + '돌아가기', 'KeyX']]);
   const links = new Map(), link = (a, b) => { if (WORLD_AT[a] && WORLD_AT[b]) links.set([a, b].sort().join(), [a, b]); };
   for (const id of ids) for (const E of REGIONS[id].exits || []) link(id, E.to); for (const id in DOCKS) for (const D of DOCKS[id]) link(id, D.to);
   for (const [a, b] of links.values()) { const [x1, y1] = mid(a), [x2, y2] = mid(b), on = state.towns[a] && state.towns[b]; ctx.setLineDash([10, 8]); ctx.lineWidth = 5; ctx.strokeStyle = on ? '#9cf0d0' : '#565a80'; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.setLineDash([]); }
@@ -4820,8 +4865,8 @@ function drawWorldMap() { // 일곱 마을을 한눈에. 걷는 길은 exits, �
       if (id === here) MICON.me[1](x + (state.p.x / TS - V[0]) / (V[2] - V[0]) * w, y + (state.p.y / TS - V[1]) / (V[3] - V[1]) * h); }
     mapTag(on ? REGIONS[id].town : '아직 못 가 본 마을', x + w / 2, y + 16, on ? 17 : 14, on ? UI.gold : '#a8a2b8');
   }
-  const nx = QUEST.nextTown(); if (WORLD_AT[nx]) { MICON.main[1](WORLD_AT[nx][0] + 20, WORLD_AT[nx][1] + 34); MICON.main[1](1050, 604); text('메인 퀘스트로 갈 마을', 1070, 596, 14, UI.text, 'left'); }
-  MICON.post[1](1050, 624); text('역참 말로 가는 마을', 1070, 624, 14, UI.text, 'left'); text('말은 역참에서 탑니다', 1070, 648, 13, UI.dim, 'left');
+  const nx = QUEST.nextTown(); if (WORLD_AT[nx]) { MICON.main[1](WORLD_AT[nx][0] + 20, WORLD_AT[nx][1] + 34); MICON.main[1](1030, 128); text('메인 퀘스트로 갈 마을', 1050, 120, 14, UI.text, 'left'); }
+  MICON.post[1](1030, 150); text('역참 말로 가는 마을', 1050, 150, 14, UI.text, 'left'); text('말은 역참에서 탑니다', 1050, 176, 13, UI.dim, 'left');
 }
 function drawHud() {
   const p = state.p, st = pStats(), t = state.t;
@@ -4833,10 +4878,10 @@ function drawHud() {
   textO(`Lv ${p.lv} ${jobName()}`, 28, 34, 19, UI.gold, 'left', true);
   if (state.title) { ctx.font = `bold 19px ${FONT}`; const tw = ctx.measureText(`Lv ${p.lv} ${jobName()}`).width, s = `「${state.title}」`; let size = 13; for (; size > 10; size--) { ctx.font = `${size}px ${FONT}`; if (ctx.measureText(s).width <= 290 - tw) break; } text(s, 34 + tw, 34, size, '#d8c0ff', 'left'); } // 긴 칭호는 창 안에 들어오게 글자를 줄인다
   if (perkOpen() || talPts() > 0) textO(perkOpen() ? '특기 +1' : `재주 +${talPts()}`, -17, 110, 13, '#9cf0d0', 'center', true); // 얼굴 그림 아래 빈자리: 이름 줄에 두면 칭호를 가린다
-  const need = xpNeed(p.lv), wide = (n, size) => { ctx.font = `${size}px ${FONT}`; return ctx.measureText(`${n}/${n}`).width; };
+  const top = DEOK.on(), need = top ? DEOK.need() : xpNeed(p.lv), xp = top ? DEOK.S().x : p.xp, wide = (n, size) => { ctx.font = `${size}px ${FONT}`; return ctx.measureText(`${n}/${n}`).width; };
   const barW = Math.floor((250 - 10 - Math.max(wide(st.hpMax, 14), wide(need, 13))) / 10) * 10; // 막대는 가장 긴 숫자의 앞에서 끝난다 (레벨이 올라 숫자가 길어져도 안 겹치게, 두 막대는 같은 길이)
   text('체력', 28, 60, 15, UI.text, 'left'); bar(72, 54, barW, 12, p.hp / st.hpMax, null, UI.hp); text(`${Math.max(0, Math.ceil(p.hp))}/${st.hpMax}`, 322, 60, 14, UI.text, 'right');
-  text('경험', 28, 82, 15, UI.text, 'left'); bar(72, 77, barW, 8, p.xp / need, null, UI.xp); text(`${p.xp}/${need}`, 322, 82, 13, UI.dim, 'right');
+  text(top ? `덕 ${DEOK.S().n}` : '경험', 28, 82, top ? 13 : 15, top ? '#ffe9a0' : UI.text, 'left'); bar(72, 77, barW, 8, xp / need, null, top ? '#ffd870' : UI.xp); text(`${xp}/${need}`, 322, 82, 13, UI.dim, 'right');
   coin(36, 110); text(String(p.gold), 50, 110, 16, UI.gold, 'left', true);
   const sT = sealPick(); talisman(120, 110, 1, SEAL_COL[sT]); text(`${sT > 1 ? SEAL_NAME[sT] : '봉인부'} ${sealN(sT)}`, 132, 110, 15, UI.text, 'left');
   const pT = potPick(); potionIcon(226, 110, 1, POT_COL[pT]); text(`${pT > 1 ? POT_NAME[pT] : '약재'} ${potN(pT)}`, 238, 110, 15, UI.text, 'left');
@@ -4868,7 +4913,7 @@ function drawHud() {
     text(s, 24 + ww, y, 13, c.col, 'left');
   });
   // 단축 칸
-  const slots = [[KS('slash'), zName(), 'slash', tune.slash_cd, 'KeyZ'], [KS('x'), xName(), 'fire', fireCd(), 'KeyX'], [KS('c'), cName(), 'wave', waveCd(), 'KeyC'], [KS('seal'), `봉인 ${sealN(sT)}`, 'seal', 0.5, 'KeyE'], [KS('roll'), '구르기', 'roll', rollCd(), 'Space'],
+  const slots = [[KS('slash'), zName(), 'slash', tune.slash_cd, 'KeyZ'], [KS('x'), xName(), 'fire', fireCd(), 'KeyX'], [KS('c'), cName(), 'wave', waveCd(), 'KeyC'], [KS('seal'), `봉인 ${sealN(sT)}`, 'seal', 0.5, 'KeyE'], [KS('roll'), '축지', 'roll', rollCd(), 'Space'],
     [KS('potion'), `${pT > 1 ? POT_NAME[pT] : '약재'} ${potN(pT)}`, null, 0, 'KeyQ'], [KS('ally'), '동료기', 'skill', skillCd(), 'KeyR'], [KS('art'), jobT() ? artName() : '비기 (전직)', 'art', artCd(), 'KeyV'], [KS('unite'), jobT() ? '합동기' : '합동 (전직)', 'unite', 0, 'KeyF']];
   const sw = 80, x0 = 492, touchUI = document.body.classList.contains('touch');
   // 휴대폰: 화면 아래 단축 칸은 버튼과 겹치므로 그리지 않고, 기다리는 시간은 버튼 위에 그늘로 보인다
@@ -5122,7 +5167,7 @@ function drawMenu() {
       portrait(m.kind, 228, y + 1, 32); if (m.chief) chiefMark(228, y - 14); if (m.lock) lockMark(243, y + 10);
       textFit(`${r.inParty ? '[동행] ' : ''}${mName(m)} Lv${m.lv}`, 260, y, 17, 204, m.evo2 ? '#ffe9a0' : UI.text);
       text(b.type, 470, y, 16, TYPE_COL[b.type], 'left', true);
-      const st = allyStats(m); text(`체력 ${st.hpMax} · 공격 ${st.atk.toFixed(0)} · ${b.ranged ? '멀리서' : '가까이서'}${m.chief ? ' · 우두머리' : ''}`, 540, y, 15, m.chief ? '#ffd24a' : UI.dim, 'left');
+      const st = allyStats(m); text(`체력 ${st.hpMax} · 공격 ${st.atk.toFixed(0)} · ${b.ranged ? '멀리서' : '가까이서'}${m.chief ? ' · 우두머리' : BSEAL.is(m) ? ' · 보스' : ''}`, 540, y, 15, m.chief || BSEAL.is(m) ? '#ffd24a' : UI.dim, 'left');
       text(`${tch ? '' : K('act') + ': '}${r.inParty ? '보관함으로' : state.party.length >= tune.ally_max ? '바꾸기' : '데리고 가기'}`, 1060, y, 14, UI.dim, 'right');
       if (m.eq) text(`◆ ${m.eq.base}`, 840, y, 14, GEAR.rarity_col[m.eq.r], 'left', true); else if (i === M.i) text(tch ? '+ 장신구' : K('x') + ': 장신구', 840, y, 13, UI.dim, 'left');
     });
@@ -5219,7 +5264,7 @@ function drawBackdrop(darken = 0.55) { // 마을 한가운데를 빛과 공기�
   ctx.restore();
   ctx.fillStyle = `rgba(11,12,22,${darken})`; ctx.fillRect(0, 0, W, H);
 }
-const titleKeys = () => [`방향키 이동 · ${K('roll')} 구르기 · ${K('act')} 말걸기/가게`, `${K('slash')} ${zName()}(누르고 있기) · ${K('x')} ${xName()} · ${K('c')} ${cName()}`, `${K('seal')} 봉인 부적 (약할수록 잘 잡혀요) · ${K('potion')} 약재`, `${K('ally')} 동료기 · ${K('art')} 비기 · ${K('unite')} 합동기 · ${K('home')} 귀환 부적`, `${K('dex')} 도감 · ${K('allies')} 동료 · ${K('gear')} 장비 · ${K('hunter')} 사냥꾼`, `${K('quest')} 할 일 · ${K('map')} 지도 · ${K('pause')} 멈춤 · ${K('sound')} 소리`];
+const titleKeys = () => [`방향키 이동 · ${K('roll')} 축지 · ${K('act')} 말걸기/가게`, `${K('slash')} ${zName()}(누르고 있기) · ${K('x')} ${xName()} · ${K('c')} ${cName()}`, `${K('seal')} 봉인 부적 (약할수록 잘 잡혀요) · ${K('potion')} 약재`, `${K('ally')} 동료기 · ${K('art')} 비기 · ${K('unite')} 합동기 · ${K('home')} 귀환 부적`, `${K('dex')} 도감 · ${K('allies')} 동료 · ${K('gear')} 장비 · ${K('hunter')} 사냥꾼`, `${K('quest')} 할 일 · ${K('map')} 지도 · ${K('pause')} 멈춤 · ${K('sound')} 소리`];
 // 예전 조작으로 하던 저장을 이어 할 때 한 번만 보인다 (휴대폰 버튼은 그대로라 보이지 않는다)
 function keysNews() { if (['Enter', 'KeyZ', 'Space', 'Escape', 'Tab'].some(pressed)) { state.keysNews = false; state.mode = 'world'; sfx.ok(); save(); } }
 function drawKeysNews() { hotClear(); hot(0, 0, W, H, tapKey('Enter'));

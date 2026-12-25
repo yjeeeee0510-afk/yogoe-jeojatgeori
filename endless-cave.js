@@ -9,7 +9,7 @@ const BLESS = {
   hp: { name: '두꺼운 살갗', short: '체력', say: () => `최대 체력 +${cavePct(tune.cave_b_hp)}` },
   ally: { name: '벗의 기운', short: '동료', say: () => `동료 체력·공격 +${cavePct(tune.cave_b_ally)}` },
   crit: { name: '매의 눈', short: '치명', say: () => `치명타 +${cavePct(tune.cave_b_crit)}` },
-  roll: { name: '가벼운 발', short: '구르기', say: () => `구르기 대기 −${cavePct(tune.cave_b_roll)}` },
+  roll: { name: '가벼운 발', short: '축지', say: () => `축지 대기 −${cavePct(tune.cave_b_roll)}` },
   art: { name: '이어지는 비기', short: '비기', need: () => jobT() > 0, say: () => `비기 대기 −${tune.cave_b_art}초` },
   unite: { name: '한마음', short: '합동', need: () => jobT() > 0, say: () => `합동 게이지 +${cavePct(tune.cave_b_unite)}` },
   eat: { name: '도깨비 먹성', short: '먹성', say: () => `요괴를 쓰러뜨릴 때 체력 ${cavePct(tune.cave_b_eat)} 되찾기` },

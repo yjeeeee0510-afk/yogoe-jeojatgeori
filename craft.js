@@ -10,16 +10,21 @@ window.MATS = {
   dungap: '주워 먹은 손톱', bitjaru: '몽당 싸리비', geolgwi: '빈 밥그릇', mongdal: '낡은 사주단자', songaksi: '붉은 댕기',
   oenun: '외눈 수정', geuseunsae: '비 젖은 띠풀', saette: '검은 깃털 한 줌', dochaebi: '그을린 갓끈', samdu: '무덤 흙 묻은 발톱',
   mulgoe: '물괴의 갈기', eocheo: '지붕 기와 조각', myodusa: '고양이 수염',
+  gaekgwi: '풀린 넋줄', kkamagwi: '먹물 밴 깃', nachal: '부러진 창끝',
+  mangtae: '질긴 망태 끈', sanmae: '병에 담긴 구름', sammae: '세 갈래 발톱',
 };
 /** 들판에 적게 나와서 더 잘 떨어지는 요괴 */
 const MAT_RARE = ['samdu', 'sondol', 'saette', 'songaksi'];
 /** 보스 세트. mat 보스 재료, ks 함께 드는 요괴 재료 둘, won 이겼는지 적힌 자리 (key가 있으면 state.bossWon 안) */
 window.SETS = {
-  fox: { name: '여우불', boss: '구미호', mat: '구미호 꼬리털', ks: ['wisp', 'toad'], won: 'won', two: () => `치명 +${pct(tune.set_fox2)}`, three: () => `구른 뒤 ${tune.set_fox3_t}초 동안 주는 피해 +${pct(tune.set_fox3)}` },
+  fox: { name: '여우불', boss: '구미호', mat: '구미호 꼬리털', ks: ['wisp', 'toad'], won: 'won', two: () => `치명 +${pct(tune.set_fox2)}`, three: () => `축지 뒤 ${tune.set_fox3_t}초 동안 주는 피해 +${pct(tune.set_fox3)}` },
   bul: { name: '쇠껍질', boss: '불가사리', mat: '녹지 않는 쇠 껍질', ks: ['jangsan', 'eoduk'], won: 'won2', two: () => `방어 +${pct(tune.set_bul2)}`, three: () => `받는 피해 -${pct(tune.set_bul3)}` },
   imugi: { name: '용비늘', boss: '이무기', mat: '용이 못 된 비늘', ks: ['yeongno', 'dueok'], won: 'won3', two: () => `체력 +${pct(tune.set_imu2)}`, three: () => `${KXC()} 기술 대기 -${pct(tune.set_imu3)}` },
   sangun: { name: '흰 범', boss: '산군', mat: '흰 범의 수염', ks: ['changgwi', 'sammokgu'], won: 'won4', two: () => `공격 +${pct(tune.set_san2)}`, three: () => `체력이 절반 아래인 적에게 주는 피해 +${pct(tune.set_san3)}` },
   bulgae: { name: '해 삼킨 개', boss: '그믐 불개', mat: '불개의 식은 송곳니', ks: ['yagwang', 'palcheok'], won: 'bulgaeN', key: true, two: () => `약점을 찌를 때 주는 피해 +${pct(tune.set_bulgae2)}`, three: () => `멈춘 적에게 주는 피해 +${pct(tune.set_bulgae3)}` },
+  geogu: { name: '큰 입', boss: '거구귀', mat: '거구귀의 앞니', ks: ['mangtae', 'sanmae'], won: 'geogu', key: true, two: () => `X·C 기술 대기 -${pct(tune.set_geogu2)}`, three: () => `보스에게 주는 피해 +${pct(tune.set_geogu3)}` },
+  styx: { name: '명부', boss: '동방삭', mat: '삼천갑자의 갓끈', ks: ['kkamagwi', 'nachal'], won: 'dongbang', key: true, two: () => `주는 피해 +${pct(tune.set_styx2)}`, three: () => `쓰러질 때 체력 ${pct(tune.set_styx3)}로 한 번 버틴다 (${tune.set_styx3_cd}초마다)` },
+  shadow: { name: '그림자', boss: '그믐 그림자', mat: '접힌 그림자', ks: ['dokgak', 'gangcheol'], won: 'geurimja', key: true, two: () => `축지 뒤 ${tune.set_shadow2_t}초 동안 받는 피해 -${pct(tune.set_shadow2)}`, three: () => `체력이 절반 넘은 적에게 주는 피해 +${pct(tune.set_shadow3)}` },
   goldpig: { name: '황금', boss: '그믐 금돼지', mat: '금빛 엄니 조각', ks: ['geolgwi', 'dungap'], won: 'geumdwaejiN', key: true, two: () => `받는 피해 -${pct(tune.set_goldpig2)}`, three: () => `내 체력이 절반 넘게 있으면 주는 피해 +${pct(tune.set_goldpig3)}` },
 };
 const pct = v => `${Math.round(v * 100)}%`;
@@ -42,15 +47,15 @@ const setN = id => { const g = state.p.gear; return CRAFT_SLOTS.reduce((n, sl) =
 const setMul = k => k === 'atk' ? (setN('sangun') >= 2 ? 1 + tune.set_san2 : 1) : k === 'def' ? (setN('bul') >= 2 ? 1 + tune.set_bul2 : 1) : setN('imugi') >= 2 ? 1 + tune.set_imu2 : 1;
 const setCrit = () => setN('fox') >= 2 ? tune.set_fox2 : 0;
 /** X·C 대기 배율 (용비늘 셋) */
-const setCd = () => setN('imugi') >= 3 ? 1 - tune.set_imu3 : 1;
+const setCd = () => (setN('imugi') >= 3 ? 1 - tune.set_imu3 : 1) * (setN('geogu') >= 2 ? 1 - tune.set_geogu2 : 1);
 /** 내가 받는 피해 배율 (쇠껍질 셋) */
-const setGuard = () => (setN('bul') >= 3 ? 1 - tune.set_bul3 : 1) * (setN('goldpig') >= 2 ? 1 - tune.set_goldpig2 : 1);
+const setGuard = () => (setN('bul') >= 3 ? 1 - tune.set_bul3 : 1) * (setN('goldpig') >= 2 ? 1 - tune.set_goldpig2 : 1) * (setN('shadow') >= 2 && state.t < (state.p.shadeT || 0) ? 1 - tune.set_shadow2 : 1);
 /** 보스나 요괴가 멈추거나 멍한가 */
 const halted = e => e.stun > 0 || e.stuck > 0 || e.dizzy > 0;
 /** 내가 요괴 e에게 aType 속성으로 주는 피해 배율 */
-const setHit = (e, aType) => (setN('bulgae') >= 2 && typeMult(aType, e.type || null) > 1 ? 1 + tune.set_bulgae2 : 1) * (setN('bulgae') >= 3 && halted(e) ? 1 + tune.set_bulgae3 : 1) * (setN('goldpig') >= 3 && state.p.hp > pStats().hpMax * 0.5 ? 1 + tune.set_goldpig3 : 1) * (setN('fox') >= 3 && state.t < (state.p.foxT || 0) ? 1 + tune.set_fox3 : 1) * (setN('sangun') >= 3 && e.hp < e.hpMax * 0.5 ? 1 + tune.set_san3 : 1);
+const setHit = (e, aType) => (setN('styx') >= 2 ? 1 + tune.set_styx2 : 1) * (setN('bulgae') >= 2 && typeMult(aType, e.type || null) > 1 ? 1 + tune.set_bulgae2 : 1) * (setN('geogu') >= 3 && e.boss ? 1 + tune.set_geogu3 : 1) * (setN('bulgae') >= 3 && halted(e) ? 1 + tune.set_bulgae3 : 1) * (setN('shadow') >= 3 && e.hp > e.hpMax * 0.5 ? 1 + tune.set_shadow3 : 1) * (setN('goldpig') >= 3 && state.p.hp > pStats().hpMax * 0.5 ? 1 + tune.set_goldpig3 : 1) * (setN('fox') >= 3 && state.t < (state.p.foxT || 0) ? 1 + tune.set_fox3 : 1) * (setN('sangun') >= 3 && e.hp < e.hpMax * 0.5 ? 1 + tune.set_san3 : 1);
 /** 구르기를 시작했다 */
-function setRoll() { if (setN('fox') >= 3) state.p.foxT = state.t + tune.roll_time + tune.set_fox3_t; }
+function setRoll() { if (setN('shadow') >= 2) state.p.shadeT = state.t + tune.roll_time + tune.set_shadow2_t; if (setN('fox') >= 3) state.p.foxT = state.t + tune.roll_time + tune.set_fox3_t; }
 
 // ---- 재료 얻기 ----
 /** 쓰러뜨린 요괴가 재료를 떨어뜨린다 */

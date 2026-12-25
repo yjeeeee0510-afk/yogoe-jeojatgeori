@@ -12,7 +12,7 @@ const KEY_LIST = [
   { id: 'x', key: 'KeyX', roam: 'KeyX', win: 'KeyX', name: '기술 1', sub: '둘째 버튼' },
   { id: 'c', key: 'KeyC', roam: 'KeyC', win: 'Escape', name: '기술 2', sub: '닫기' },
   { id: 'seal', key: 'KeyV', roam: 'KeyE', win: 'Seal', name: '봉인 부적', sub: '봉인부·약재 고르기' },
-  { id: 'roll', key: 'Space', roam: 'Space', win: 'Space', name: '구르기', sub: '결정' },
+  { id: 'roll', key: 'Space', roam: 'Space', win: 'Space', name: '축지', sub: '결정' },
   { id: 'potion', key: 'KeyA', roam: 'KeyQ', win: 'Sort', name: '약재 먹기', sub: '동료 정렬' },
   { id: 'ally', key: 'KeyS', roam: 'KeyR', win: 'Lock', name: '동료기', sub: '동료 잠그기' },
   { id: 'art', key: 'KeyD', roam: 'KeyV', win: 'ToOrb', name: '비기', sub: '구슬로 바꾸기' },

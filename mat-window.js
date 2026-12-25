@@ -6,7 +6,7 @@ const MAT_TAB = 4;
 const SET_LATER = [['goeogong', '괴오공', '천 개의 발'], ['yeoksin', '역신', '처용'], ['bulgae', '불개', '해 삼킨 개'], ['goldpig', '금돼지', '황금'], ['snake', '큰 뱀', '허물'], ['jigwi', '지귀', '불옷']];
 const setsLater = () => SET_LATER.filter(([k]) => !window.SETS[k]);
 /** 칸 크기와 배치. 휴대폰은 손가락에 맞춰 크게, 넘치면 굴린다 */
-const matLay = () => isTouchUI() ? { cols: 7, w: 84, step: 88, z: 75, top: 206, vis: 4, num: 20 } : { cols: 10, w: 60, step: 63, z: 60, top: 203, vis: 99, num: 16 };
+const matLay = () => isTouchUI() ? { cols: 7, w: 84, step: 88, z: 75, top: 206, vis: 4, num: 20 } : { cols: 11, w: 54, step: 57, z: 54, top: 203, vis: 99, num: 16 };
 /** 창의 상태: sub 지금 보는 쪽. 가진 것 셋(장비·소모품·재료)은 b0·b1·b2, 도감은 i, 제작법은 r에 고른 칸을, bt0~2·top에 맨 위에 보이는 줄을 둔다 */
 const MAT_SUBS = ['장비', '소모품', '재료', '재료 도감', '제작법'], MAT_DEX = 3, MAT_REC = 4;
 const matWin = () => (state.menu.mats = state.menu.mats || { sub: 0, b0: 0, b1: 0, b2: 0, bt0: 0, bt1: 0, bt2: 0, i: 0, r: 0, top: 0 });
@@ -108,15 +108,17 @@ function bossMatInfo(k) {
   T(`초급 ${BTIER.matN(1)}개 · 중급 ${BTIER.matN(2)}개 · 고급 ${BTIER.matN(3)}개`, 13, UI.text); T('난이도마다 첫 승리는 하나 더', 13, UI.text);
   T.gap(6); T('쓰는 곳 (대장간)', 13, UI.dim); if (S) T(`${S.name} 세트 · 하나에 ${tune.set_boss}개`, 14, GEAR.rarity_col[3], true); else T('세트는 준비 중 · 모아 두세요', 14, UI.text);
 }
+/** 제작법 창의 칸 크기: 세트가 늘면 줄여서 한 화면에 담는다. h 세트 한 줄, h2 준비 중 한 줄, z 그림 칸 */
+function recLay(tch) { const n = Math.ceil(Object.keys(window.SETS).length / 2), h = Math.min(tch ? 98 : 85, Math.floor(336 / n)); return { h, h2: Math.min(54, Math.floor((432 - n * h) / Math.max(1, Math.ceil(setsLater().length / 2)))), z: Math.min(tch ? 74 : 60, h - 18) }; }
 function drawRecipes(w, tch) {
-  const C = recCells(), col = GEAR.rarity_col[3], card = (i, y, h) => { const x = 196 + (i % 2) * 318; ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(x, y, 308, h - 7); return x; }, h = tch ? 98 : 85, h2 = tch ? 54 : 85, z = tch ? 74 : 60;
+  const C = recCells(), col = GEAR.rarity_col[3], card = (i, y, h) => { const x = 196 + (i % 2) * 318; ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(x, y, 308, h - 7); return x; }, { h, h2, z } = recLay(tch);
   text('세트마다 무기, 옷, 노리개 하나씩', 198, 196, 13, UI.dim, 'left');
   const ids = Object.keys(window.SETS), y1 = 212 + Math.ceil(ids.length / 2) * h;
   ids.forEach((id, i) => { const S = window.SETS[id], y = 212 + Math.floor(i / 2) * h, x = card(i, y, h); text(S.name, x + 10, y + h / 2 - 16, 16, UI.text, 'left', true); text(S.boss, x + 10, y + h / 2 + 8, 13, UI.dim, 'left');
     CRAFT_SLOTS.forEach((sl, j) => { const n = i * CRAFT_SLOTS.length + j, N = recNeed(id, sl), cx = x + 308 - (CRAFT_SLOTS.length - j) * (z + 4), cy = y + (h - 7 - z) / 2, key = `${id}.${sl}`;
       matCell(cx, cy, z, col, N.know, n === w.r); matPic(key, cx + z / 2, cy + z / 2 + 1, 60, N.know ? '' : 'no'); if (!N.know) matUnknown(cx + z / 2, cy + z / 2, 18);
       if (N.ok) { ctx.fillStyle = UI.green; ctx.fillRect(cx + z - 22, cy + z - 17, 20, 15); textO('!', cx + z - 12, cy + z - 9, 14, '#fff', 'center', true); } hot(cx, cy, z + 4, z + 4, () => matPick(n)); }); });
-  setsLater().forEach(([, boss, name], i) => { const y = y1 + Math.floor(i / 2) * h2, x = card(i, y, h2), m = y + (h2 - 7) / 2; text(name, x + 10, tch ? m : m - 12, 16, UI.dim, 'left', true); text(boss, x + (tch ? 120 : 10), tch ? m : m + 12, 13, UI.dim, 'left'); text('준비 중', x + 294, m, 14, UI.dim, 'right'); });
+  setsLater().forEach(([, boss, name], i) => { const y = y1 + Math.floor(i / 2) * h2, x = card(i, y, h2), m = y + (h2 - 7) / 2; text(name, x + 10, m, 15, UI.dim, 'left', true); text(boss, x + 120, m, 13, UI.dim, 'left'); text('준비 중', x + 294, m, 14, UI.dim, 'right'); });
   const c = C[w.r] || C[0]; recipeInfo(c.id, c.sl);
 }
 function recipeInfo(id, sl) {
