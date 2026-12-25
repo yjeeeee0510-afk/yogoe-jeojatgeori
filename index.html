@@ -104,6 +104,9 @@
 <script src="hunter-looks.js"></script>
 <script src="fx-sword.js"></script>
 <script src="fx-attack.js"></script>
+<script src="yagwang.js"></script>
+<script src="dense.js"></script>
+<script src="yo14.js" async></script>
 <script src="sprites4.js"></script>
 <script src="endless-cave.js"></script>
 <script src="quest.js"></script>
@@ -358,6 +361,7 @@ function josa(w, pair) {
   const [a, b] = pair.split('/'); return w + (has && !(a === '으로' && (c - 0xAC00) % 28 === 8) ? a : b); // ㄹ 받침 뒤는 '로' (장승골로)
 }
 function spr(sp, x, y, px, face = 1, white = false, alpha = null) { // 발 밑 가운데 기준
+  if (sp.hi && DENSE.draw(ctx, sp, x, y, px, face, white, alpha)) return; // 두 배 촘촘한 그림 (dense.js)
   const w = sp.w * px, h = sp.h * px;
   ctx.save(); ctx.translate(Math.round(x), Math.round(y)); if (face < 0) ctx.scale(-1, 1);
   if (alpha != null) ctx.globalAlpha *= alpha;
@@ -4432,7 +4436,7 @@ function tinted(sp, col) { // 그림 모양 그대로 한 가지 색 (불가사�
   const key = sp.c; if (TINT.has(key)) return TINT.get(key);
   const c = document.createElement('canvas'); c.width = sp.w; c.height = sp.h; const g = c.getContext('2d');
   g.drawImage(sp.c, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, sp.w, sp.h);
-  const o = { c, white: c, w: sp.w, h: sp.h }; TINT.set(key, o); return o;
+  const o = { c, white: c, w: sp.w, h: sp.h, hi: sp.hi && { ...sp.hi, col } }; TINT.set(key, o); return o;
 }
 function drawBul(f, t) {
   const set = A.SPR.bul, moving = walking(f);

@@ -466,7 +466,7 @@ const FACES = {
         ART.SPR[key] = s;
       }
       // 새 지역 요괴 (yo13.js, 코덱스 원화에서 만든 그림): 들어 있는 것만 끼우고, 없는 것은 아래 임시 그림으로 버틴다
-      const HIT13 = { geuseun: 74, inmyeon: 80, samjok: 64, jangja: 50, ineo: 76, datbal: 84 }; // 임시 그림일 때의 키: 맞는 높이가 바뀌지 않게 남긴다
+      const HIT13 = { geuseun: 74, inmyeon: 80, samjok: 64, jangja: 50, ineo: 76, datbal: 84, yagwang: 84 }; // 임시 그림일 때의 키: 맞는 높이가 바뀌지 않게 남긴다
       const FLOAT13 = { geuseun: 2, inmyeon: 8, ineo: 2 }; // 떠 있는 높이도 임시 그림 때 값 그대로
       for (const [k, B] of Object.entries(window.YO13 || {})) { const fr13 = n => B.frames[n].map(t => rle(B, t)), idles = fr13('idle'), acts = fr13('atk');
         ART.SPR[k] = { idle: idles[0], idles, act: acts[2], acts, walk: idles[2] };
@@ -487,6 +487,7 @@ const FACES = {
     if (window.BARAM_SPR) window.BARAM_SPR(ART.SPR, dyed); // 바람섬 요괴 임시 그림 (foes-baram.js)
     if (window.PALACE_SPR) window.PALACE_SPR(ART.SPR, dyed); // 우물골 요괴 임시 그림 (foes-palace.js)
     if (window.VILLAGE_SPR) window.VILLAGE_SPR(ART.SPR); // 마을 새 요괴 임시 그림 (foes-villages.js)
+    if (window.DENSE) DENSE.attach(ART.SPR, ['club', 'toad', 'wisp', 'jang', 'jangsan', 'eoduk', 'dokgak', 'yeongno', 'dueok', 'gangcheol', 'changgwi', 'sammokgu', 'bul', 'imugi', 'sangun', 'geuseun', 'inmyeon', 'samjok', 'jangja', 'ineo', 'datbal', 'ogong', 'yagwang']); // 두 배 촘촘한 그림 (dense.js)
     ART.HEAD_BOX = [8, 6, 28, 28]; // 사냥꾼 그림에서 얼굴 부분 (창의 초상화용)
     if (window.PPL6) { // 사람 다섯 네 방향 애니풍 (people6.js, siaan15·16 시안에서 뽑음): 방향마다 서기·걷기·동작 4장
       const P6 = window.PPL6, rgbH = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
