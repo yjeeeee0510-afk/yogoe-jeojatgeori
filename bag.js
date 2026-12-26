@@ -2,6 +2,7 @@
 // 가방 (BAG-001): 가진 것을 모두 칸으로 본다. 약재·봉인부·쇳조각 같은 것, 요괴 재료, 안 낀 장비, 동료 장신구.
 // 창과 자판은 mat-window.js(장비 · 소모품 · 재료 · 재료 도감 · 제작법)가 맡고, 여기서는 무엇을 담고 어떻게 설명하고 쓰는지를 정한다.
 // 새 아이템은 BAG_ITEMS에 한 줄 더하면 된다: k 그림 이름(mat-icons.js) 또는 pic(x,y,z), name, col 칸 빛깔, n() 가진 수, info(T) 설명, act() 버튼.
+//   한 칸에 tune.bag_stack개까지 보이고 넘으면 다음 칸으로 나뉜다. 나뉘는 것은 보이는 칸뿐이고, 저장·쓰기·만들기는 늘 n()의 합계로 한다.
 //   분류는 cat: 0 장비, 1 소모품(안 적으면), 2 재료.
 //   act()는 { t: 버튼 글, fn: 누르면 } (휴대폰 둥근 버튼에 쓸 짧은 글은 s) 또는 { off: 지금 못 쓰는 까닭 }. 없으면 버튼이 없다. n()이 0이면 칸이 안 보인다.
 /** 가방을 닫고 월드의 자판 하나를 누른 것처럼 한다. 쓰는 규칙은 월드 쪽 하나만 두려고 */
@@ -37,11 +38,13 @@ const bagGear = it => ({ k: gearIcon(it), it, name: it.name, col: GEAR.rarity_co
   act: () => it.slot === 'ally' ? { t: '동료 창에서 달기', s: '달기', fn: () => { state.menu.tab = 1; state.menu.i = 0; sfx.ok(); } } : { t: '끼기', fn: () => { wearGear(it); save(); } } });
 /** 재료 칸에서 제작법으로: 그 재료가 드는 세트의 무기 칸을 고른 채로 연다 */
 const bagRecipe = k => () => { const id = window.SETS[k] ? k : Object.keys(window.SETS).find(s => window.SETS[s].ks.includes(k)); return id ? { t: '제작법 보기', s: '제작법', fn: () => { const w = matWin(); w.r = recCells().findIndex(c => c.id === id); matFlip(MAT_REC); } } : null; };
+/** 소모품·재료 한 가지를 칸으로 나눈다. part: 그 칸에 보이는 수 (1,500개면 999와 501) */
+function bagSplit(c) { const n = c.n(), max = Math.max(1, tune.bag_stack); return Array.from({ length: Math.ceil(n / max) }, (_, i) => ({ ...c, part: Math.min(max, n - i * max) })); }
 /** 한 분류의 칸 전부 (가진 것만). 장비: 무기·옷·노리개·동료 장신구, 재료: 쇳조각 같은 것 → 보스 재료 → 요괴 재료 */
 function bagCells(cat = matWin().sub) {
-  const M = mk(), own = BAG_ITEMS.filter(c => (c.cat === undefined ? 1 : c.cat) === cat && (!c.on || c.on()) && c.n() > 0); if (cat === 1) return own; if (cat === 0) return [...bagSorted().map(bagGear), ...own];
+  const M = mk(), own = BAG_ITEMS.filter(c => (c.cat === undefined ? 1 : c.cat) === cat && (!c.on || c.on()) && c.n() > 0); if (cat === 1) return own.flatMap(bagSplit); if (cat === 0) return [...bagSorted().map(bagGear), ...own];
   const mats = matCells().filter(c => (c.boss ? M.b[c.k] || 0 : matN(c.k)) > 0).map(c => ({ ...c, mat: true, col: matCol(c), n: () => c.boss ? M.b[c.k] : matN(c.k), info: () => c.boss ? bossMatInfo(c.k) : yokaiMatInfo(c.k), act: bagRecipe(c.k) }));
-  return [...own, ...mats];
+  return [...own, ...mats].flatMap(bagSplit);
 }
 /** 칸 배치. 줄 수는 화면에 보이는 만큼은 빈칸으로라도 채운다 */
 const bagLay = () => isTouchUI() ? { cols: 7, w: 84, step: 90, z: 75, top: 188, vis: 5, num: 20 } : { cols: 10, w: 60, step: 63, z: 60, top: 190, vis: 7, num: 16 };
@@ -72,7 +75,7 @@ function drawBag(w, tch) {
     const n = (top + r) * L.cols + j, c = C[n], x = x0 + j * L.step, y = L.top + r * L.step; matCell(x, y, L.w, c ? c.col : UI.dim, !!c, !!c && n === sel); if (!c) continue;
     if (c.pic) c.pic(x + L.w / 2, y + L.w / 2 + 1, L.z); else matPic(c.k, x + L.w / 2, y + L.w / 2 + 1, L.z);
     if (c.it) { const s = c.it.slot === 'ally' ? '' : compare(c.it); if (c.it.lvl) textO(`Lv${c.it.lvl}`, x + 5, y + L.w - 10, L.num - 3, '#fff', 'left', true); if (c.it.up) textO(`+${c.it.up}`, x + 5, y + 13, L.num - 3, UI.gold, 'left', true); if (s === '▲') textO(s, x + L.w - 5, y + 13, L.num - 3, UI.green, 'right', true); }
-    else { const v = c.n(); textO(v > 999 ? '999+' : String(v), x + 5, y + L.w - 11, L.num, '#fff', 'left', true); }
+    else textO(String(c.part || c.n()), x + 5, y + L.w - 11, L.num, '#fff', 'left', true);
     hot(x, y, L.step, L.step, () => matPick(n));
   }
   scrollBar(829, L.top, L.vis * L.step - 4, top, L.vis, rows);

@@ -50,6 +50,12 @@
 <script src="yards.js"></script>
 <script src="towns-art.js"></script>
 <script src="towns.js"></script>
+<script src="jeojat-houses.js"></script>
+<script src="jeojat-walls.js"></script>
+<script src="jeojat-goods.js"></script>
+<script src="jeojat-props.js"></script>
+<script src="jeojat-trees.js"></script>
+<script src="jeojat-art.js"></script>
 <script src="foes-villages.js"></script>
 <script src="region-jangseung.js"></script>
 <script src="play-sogeum.js"></script>
@@ -84,6 +90,8 @@
 <script src="after-max.js"></script>
 <script src="talents.js"></script>
 <script src="mat-icons.js"></script>
+<script src="item-icons-data.js"></script>
+<script src="item-icons.js"></script>
 <script src="mat-window.js"></script>
 <script src="bag.js"></script>
 <script src="night.js"></script>
@@ -335,24 +343,28 @@ function bar(x, y, w, h, v, ghost, col) { // 굵은 검은 테, 납작한 두 �
 }
 function seal(x, y, size, label, col = '#d8382a') { // 인장: 흉(위험) 또는 봉(봉인)
   const s = Math.round(size / 3) * 3, x0 = Math.round(x - s / 2), y0 = Math.round(y - s / 2);
+  if (ITEM.stamp(x, y, s, col)) { text(label, x, y + 1, Math.round(s * 0.5), '#fff4e8', 'center', true); return; }
   ctx.fillStyle = UI.edge; ctx.fillRect(x0 - 3, y0 - 3, s + 6, s + 6);
   ctx.fillStyle = col; ctx.fillRect(x0, y0, s, s);
   ctx.fillStyle = '#ffe8d8'; ctx.fillRect(x0 + 3, y0 + 3, s - 6, 2); ctx.fillRect(x0 + 3, y0 + s - 5, s - 6, 2); ctx.fillRect(x0 + 3, y0 + 3, 2, s - 6); ctx.fillRect(x0 + s - 5, y0 + 3, 2, s - 6);
   text(label, x, y + 1, Math.round(s * 0.55), '#fff4e8', 'center', true);
 }
 function coin(x, y) {
+  if (ITEM.draw('ui-coin', x, y, 16, { slack: 0.12 })) return;
   ctx.fillStyle = UI.edge; ctx.fillRect(x - 8, y - 5, 16, 10); ctx.fillRect(x - 5, y - 8, 10, 16);
   ctx.fillStyle = '#e8b84a'; ctx.fillRect(x - 6, y - 3, 12, 6); ctx.fillRect(x - 3, y - 6, 6, 12);
   ctx.fillStyle = UI.edge; ctx.fillRect(x - 2, y - 2, 4, 4);
 }
 function talisman(x, y, s, col = '#f0d870') { // 부적 아이콘: 노란 종이에 붉은 획
   x = Math.round(x); y = Math.round(y);
+  const tier = SEAL_COL.indexOf(col); if (tier > 0 && ITEM.draw(tier === 1 ? 'ui-talisman' : 'seal' + tier, x, y, 14 * s + 4, { slack: 0.12 })) return;
   ctx.fillStyle = UI.edge; ctx.fillRect(x - 4 * s - 2, y - 7 * s - 2, 8 * s + 4, 14 * s + 4);
   ctx.fillStyle = col; ctx.fillRect(x - 4 * s, y - 7 * s, 8 * s, 14 * s);
   ctx.fillStyle = '#c8402f'; ctx.fillRect(x - s, y - 5 * s, 2 * s, 10 * s); ctx.fillRect(x - 3 * s, y - 3 * s, 6 * s, s); ctx.fillRect(x - 3 * s, y + s, 6 * s, s);
 }
 function potionIcon(x, y, s, col = '#7ab050') { // col: 약재 단계의 빛깔
   x = Math.round(x); y = Math.round(y);
+  const tier = POT_COL.indexOf(col); if (tier > 0 && ITEM.draw('potion' + tier, x, y, s > 3 ? 60 : 13 * s + 5, { slack: 0.12 })) return;
   ctx.fillStyle = UI.edge; ctx.fillRect(x - 5 * s, y - 6 * s, 10 * s, 12 * s);
   ctx.fillStyle = '#c8a060'; ctx.fillRect(x - 4 * s, y - 5 * s, 8 * s, 10 * s);
   ctx.fillStyle = col; ctx.fillRect(x - 3 * s, y - 2 * s, 6 * s, 6 * s);
@@ -540,7 +552,7 @@ function useRegion(id) { // 그 지역의 표만 끼운다
 }
 function setRegion(id) {
   const same = MAP && landId(); useRegion(id); G = new Uint8Array(MW * MH); REGION.build(G, hash);
-  if (same !== landId()) { MAP = renderMap(); MINI = null; } mapForget(); if (!CLOUD) atmosInit(); // 낮과 밤은 땅이 같아 다시 굽지 않는다
+  if (same !== landId()) { MAP = renderMap(); JLOOK.build(); MINI = null; } mapForget(); if (!CLOUD) atmosInit(); // 낮과 밤은 땅이 같아 다시 굽지 않는다
 }
 const zoneAt = (x, y) => zoneOfTile(Math.floor(x / TS), Math.floor(y / TS));
 function jeojatBuild() {
@@ -763,13 +775,13 @@ function renderMap() {
   }
   HOUSES.forEach((h, i) => {
     const X = h.x * LP, Yb = (h.y + h.h) * LP;
-    OBJ.push({ k: 'house', h, i, lx: X + h.w * LP / 2, ly: Yb, x: (X + h.w * LP / 2) * PX, y: Yb * PX - 2, spr: h.art ? TOWN_ART.house(h) : makeHouse(h), px: h.art ? TOWN_ART.S : PX }); if (h.art) return;
+    OBJ.push({ k: 'house', h, i, lx: X + h.w * LP / 2, ly: Yb, x: (X + h.w * LP / 2) * PX, y: Yb * PX - 2, spr: h.art ? TOWN_ART.house(h) : JLOOK.on() ? JLOOK.house(h) : makeHouse(h), px: h.art || JLOOK.on() ? TOWN_ART.S : PX }); if (h.art) return;
     rct(X + OX * LP + 3, Yb + OY * LP, h.w * LP + 6, 5, 0.85); rct(X + OX * LP + h.w * LP, (h.y + OY) * LP + 6, 8, h.h * LP - 2, 0.85);
   });
   if (REGION.yard) for (const [kind, v, tx, ty] of REGION.yard.trees) { OBJ.push({ k: 'tree', kind, v, lx: tx * LP, ly: ty * LP, x: tx * TS, y: ty * TS, ph: hash(Math.floor(tx), Math.floor(ty)) * 6.28 }); if (!REGION.yard.art) ell((tx + OX) * LP + 5, (ty + OY) * LP + 1, 13, 5, 0.9); } // 마당의 나무
   for (const r of REGION.ropes || []) OBJ.push({ k: 'rope', lair: true, x: r.x * TS, y: r.y * TS - 8 });
   if (landId() === 'jeojat') { // 법당 문, 금줄 셋, 도깨비 굴
-    OBJ.push({ k: 'gate', x: 32.5 * TS, y: 14 * TS - 2, spr: makeGate() });
+    OBJ.push({ k: 'gate', x: 32.5 * TS, y: 14 * TS - 2 });
     OBJ.push({ k: 'rope', exit: true, x: -1 * TS, y: -9 * TS - 8 }); OBJ.push({ k: 'rope', south: true, x: 32 * TS, y: 88 * TS + 20 }); OBJ.push({ k: 'rope', north: true, x: 117 * TS, y: -9 * TS - 8 });
     OBJ.push({ k: 'rope', x: 32.5 * TS, y: 55 * TS - 8 });
     OBJ.push({ k: 'rope', r2: true, x: 72 * TS, y: 28 * TS - 8 });
@@ -1069,6 +1081,7 @@ function makeBamboo(v) { // 대나무 덤불: 마디가 있는 줄기 서너 대
   return TREE_SPR['bamboo' + v] = { c: inkOutline(c), w, h };
 }
 function makeTree(kind, v) {
+  if (JLOOK.on()) { const t = JLOOK.tree(kind, v); if (t) return t; }
   if (TOWN_ART.isTree(kind)) return TOWN_ART.tree(kind, v);
   const key = kind + v; if (TREE_SPR[key]) return TREE_SPR[key];
   if (kind === 'bamboo') return makeBamboo(v);
@@ -3590,15 +3603,11 @@ function dunUpdate(dt) {
   toast(`도깨비 굴을 비웠다! ${Math.floor(D.t / 60)}분 ${Math.floor(D.t % 60)}초 · 엽전 +${g}`, UI.gold, 4); toast(`보상: ${it.name} (${EQN()}에서 끼기)`, GEAR.rarity_col[it.r], 4);
   addChat(D.bots[0].name, '수고하셨어요! 다음 주에 또 굴 돌아요', UI.text); events.push({ t: 'dun_won', time: D.t }); save();
 }
-function drawCave(o, t) { // 굴 입구: 바위 무더기에 뚫린 검은 아가리, 양옆에 도깨비 등불
-  const x = o.x, y = o.y, R = (dx, dy, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round((x + dx) / 3) * 3, Math.round((y + dy) / 3) * 3, w, h); };
-  shadowAt(x, y + 6, 180);
-  R(-96, -102, 192, 105, INK); R(-90, -96, 180, 96, '#5a5650'); R(-78, -114, 156, 24, INK); R(-72, -108, 144, 18, '#6e6a62'); R(-48, -126, 96, 18, INK); R(-42, -120, 84, 15, '#86827a');
-  R(-90, -96, 180, 9, '#86827a'); R(-60, -108, 30, 6, '#9a968c'); R(24, -120, 18, 6, '#a8a49a');
-  R(-45, -72, 90, 75, INK); R(-39, -66, 78, 66, '#0a0810'); R(-30, -78, 60, 9, INK);
-  for (const s of [-1, 1]) { const lx = x + s * 72, ly = y - 40, fl = 0.7 + 0.3 * Math.sin(t * 7 + s);
-    ctx.globalCompositeOperation = 'lighter'; light(lx, ly, 60, [80, 240, 200], 0.5 * fl); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; // 안 되돌리면 다음에 그리는 사람이 흐려진다
-    R(s * 72 - 6, -52, 12, 18, INK); R(s * 72 - 3, -49, 6, 12, fl > 0.85 ? '#e8fff8' : '#7cf0d0'); }
+function drawCave(o, t) { // 굴 입구: 바위 무더기에 뚫린 검은 아가리, 안과 양옆에 도깨비불
+  const x = o.x, y = o.y, c = JPROP.get('cave'), k = JLOOK.S, ww = c.width * k, hh = c.height * k;
+  shadowAt(x, y + 4, 220); ctx.imageSmoothingEnabled = false; ctx.drawImage(c, Math.round(x - ww / 2), Math.round(y - hh + 4), ww, hh);
+  for (const s of [-1, 0, 1]) { const lx = x + s * 85, ly = y - (s ? 22 : 34), fl = 0.7 + 0.3 * Math.sin(t * 7 + s); // 그림 속 푸른 불 세 자리
+    ctx.globalCompositeOperation = 'lighter'; light(lx, ly, 60, [70, 170, 255], 0.35 * fl); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; } // 안 되돌리면 다음에 그리는 사람이 흐려진다
 }
 
 // ---- 저장 (이 브라우저) ---------------------------------------------------------------------
@@ -3970,11 +3979,12 @@ function drawMapLayer(cx, cy) {
   const top = Y0 * TS - cy; // 지도 맨 위 칸이 화면에 오는 높이
   if (top > 0) {
     ctx.fillStyle = '#0f2418'; ctx.fillRect(0, 0, W, top);
-    const pine = makeTree('pine', 0).c;
-    for (let x = -60; x < W + 60; x += 54) { const ox = ((x + cx * 0.6) % 54 + 54) % 54; ctx.drawImage(pine, x - ox, top - 150 - (hash(Math.floor((x + cx) / 54), 3) * 30 | 0), 108, 156); }
+    const pn = makeTree('pine', 0), pine = pn.c, pw = pn.px ? pn.w * pn.px : 108, ph = pn.px ? pn.h * pn.px : 156;
+    for (let x = -60; x < W + 60; x += 54) { const ox = ((x + cx * 0.6) % 54 + 54) % 54; ctx.drawImage(pine, x - ox, top - 150 - (hash(Math.floor((x + cx) / 54), 3) * 30 | 0) - (ph - 156), pw, ph); }
   }
   const ay = cy / PX + OY * LP, sy = Math.max(0, ay), dy = (sy - ay) * PX;
-  ctx.drawImage(MAP, cx / PX + OX * LP, sy, W / PX, (H - dy) / PX, 0, dy, W, H - dy);
+  if (!(JLOOK.on() && JLOOK.covered(cx, cy))) ctx.drawImage(MAP, cx / PX + OX * LP, sy, W / PX, (H - dy) / PX, 0, dy, W, H - dy);
+  if (JLOOK.on()) JLOOK.ground(cx, cy);
   if (TOWN) ctx.drawImage(TOWN.c, TOWN.x * TS - cx, TOWN.y * TS - cy, TOWN.w * TS, TOWN.h * TS);
 }
 function setFor(kind, col) { return kind === 'hunter' ? A.hunter(col) : A.SPR[kind]; }
@@ -4028,26 +4038,27 @@ function sceneryList(cx, cy, t) {
   for (const o of OBJ) {
     if (o.x < cx - 220 || o.x > cx + W + 220 || o.y < cy - 20 || o.y > cy + H + 260) continue;
     if (o.k === 'tree') {
-      const tr = makeTree(o.kind, o.v), ww = tr.w * (tr.px || PX), hh = tr.h * (tr.px || PX);
+      const tr = makeTree(o.kind, o.v), ww = tr.w * (tr.px || PX), hh = tr.h * (tr.px || PX); if (o.x + ww / 2 < cx - 60 || o.x - ww / 2 > cx + W + 60 || o.y - hh > cy + H + 20) continue; // 화면 밖 나무는 건너뛴다
       L.push({ y: o.y, box: [o.x - ww * 0.42, o.x + ww * 0.42, o.y - hh, o.y - 10], d: a => drawTree(o, tr, t, a) });
     } else if (o.k === 'house') {
       const s = o.spr, ww = s.width * o.px, hh = s.height * o.px;
-      L.push({ y: o.y, box: [o.x - ww / 2, o.x + ww / 2, o.y - hh, o.y - 4], d: a => { ctx.globalAlpha = a; ctx.imageSmoothingEnabled = false; ctx.drawImage(s, Math.round(o.x - ww / 2), Math.round(o.y - hh + 2), ww, hh); ctx.globalAlpha = 1; houseExtras(o, t, a); } });
+      L.push({ y: o.y, box: [o.x - ww / 2, o.x + ww / 2, o.y - hh, o.y - 4], d: a => { ctx.globalAlpha = a; ctx.imageSmoothingEnabled = false; ctx.drawImage(s, Math.round(o.x - ww / 2), Math.round(o.y - hh + 2), ww, hh); ctx.globalAlpha = 1; (JLOOK.on() ? JLOOK.smoke : houseExtras)(o, t, a); } });
     } else if (o.k === 'cave') {
       L.push({ y: o.y, d: () => drawCave(o, t) });
     } else if (o.k === 'rope') {
       L.push({ y: o.y, d: () => drawRope(o, t) });
     } else if (o.k === 'gate') {
-      const s = o.spr, ww = s.width * PX, hh = s.height * PX;
+      const s = JLOOK.gate(gateOpen()), ww = s.width * JLOOK.S, hh = s.height * JLOOK.S;
       L.push({ y: o.y, box: [o.x - ww / 2, o.x + ww / 2, o.y - hh, o.y - 60], d: a => drawGate(o, s, ww, hh, a) });
     }
   }
-  if (REGION.yard) for (const [k, tx, ty] of REGION.yard.props) { // 마당 살림살이
+  if (JLOOK.on()) JLOOK.stand(L, cx, cy); // 저잣거리의 담·살림살이·석등은 새 그림 (jeojat-art.js)
+  else if (REGION.yard) for (const [k, tx, ty] of REGION.yard.props) { // 마당 살림살이
     const s = YARD_KIT.ART[k], x = Math.round(tx * TS / PX) * PX, y = Math.round(ty * TS / PX) * PX, ww = s.width * PX, hh = s.height * PX, flat = YARD_KIT.FLAT.has(k); if (x < cx - 80 || x > cx + W + 80 || y < cy - 20 || y > cy + H + 160) continue;
     L.push({ y: flat ? -1e6 : y, d: () => { if (!flat) shadowAt(x, y, s.width * 2.6); ctx.imageSmoothingEnabled = false; ctx.drawImage(s, x - Math.round(s.width / 2) * PX, y - hh + PX, ww, hh); } });
   }
   if (TOWN) townSprites(L, cx, cy, t);
-  for (const [k, tx, ty] of PROPS) {
+  if (!JLOOK.on()) for (const [k, tx, ty] of PROPS) {
     const x = tx * TS, y = ty * TS; if (x < cx - 80 || x > cx + W + 80 || y < cy - 20 || y > cy + H + 160) continue;
     L.push({ y, d: () => { shadowAt(x, y, k === 'pagoda' ? 48 : 22); spr(A.PROPS[k], x, y, PX); } });
   }
@@ -4077,29 +4088,28 @@ function townSprites(L, cx, cy, t) {
   for (const [x, y] of Y.smoke) for (let i = 0; i < 6; i++) { const ph = (t * 0.22 + i / 6) % 1, r = 8 + ph * 26, X = x * TS + Math.sin(ph * 5 + i + x) * 8 + ph * 26, V = y * TS - ph * 110; if (X < cx - 40 || X > cx + W + 40 || V < cy - 40 || V > cy + H + 40) continue; // 굴뚝과 벗집의 김
     L.push({ y: (y + 4) * TS, d: a => { ctx.globalAlpha = (1 - ph) * 0.34 * a; ctx.fillStyle = REGION.snow || Y.plan.land === 'shore' ? '#eef2f8' : '#b4b0b8'; ctx.fillRect(Math.round((X - r / 2) / 2) * 2, Math.round((V - r / 2) / 2) * 2, Math.round(r / 2) * 2, Math.round(r * 0.4) * 2); ctx.globalAlpha = 1; } }); }
 }
+function treeExtent(tr) { // 줄마다 그림이 있는 왼쪽 끝과 오른쪽 끝
+  const c = document.createElement('canvas'); c.width = tr.w; c.height = tr.h; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(tr.c, 0, 0); const D = g.getImageData(0, 0, tr.w, tr.h).data, E = new Int16Array(tr.h * 2);
+  for (let y = 0; y < tr.h; y++) { let l = tr.w, r = 0; for (let x = 0; x < tr.w; x++) if (D[(y * tr.w + x) * 4 + 3]) { if (x < l) l = x; r = x + 1; } E[y * 2] = l; E[y * 2 + 1] = r; } return E;
+}
 function drawTree(o, tr, t, a) {
   ctx.imageSmoothingEnabled = false; ctx.globalAlpha = a;
   const k = tr.px || PX, ww = tr.w * k, x0 = Math.round(o.x - ww / 2), y0 = Math.round(o.y - tr.h * k);
-  const band = 8, nb = Math.ceil(tr.h / band), gust = REGION.lean ? REGION.lean() * 0.32 : 0; // 섬에서는 바람 부는 쪽으로 눕는다
-  for (let b = 0; b < nb; b++) {
-    const sy = b * band, sh = Math.min(band, tr.h - sy), up = nb - 1 - b;
-    const off = Math.round((Math.sin(t * 1.3 + o.ph) * 0.28 + gust) * up) * k;
-    ctx.drawImage(tr.c, 0, sy, tr.w, sh, x0 + off, y0 + sy * k, ww, sh * k);
+  const band = JLOOK.on() ? 12 : 8, nb = Math.ceil(tr.h / band), gust = REGION.lean ? REGION.lean() * 0.32 : 0; // 섬에서는 바람 부는 쪽으로 눕는다
+  const E = tr.ext || (tr.ext = treeExtent(tr)), sway = Math.sin(t * 1.3 + o.ph) * 0.28 + gust;
+  for (let b = 0; b < nb;) { // 같은 만큼 흔들리는 띠는 한 번에, 빈 가장자리는 빼고 그린다
+    const off = Math.round(sway * (nb - 1 - b)), sy = b * band; let l = tr.w, r = 0, e = b;
+    for (; e < nb && Math.round(sway * (nb - 1 - e)) === off; e++);
+    const ey = Math.min(e * band, tr.h); for (let y = sy; y < ey; y++) { if (E[y * 2] < l) l = E[y * 2]; if (E[y * 2 + 1] > r) r = E[y * 2 + 1]; }
+    if (r > l) ctx.drawImage(tr.c, l, sy, r - l, ey - sy, x0 + (off + l) * k, y0 + sy * k, (r - l) * k, (ey - sy) * k);
+    b = e;
   }
   ctx.globalAlpha = 1;
 }
 function drawGate(o, s, ww, hh, a) {
   ctx.imageSmoothingEnabled = false; ctx.globalAlpha = a;
   const x0 = Math.round(o.x - ww / 2), y0 = Math.round(o.y - hh + 2);
-  if (!gateOpen()) {
-    const dx = x0 + 10 * PX, dw = 44 * PX, dy0 = y0 + 18 * PX, dh = hh - 20 * PX;
-    ctx.fillStyle = '#1a0c0c'; ctx.fillRect(dx, dy0, dw, dh);
-    ctx.fillStyle = '#9a2c24'; ctx.fillRect(dx + 3, dy0 + 3, dw / 2 - 4, dh - 6); ctx.fillRect(dx + dw / 2 + 1, dy0 + 3, dw / 2 - 4, dh - 6);
-    ctx.fillStyle = '#c8463a'; ctx.fillRect(dx + 3, dy0 + 3, dw / 2 - 4, 3); ctx.fillRect(dx + dw / 2 + 1, dy0 + 3, dw / 2 - 4, 3);
-    ctx.fillStyle = '#e8c050'; for (let r = 0; r < 3; r++) for (let k = 0; k < 4; k++) { ctx.fillRect(dx + 12 + k * 15, dy0 + 14 + r * 22, 4, 4); ctx.fillRect(dx + dw - 16 - k * 15, dy0 + 14 + r * 22, 4, 4); }
-    ctx.drawImage(s, x0, y0, ww, hh);
-    talisman(o.x, dy0 + dh / 2, 3);
-  } else ctx.drawImage(s, x0, y0, ww, hh);
+  ctx.drawImage(s, x0, y0, ww, hh); if (!gateOpen()) talisman(o.x, y0 + hh - 58, 3); // 닫힌 문에는 부적
   ctx.globalAlpha = 1;
 }
 function houseExtras(o, t, a) {
@@ -4262,10 +4272,11 @@ function drawWorld() {
   for (const h of state.herbs) if (h.t <= 0) {
     const x = Math.round(h.x / 3) * 3, y = Math.round(h.y / 3) * 3, sw = Math.round(Math.sin(t * 2 + h.x) * 1) * 3;
     shadowAt(x, y, 24);
+    if (!ITEM.drop('drop-herb', x + sw / 3, y + 2, 36)) {
     ctx.fillStyle = '#16301a'; ctx.fillRect(x - 12, y - 15, 24, 15); ctx.fillRect(x - 6 + sw, y - 27, 12, 15);
     ctx.fillStyle = '#3e8a3a'; ctx.fillRect(x - 9, y - 12, 18, 9); ctx.fillRect(x - 3 + sw, y - 24, 6, 15);
     ctx.fillStyle = '#7ccc5a'; ctx.fillRect(x - 9, y - 12, 6, 3); ctx.fillRect(x + 3, y - 15, 6, 3); ctx.fillRect(x - 3 + sw, y - 24, 3, 6);
-    ctx.fillStyle = '#e8506a'; ctx.fillRect(x - 3 + sw, y - 30, 6, 6); ctx.fillStyle = '#ffd0dc'; ctx.fillRect(x - 3 + sw, y - 30, 3, 3);
+    ctx.fillStyle = '#e8506a'; ctx.fillRect(x - 3 + sw, y - 30, 6, 6); ctx.fillStyle = '#ffd0dc'; ctx.fillRect(x - 3 + sw, y - 30, 3, 3); }
     if (Math.floor(t * 3 + h.x) % 4 === 0) { ctx.fillStyle = '#fffbd0'; ctx.fillRect(x + 9, y - 33, 3, 3); }
   }
   // 전리품
@@ -4279,6 +4290,7 @@ function drawWorld() {
     else {
       const c = GEAR.rarity_col[l.item.r];
       if (l.item.r >= 1) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.28 + 0.12 * Math.sin(t * 6); const grd = ctx.createLinearGradient(0, y - 150, 0, y); grd.addColorStop(0, 'rgba(0,0,0,0)'); grd.addColorStop(1, c); ctx.fillStyle = grd; ctx.fillRect(x - 9, y - 150, 18, 146); ctx.restore(); }
+      if (ITEM.drop('drop-gear', x, y + 1, 28, 'all', c)) continue;
       ctx.fillStyle = UI.edge; ctx.fillRect(x - 12, y - 21, 24, 21); ctx.fillStyle = A.shade(c, -0.3); ctx.fillRect(x - 9, y - 18, 18, 15); ctx.fillStyle = c; ctx.fillRect(x - 9, y - 18, 15, 12); ctx.fillStyle = '#ffffff'; ctx.fillRect(x - 9, y - 18, 6, 3);
       ctx.fillStyle = UI.edge; if (l.item.slot === 'weapon') ctx.fillRect(x - 1, y - 18, 3, 15); else if (l.item.slot === 'armor') ctx.fillRect(x - 6, y - 12, 12, 3); else ctx.fillRect(x - 2, y - 15, 4, 8);
     }
@@ -4286,12 +4298,13 @@ function drawWorld() {
   // 쇳조각 (이야기에서 찾을 때만), 쇳물 웅덩이
   if (atHome() && storyGoal() && storyGoal().kind === 'iron') for (const i of state.irons) if (!i.got) {
     const x = Math.round(i.x / 3) * 3, y = Math.round(i.y / 3) * 3; shadowAt(x, y, 22);
+    if (!ITEM.drop('drop-iron', x, y, 32)) {
     ctx.fillStyle = INK; ctx.fillRect(x - 12, y - 15, 24, 12); ctx.fillStyle = '#6e7486'; ctx.fillRect(x - 9, y - 12, 18, 6); ctx.fillStyle = '#c8d0e0'; ctx.fillRect(x - 9, y - 12, 9, 3);
-    ctx.fillStyle = INK; ctx.fillRect(x - 3, y - 24, 12, 12); ctx.fillStyle = '#9aa2b4'; ctx.fillRect(x, y - 21, 6, 6);
+    ctx.fillStyle = INK; ctx.fillRect(x - 3, y - 24, 12, 12); ctx.fillStyle = '#9aa2b4'; ctx.fillRect(x, y - 21, 6, 6); }
     if (Math.floor(t * 3 + i.x) % 3 === 0) { ctx.fillStyle = '#ffffff'; ctx.fillRect(x + 9, y - 30, 3, 9); ctx.fillRect(x + 6, y - 27, 9, 3); }
   }
   drawTide(cx, cy, t); drawWorkGround(t); if (bossX() && bossX().ground) bossX().ground(state.raid, t);
-  if (REGION.finds) for (const k in REGION.finds) for (const f of finds(k)) REGION.drawFind(k, f, t);
+  if (REGION.finds) for (const k in REGION.finds) for (const f of finds(k)) if (!ITEM.find(REGION, k, f, t)) REGION.drawFind(k, f, t);
   if (!REGION.finds) for (const f of finds('bits')) { // 갉아 먹힌 장승 조각
     const x = Math.round(f.x / 3) * 3, y = Math.round(f.y / 3) * 3, q = (c, a, b, w, h) => { ctx.fillStyle = c; ctx.fillRect(x + a, y + b, w, h); }; shadowAt(x, y, 34);
     q(INK, -18, -21, 36, 21); q('#8a5a30', -15, -18, 30, 15); q('#b87a44', -15, -18, 30, 6); q(INK, -9, -15, 6, 6); q('#f6f1e6', -6, -15, 3, 3); q('#1c1418', 9, -18, 6, 9); q('#c2384a', -9, -6, 12, 3);
@@ -4346,7 +4359,7 @@ function drawWorld() {
     else if (state.raid.kind === 'bul') { if (!f.dead || state.raidWin) L.push({ y: f.y, d: () => drawBul(f, t) }); }
     else if (!f.dead || state.raidWin) L.push({ y: f.y, d: () => drawFox(f.x, f.y, foxPx(), f.face, t, foxTails(), !!f.tele || (A.SPR.fox.v6 && f.act > 0), f.hurt > 0 && Math.floor(f.hurt * 24) % 2 === 1, f) });
   }
-  L.push({ y: p.y, d: () => { for (const f of state.fx) if (f.k === 'sheet') sheetDraw(f, 0); drawPlayer(t); } });
+  L.push({ y: p.y, d: () => { for (const f of state.fx) if (f.k === 'sheet') sheetDraw(f, 0); drawPlayer(t); } }); if (JLOOK.on()) JLOOK.behind(L);
   L.sort((a, b) => a.y - b.y).forEach(o => {
     const hide = o.box && o.y > p.y && p.x > o.box[0] && p.x < o.box[1] && p.y - 40 > o.box[2] && p.y < o.y;
     o.d(hide ? 0.45 : 1);
@@ -4358,7 +4371,7 @@ function drawWorld() {
   drawGrade(cx, cy); if (bossX() && bossX().over) bossX().over(state.raid, t);
   drawStorm(cx, cy, t); if (REGION.over) REGION.over(cx, cy, t); else if (NIGHT.on()) NIGHT.over(cx, cy, t);
   // 이름표와 표시는 빛 위에 또렷하게
-  for (const h of HOUSES) if (h.name) nameTag(h.name, (h.x + h.w / 2) * TS, h.y * TS - (h.temple ? 66 : h.art ? (TOWN_ART.house(h).height * TOWN_ART.S - h.h * TS + 16) : 50), h.kind === 'shrine' ? '#ffb0a0' : UI.text, 15);
+  for (const h of HOUSES) if (h.name) nameTag(h.name, (h.x + h.w / 2) * TS, h.y * TS - (JLOOK.on() ? JLOOK.house(h).height * JLOOK.S - h.h * TS + 12 : h.temple ? 66 : h.art ? (TOWN_ART.house(h).height * TOWN_ART.S - h.h * TS + 16) : 50), h.kind === 'shrine' ? '#ffb0a0' : UI.text, 15);
   nameTag('게시판', (BOARD[0] + 0.5) * TS, BOARD[1] * TS - 108, UI.gold, 14);
   for (const E of REGION.exits || []) nameTag(E.tag[0], E.tag[1] * TS, E.tag[2] * TS - 100, UI.gold, 15);
   if (atHome()) nameTag('도깨비 굴', DUN_DOOR.x, 37 * TS - 150, '#9cf0d0', 15);
@@ -5400,9 +5413,9 @@ const scenes = {
       text(`걸린 시간 ${clockText(state.fightT || 0)}`, W / 2, 422, 34, UI.text, 'center', true);
       if (rec.isNew) text(`신기록!${rec.old ? ` (예전 기록 ${clockText(rec.old)})` : ''}`, W / 2, 462, 22, UI.gold, 'center', true); else text(`내 최고 기록 ${clockText(best)}`, W / 2, 462, 22, UI.dim, 'center', true);
       ctx.fillStyle = 'rgba(242,220,154,0.35)'; ctx.fillRect(370, 486, 540, 1); text('얻은 아이템', W / 2, 506, 16, UI.dim);
-      const row = [L.gold > 0 && [`엽전 ${L.gold}`], ...L.mats.map(([id, n]) => [`${bossMatName(id)} ${n}개`, MAT_ICON(id)]), L.potions > 0 && [potText(tune.pot_t_boss, L.potions)], L.embers > 0 && [`꺼지지 않는 불씨 ${L.embers}`], L.moons > 0 && [`달 뜬 우물물 ${L.moons}`]].filter(Boolean);
+      const row = [L.gold > 0 && [`엽전 ${L.gold}`], ...L.mats.map(([id, n]) => [`${bossMatName(id)} ${n}개`, id]), L.potions > 0 && [potText(tune.pot_t_boss, L.potions)], L.embers > 0 && [`꺼지지 않는 불씨 ${L.embers}`], L.moons > 0 && [`달 뜬 우물물 ${L.moons}`]].filter(Boolean);
       let fz = 18, gap = 28, wid; const fit = () => { ctx.font = `bold ${fz}px ${FONT}`; wid = row.map(([s, im]) => ctx.measureText(s).width + (im ? 34 : 0)); return wid.reduce((a, b) => a + b, 0) + gap * (row.length - 1) <= 570; }; while (!fit() && fz > 13) { fz--; gap = 16; } let x = W / 2 - (wid.reduce((a, b) => a + b, 0) + gap * (row.length - 1)) / 2;
-      row.forEach(([s, im], i) => { if (im) ctx.drawImage(im, Math.round(x), 519); text(s, x + (im ? 34 : 0), 535, fz, UI.text, 'left', true); x += wid[i] + gap; });
+      row.forEach(([s, im], i) => { if (im) matPic(im, Math.round(x) + 15, 534, 30); text(s, x + (im ? 34 : 0), 535, fz, UI.text, 'left', true); x += wid[i] + gap; });
       L.gear.forEach((it, i) => text(it.name, W / 2, 566 + i * 24, 18, GEAR.rarity_col[it.r], 'center', true));
       if (t > 1 && Math.floor(t * 2) % 2) textO(`${KEYN()}: ${josa(REGION.town, '으로/로')} 돌아가기`, W / 2, 612, 22, UI.gold, 'center', true); if (t > 1) hot(0, 0, W, H, tapKey('Enter'));
     },
@@ -5431,6 +5444,7 @@ function drawFrame() { hotClear();
   if (!A.READY && params.get('manual') !== '1') { // 새 그림을 굽는 동안: 예전 그림이 비치지 않게 준비 화면만
     ctx.fillStyle = '#0b0c16'; ctx.fillRect(0, 0, W, H); textO(TITLE, W / 2, H / 2 - 20, 56, UI.gold, 'center', true);
     textO('그림을 준비하는 중' + '.'.repeat(1 + Math.floor(clock.now() * 3) % 3), W / 2, H / 2 + 44, 20, UI.dim, 'center', false); return; }
+  if (scene === 'title' && JLOOK.on()) JLOOK.warm(state.p.x, state.p.y); // 첫 화면을 보는 동안 마을 땅을 미리 굽는다
   scenes[scene].draw(); if (SETTINGS.on) SETTINGS.draw();
   if (scene === 'play' && state && state.redT > 0) { // 맞았을 때 화면 가장자리가 붉게 번쩍
     const a = Math.min(1, state.redT / 0.35) * 0.55, g = ctx.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, H * 0.85);

@@ -159,6 +159,7 @@ const craftUp = page => page && page.includes(':') ? page.split(':')[0] : null;
 const setLines = it => { const S = window.SETS[it.set]; return S ? [`${S.name} 세트 (지금 ${setN(it.set)}/3)`, `두 개: ${S.two()}`, `세 개: ${S.three()}`] : []; };
 /** 바닥에 떨어진 재료: 속성 빛깔의 작은 꾸러미 */
 function matIcon(x, y, kind) {
+  if (ITEM.drop('drop-mat', Math.round(x), Math.round(y) + 9, 22, 'cool', TYPE_COL[Y[kind].type])) return;
   x = Math.round(x); y = Math.round(y); ctx.fillStyle = UI.edge; ctx.fillRect(x - 8, y - 5, 16, 13); ctx.fillRect(x - 5, y - 9, 10, 5);
   ctx.fillStyle = TYPE_COL[Y[kind].type]; ctx.fillRect(x - 6, y - 3, 12, 9); ctx.fillStyle = '#e8d8b0'; ctx.fillRect(x - 3, y - 7, 6, 3); ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.fillRect(x - 4, y - 1, 3, 3);
 }

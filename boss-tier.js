@@ -66,7 +66,7 @@ const BTIER = (() => {
         textO(NAME[t], x + 48, ry + 32, 24, L, 'left', true); text(`보스 레벨 ${T.level(k, t)}`, x + 116, ry + 33, 16, open ? UI.text : UI.dim, 'left', true);
         text(!open ? `${NAME[t - 1]}을 이기면 열린다` : rec ? `최고 기록 ${clockText(rec)}` : T.won(k, t) ? '이긴 적 있음' : '아직 이기지 못했다', x + 48, ry + 60, 15, open && rec ? UI.gold : UI.dim, 'left');
         text(t === 1 ? '처음 만났을 때의 세기' : t === 2 ? '내 레벨에 맞춰 더 단단하고 더 아프다' : H3 ? `훨씬 세다 · 새 공격 「${H3.name}」` : '훨씬 세다', x + 48, ry + 84, 14, open ? UI.text : UI.dim, 'left');
-        if (id) { ctx.save(); ctx.imageSmoothingEnabled = false; if (!open) ctx.globalAlpha = 0.4; ctx.drawImage(MAT_ICON(id), x + wd - 176, ry + 12, 56, 56); ctx.restore(); textO(`${T.matN(t, first)}개`, x + wd - 108, ry + 42, 22, open ? UI.text : UI.dim, 'left', true); if (first && open) text('첫 승리', x + wd - 48, ry + 84, 14, UI.gold, 'right', true); }
+        if (id) { ctx.save(); if (!open) ctx.globalAlpha = 0.4; matPic(id, x + wd - 148, ry + 40, 60); ctx.restore(); textO(`${T.matN(t, first)}개`, x + wd - 108, ry + 42, 22, open ? UI.text : UI.dim, 'left', true); if (first && open) text('첫 승리', x + wd - 48, ry + 84, 14, UI.gold, 'right', true); }
         hotRow(x + 24, ry, wd - 48, 108, i, () => w.i, n => { w.i = n; });
       }
       text(isTouchUI() ? '고른 칸을 한 번 더 누르면 시작' : `위아래로 고르고 ${KJ('act', '으로/로')} 시작 · ${KJ('c', '으로/로')} 닫기`, x + wd / 2, y + 462, 14, UI.dim, 'center');

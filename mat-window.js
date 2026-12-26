@@ -55,6 +55,7 @@ function matUpdate() {
 const matShade = {};
 /** 아이콘 하나. mode: 'no' 그림자만, 'zero' 흐리게 */
 function matPic(k, x, y, z, mode) {
+  if (ITEM.draw(k, x, y, z, mode === 'no' ? { cell: true, how: 'flat', col: '#3a4178' } : { cell: true, faint: mode === 'zero' && 0.35 })) return;
   let c = MAT_ICON(k);
   if (mode === 'no') { if (!matShade[k]) { const t = matShade[k] = document.createElement('canvas'); t.width = c.width; t.height = c.height; const g = t.getContext('2d'); g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#3a4178'; g.fillRect(0, 0, t.width, t.height); } c = matShade[k]; }
   ctx.save(); ctx.imageSmoothingEnabled = false; if (mode === 'zero') ctx.globalAlpha *= 0.35; ctx.drawImage(c, x - z / 2, y - z / 2, z, z); ctx.restore();
@@ -116,7 +117,7 @@ function drawRecipes(w, tch) {
   const ids = Object.keys(window.SETS), y1 = 212 + Math.ceil(ids.length / 2) * h;
   ids.forEach((id, i) => { const S = window.SETS[id], y = 212 + Math.floor(i / 2) * h, x = card(i, y, h); text(S.name, x + 10, y + h / 2 - 16, 16, UI.text, 'left', true); text(S.boss, x + 10, y + h / 2 + 8, 13, UI.dim, 'left');
     CRAFT_SLOTS.forEach((sl, j) => { const n = i * CRAFT_SLOTS.length + j, N = recNeed(id, sl), cx = x + 308 - (CRAFT_SLOTS.length - j) * (z + 4), cy = y + (h - 7 - z) / 2, key = `${id}.${sl}`;
-      matCell(cx, cy, z, col, N.know, n === w.r); matPic(key, cx + z / 2, cy + z / 2 + 1, 60, N.know ? '' : 'no'); if (!N.know) matUnknown(cx + z / 2, cy + z / 2, 18);
+      matCell(cx, cy, z, col, N.know, n === w.r); matPic(key, cx + z / 2, cy + z / 2 + 1, Math.min(60, z), N.know ? '' : 'no'); if (!N.know) matUnknown(cx + z / 2, cy + z / 2, 18);
       if (N.ok) { ctx.fillStyle = UI.green; ctx.fillRect(cx + z - 22, cy + z - 17, 20, 15); textO('!', cx + z - 12, cy + z - 9, 14, '#fff', 'center', true); } hot(cx, cy, z + 4, z + 4, () => matPick(n)); }); });
   setsLater().forEach(([, boss, name], i) => { const y = y1 + Math.floor(i / 2) * h2, x = card(i, y, h2), m = y + (h2 - 7) / 2; text(name, x + 10, m, 15, UI.dim, 'left', true); text(boss, x + 120, m, 13, UI.dim, 'left'); text('준비 중', x + 294, m, 14, UI.dim, 'right'); });
   const c = C[w.r] || C[0]; recipeInfo(c.id, c.sl);

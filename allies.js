@@ -105,6 +105,7 @@ function allyKeys(r) {
 let orbCv = null;
 /** 기운 구슬 그림. x·y는 가운데, z는 크기 */
 function orbPic(x, y, z) {
+  if (ITEM.draw('orb', x, y, z)) return;
   if (!orbCv) { const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d');
     for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) { const r = Math.hypot(i - 7.5, j - 7.5); if (r > 7) continue; const l = Math.hypot(i - 5.5, j - 5); g.fillStyle = r > 5.9 ? '#0b0c16' : l < 1.3 ? '#ffffff' : l < 3 ? '#c8fff4' : l < 5.4 ? ORB_COL : l < 7 ? '#48a8b0' : '#2c6a8c'; g.fillRect(i, j, 1, 1); }
     g.fillStyle = '#f0d870'; [[9, 8], [10, 9], [9, 10], [8, 10], [7, 9]].forEach(([i, j]) => g.fillRect(i, j, 1, 1)); orbCv = c; }

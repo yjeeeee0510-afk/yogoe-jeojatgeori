@@ -48,6 +48,7 @@ window.CONFIG = {
   wave_mult: { value: 1.3, min: 0.5, max: 4, step: 0.1 },       // C 물결부·밀어 베기 피해 배율
   wave_range: { value: 150, min: 60, max: 260, step: 5 },       // C 부채꼴 거리, 픽셀
   knockback: { value: 260, min: 0, max: 600, step: 10 },        // C 밀쳐내는 힘, 픽셀/초
+  bag_stack: { value: 999, min: 1, max: 9999, step: 1 },        // 가방 한 칸에 보이는 소모품·재료의 수. 넘으면 다음 칸으로 (bag.js, BAG-STACK-001)
   pot_heal1: { value: 0.1, min: 0.05, max: 1, step: 0.05 },     // 초급 약재 하나에 최대 체력의 몇 할 (potions.js, POTION-TIER-001)
   pot_heal2: { value: 0.25, min: 0.05, max: 1, step: 0.05 },    // 중급
   pot_heal3: { value: 0.5, min: 0.05, max: 1, step: 0.05 },     // 고급
