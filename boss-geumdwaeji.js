@@ -79,9 +79,20 @@
     },
     sprites(L, t, near) {
       const R = state.raid && state.raid.kind === 'geumdwaeji' ? state.raid : null; for (const g of hoards()) if (near(g.x, g.y)) L.push({ y: g.y + 15, d: () => REGION.drawHoard(g.x, g.y + 15, t, 1) });
-      if (!R) return; const f = R.boss; if (!f.dead || state.raidWin) L.push({ y: f.y, d: () => { if (f.dead) ctx.globalAlpha = Math.max(0, state.raidWin / 1.6); B.body(f.x, f.y, f.face, t, { act: f.act > 0 || !!f.tele, flash: f.hurt > 0 && Math.floor(f.hurt * 24) % 2, bare: bare(R), thick: R.thick, dizzy: dizzy(f), walk: f.walk }); ctx.globalAlpha = 1; } });
+      if (!R) return; const f = R.boss; if (!f.dead || state.raidWin) L.push({ y: f.y, d: () => { if (f.dead) ctx.globalAlpha = Math.max(0, state.raidWin / 1.6); B.body(f.x, f.y, f.face, t, { act: f.act > 0 || !!f.tele, flash: f.hurt > 0 && Math.floor(f.hurt * 24) % 2, bare: bare(R), thick: R.thick, dizzy: dizzy(f), walk: f.walk, src: f }); ctx.globalAlpha = 1; } });
+    },
+    /** 새 그림: 금빛 털이 갑옷이다. 두꺼울수록 금빛이 많이 반짝이고, 벗겨지면 맨살이 된다. o.hue: 그믐 금돼지의 갑옷 빛깔 (NIGHT.HUE) */
+    pic(x, y, face, t, o) {
+      const f = o.src, q = brush(x, y, face < 0), N = MOTION.set(o.bare ? 'geumdwaeji_bare' : 'geumdwaeji_dizzy').idles, mv = f && walking(f); let sp, dy = 0;
+      if (o.bare) { sp = f && f.act > 0 ? N[3] : f && f.tele ? N[2] : o.dizzy ? N[Math.floor(t * 1.5) % 2] : mv ? N[3] : N[Math.floor(t * 1.5) % 4]; if (mv && !(f.act > 0)) dy = -Math.abs(Math.round(Math.sin((o.walk || 0) * 1.6) * 3)) * 2; } // 벗겨진 채 걷는 그림은 없어서 들썩인다
+      else sp = o.dizzy ? N[Math.floor(t * 3) % 4] : MOTION.pose('geumdwaeji', f, t, o.act);
+      if (o.hue && !o.bare) sp = MOTION.dyed(sp, o.hue.n, o.hue.c);
+      MOTION.boss('geumdwaeji', x, y, face, t, { sp, dy, flash: o.flash });
+      if (!o.bare && !o.hue) { const n = Math.round(2 + (o.thick || 0) * 6); for (let i = 0; i < n; i++) { const u = (t * 0.8 + i * 0.37) % 1; if (u > 0.45) continue; const a = -84 + i * 53 % 132, b = -60 - i * 37 % 105, r = u < 0.15 || u > 0.3 ? 3 : 6; q('#fff6c8', a - r, b, r * 2 + 3, 3); q('#fff6c8', a, b - r, 3, r * 2 + 3); } }
+      if (o.dizzy) for (let i = 0; i < 3; i++) { const a = t * 4 + i * 2.1; q('#ffe48a', 48 + Math.round(Math.cos(a) * 14) * 3, -222 + Math.round(Math.sin(a) * 4) * 3, 9, 9); }
     },
     body(x, y, face, t, o) { // 금돼지: 집채만 한 멧돼지. 갑옷이 두꺼울수록 금판이 많다
+      if (MOTION.has('geumdwaeji')) { B.pic(x, y, face, t, o); return; }
       const run = o.walk ? Math.floor(o.walk) % 2 * 6 : 0, by = o.dizzy ? 6 : Math.round(Math.sin(t * 2.6) * 1.4) * 3; shadowAt(x, y, 210); const f = brush(x, y, face < 0), g = brush(x, y + by, face < 0), [c0, c1, c2] = o.bare ? ['#7a4a40', '#a86a58', '#cc907a'] : ['#6a4a1c', '#94682a', '#bc8c3c'];
       for (const [a, s] of [[-75, run], [-45, 6 - run], [30, 6 - run], [60, run]]) { f(INK, a - 3, -45 + s / 2, 30, 45 - s); f(c0, a, -42 + s / 2, 24, 36 - s); f('#2a1c14', a, -9 - s, 24, 6); } // 다리와 발굽
       g(INK, -111, -90, 21, 9); g(c1, -108, -87, 15, 3); g(INK, -117, -105, 9, 21); // 꼬리

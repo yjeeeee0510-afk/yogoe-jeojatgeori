@@ -42,9 +42,9 @@
   const BOARD = [56, 43], WELL = [60, 44], START = [54.5, 50.5], EXIT = { at: [61.5, 97.5], to: '저잣거리' };
   // kind는 새 그림이 오기 전까지 세워 둘 임시 그림이다
   const NPCS = [
-    { id: 'halmeom', polite: true, name: '덕장 할멈', kind: 'jumo', at: [44.6, 42.6], face: 1 },
-    { id: 'seolpi', name: '설피장이', kind: 'peddler', at: [66.6, 38.8], face: -1 },
-    { id: 'bongsu', name: '봉수꾼', kind: 'smith', at: [52.2, 66.4], face: 1 },
+    { id: 'halmeom', polite: true, name: '덕장 할멈', kind: 'halmeom', at: [44.6, 42.6], face: 1 },
+    { id: 'seolpi', name: '설피장이', kind: 'seolpi', at: [66.6, 38.8], face: -1 },
+    { id: 'bongsu', name: '봉수꾼', kind: 'bongsu', at: [52.2, 66.4], face: 1 },
     { id: 'post', name: '역참 포졸', kind: 'pojol', at: [72.4, 39.8], face: -1 },
   ];
   const HEALER = [45, 58.8];

@@ -1,9 +1,9 @@
 // PROTOTYPE - NOT FOR PRODUCTION
-// 새 요괴 22종과 보스 다섯(큰 뱀, 거구귀, 지귀, 동방삭)의 걷기·공격 그림 (iteration 116, YOKAI-MOTION-001).
+// 새 요괴 22종과 보스 다섯(큰 뱀, 거구귀, 지귀, 동방삭)의 걷기·공격 그림 (iteration 116, YOKAI-MOTION-001). 몽달귀와 보스 불개·금돼지는 iteration 117 (yo16.js, yo16s.js).
 // 그림은 yo15s.js(절반 크기)와 yo15.js(촘촘한 그림), 만드는 법은 samples/yokai-motion-01/export.py.
 // 임시 그림을 새 그림으로 바꾸기만 한다: 맞는 높이(hitH)와 떠 있는 높이(float)는 임시 그림의 값을 그대로 물려받는다. 그림을 못 풀면 임시 그림이 남는다.
 window.MOTION = (() => {
-  const BOSS = {}, GLIDE = new Set('sondol singiru yonggari songaksi saette geuseunsae dochaebi myodusa sanmae sammae gaekgwi kkamagwi keunbaem jigwi_robe'.split(' ')); // 발로 걷지 않는 것: 간 거리 대신 시간으로 넘긴다
+  const BOSS = {}, GLIDE = new Set('mongdal sondol singiru yonggari songaksi saette geuseunsae dochaebi myodusa sanmae sammae gaekgwi kkamagwi keunbaem jigwi_robe'.split(' ')); // 발로 걷지 않는 것: 간 거리 대신 시간으로 넘긴다
   const PERCH = new Set(['sammae', 'kkamagwi']); // 서 있을 때는 땅에 내려앉는다
   /** 판 하나를 장마다 나눈다 */
   async function cut(k) {
@@ -16,7 +16,7 @@ window.MOTION = (() => {
     return out;
   }
   async function build(k) {
-    const a = await cut(k), b = await cut(k + '_a'), pick = (o, n) => Object.keys(o).filter(f => f.startsWith(n)).map(f => o[f]), walks = pick(a, 'walk'), acts = pick(b, 'atk'), own = pick(a, 'idle'), idles = own.length ? own : walks.slice(0, 4), M = window.YO15S[k];
+    const a = await cut(k), b = window.YO15S[k + '_a'] ? await cut(k + '_a') : {}, pick = (o, n) => Object.keys(o).filter(f => f.startsWith(n)).map(f => o[f]), own0 = pick(a, 'walk'), walks = own0.length ? own0 : pick(a, 'idle'), acts = pick(b, 'atk'), own = pick(a, 'idle'), idles = own.length ? own : walks.slice(0, 4), M = window.YO15S[k];
     return { mot: true, idle: idles[0], idles, walk: walks[0], walks, act: acts[2], acts, foot: M.foot, tall: M.tall, glide: GLIDE.has(k), perch: PERCH.has(k) };
   }
   /** 걷는 장: 발로 걷는 요괴는 실제로 나아간 만큼 넘겨서 발이 미끄러지지 않게 한다 */
@@ -35,6 +35,9 @@ window.MOTION = (() => {
     if (o.act > 0) return set.acts[o.act > (o._mm || o.act) * 0.45 ? 2 : 3];
     return o.tele ? set.acts[(o.tele.t || 0) / (o.tele.dur || 1) < 0.45 ? 0 : 1] : null;
   }
+  const DYED = new Map(); /** 불꽃이나 금빛 털을 다른 빛깔로 바꾼 장 (그믐 보스). name은 색 셋의 이름 */
+  const dyed = (sp, name, cols) => { DENSE.RAMP[name] = cols; let by = DYED.get(sp); if (!by) DYED.set(sp, by = {}); return by[name] = by[name] || { ...sp, c: DENSE.ramp(sp.c, cols), hi: sp.hi && { ...sp.hi, col: name } }; };
+  const ice = sp => dyed(sp, 'ice', ['#5ab0f4', '#e4f8ff', '#2c5cb0']);
   const breath = (set, x) => set.idles[(Math.floor(state.t * (set.idles[0] === set.walks[0] ? 4.5 : 3) + x * 0.013) % set.idles.length + set.idles.length) % set.idles.length];
   return {
     /** 임시 그림을 새 그림으로 바꾼다. sprites4.js가 임시 그림을 다 만든 뒤에 부른다 */
@@ -47,7 +50,9 @@ window.MOTION = (() => {
     },
     /** 여느 요괴와 동료의 지금 장과 떠오른 정도 (drawActor) */
     actor(o, set, x, y, px, moving) { const w = stride(o, set, moving, x, y, px), a = strike(o, set); return { sp: a || (moving ? w : breath(set, x)), lift: set.perch ? (a ? 0 : o._ml || 0) : 1 }; },
-    has: k => !!BOSS[k], set: k => BOSS[k],
+    has: k => !!BOSS[k], set: k => BOSS[k], ice, dyed,
+    /** 보스 자신(예고와 걸음)을 보고 고른 장. o.act만 있으면 공격 자세를 차례로 */
+    pose(k, f, t, act) { const S = BOSS[k], mv = f && walking(f), w = f && stride(f, S, mv, f.x, f.y, 2); return f && strike(f, S) || (mv ? w : act && !f ? S.acts[Math.floor(t * 4) % 4] : breath(S, 0)); },
     /** 보스를 그린다. 새 그림이 없으면 false (부른 쪽이 코드로 그린 옛 그림을 그린다).
      *  o.src 보스 자신(예고와 걸음을 본다), o.sp 장을 정해 줄 때, o.act 예고 없이 공격 자세, o.flash 맞은 순간, o.tint 덧입힐 색 */
     boss(k, x, y, face, t, o) {

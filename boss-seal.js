@@ -28,7 +28,7 @@ window.BSEAL = (() => {
   const matId = k => (KB[day(k)] || {}).mat, matName = i => bossMatName(i), live = () => state.raid && state.raid.boss && !state.raid.boss.dead && KB[day(state.raid.kind)] ? state.raid : null;
   const open = R => !(R.boss.under > 0) && !R.men && foes().includes(R.boss); // 숨거나 나뉜 보스는 다시 나올 때까지 기다린다
   const owned = k => [...state.party, ...state.box].some(m => m.kind === id(day(k)));
-  const PIC = { keunbaem: 'keunbaem', jigwi: 'jigwi_robe', geogu: 'geogu', dongbang: 'dong1' };
+  const PIC = { bulgae: 'bulgae', geumdwaeji: 'geumdwaeji', keunbaem: 'keunbaem', jigwi: 'jigwi_robe', geogu: 'geogu', dongbang: 'dong1' };
   const D = {
     KB, is: m => !!of(m.kind), kind: k => !!of(k), owned,
     /** 그 보스를 봉인하는 데 모자란 것들 */
@@ -38,7 +38,7 @@ window.BSEAL = (() => {
     /** 봉인을 눌렀다. 보스 봉인으로 다루었으면 true */
     press() {
       const R = live(); if (!R) return false; if (R.bs) return true; const p = state.p, f = R.boss;
-      if (D.ready()) { R.bs = { t: 0, n: 0 }; p.cd.seal = 0.5; p.act = 0.2; sfx.throwSeal(); toast('도장 셋이 찍힐 때까지 쓰러지지 마세요!', SEAL_COL[3], 3); events.push({ t: 'bseal_try', kind: R.kind }); return true; }
+      if (D.ready()) { R.bs = { t: 0, n: 0 }; p.cd.seal = 0.5; p.act = 0.2; p.pose = tune.cast_pose; sfx.throwSeal(); toast('도장 셋이 찍힐 때까지 쓰러지지 마세요!', SEAL_COL[3], 3); events.push({ t: 'bseal_try', kind: R.kind }); return true; }
       if (state.enemies.some(e => !e.dead && e.st !== 'seal' && dist(p, e) <= tune.seal_range)) return false; // 보스가 부른 요괴는 여느 때처럼 봉인한다
       if (p.lv < tune.lv_max) return false; const L = D.lack(R.kind); p.cd.seal = 0.5;
       toast(L.length ? (owned(R.kind) ? '이미 봉인한 보스다' : `보스를 봉인하려면 ${L.join(', ')}가 더 있어야 한다`.replace(/개가 더/, '개가 더').replace(/(\d)가 더/, '$1이 더')) : f.hp > f.hpMax * tune.bseal_at ? `체력을 ${Math.round(tune.bseal_at * 100)}% 아래로 줄이면 봉인할 수 있다` : '조금 더 가까이, 보스가 나와 있을 때 누르세요', UI.dim, 2.5); return true;

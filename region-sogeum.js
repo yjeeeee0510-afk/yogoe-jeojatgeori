@@ -42,9 +42,9 @@
   const BOARD = [60, 54], WELL = [66, 40], START = [63, 52.6], EXIT = { at: [61.5, 3.5], to: '저잣거리' };
   // kind는 새 그림이 오기 전까지 세워 둘 임시 그림이다 (5단계에서 sogeumjang·haenyeo·sagong으로)
   const NPCS = [
-    { id: 'sogeumjang', name: '소금 장수', kind: 'peddler', at: [57.6, 49.6], face: 1 },
-    { id: 'haenyeo', polite: true, name: '해녀', kind: 'jumo', at: [68.8, 56.4], face: -1 },
-    { id: 'sagong', name: '뱃사공', kind: 'hunjang', at: [48, 50.6], face: 1 },
+    { id: 'sogeumjang', name: '소금 장수', kind: 'sogeumjang', at: [57.6, 49.6], face: 1 },
+    { id: 'haenyeo', polite: true, name: '해녀', kind: 'haenyeo', at: [68.8, 56.4], face: -1 },
+    { id: 'sagong', name: '뱃사공', kind: 'sagong', at: [48, 50.6], face: 1 },
     { id: 'post', name: '역참 포졸', kind: 'pojol', at: [69, 47.4], face: -1 },
   ];
   const HEALER = [74.4, 41.6];

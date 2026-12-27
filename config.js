@@ -805,6 +805,7 @@ window.CONFIG = {
   shoes_price: { value: 900, min: 10, max: 5000, step: 10 }, // 설피 값, 엽전
   sieve_scare: { value: 170, min: 60, max: 500, step: 10 }, // 체로 오는 야광귀가 놀라 달아나는 거리, px
   sieve_count: { value: 2, min: 0.5, max: 8, step: 0.1 }, // 야광귀가 구멍을 세는 시간, 초
+  cast_pose: { value: 0.4, min: 0.4, max: 1, step: 0.02 }, // 부적·요괴의 길이 기술을 쓰는 몸짓이 보이는 시간, 초 (그림만, 피해와 때는 그대로)
   sieve_look: { value: 1.1, min: 0.3, max: 5, step: 0.1 }, // 야광귀가 두리번거리는 시간, 초
   sieve_react: { value: 0.55, min: 0, max: 2, step: 0.05 }, // 두리번거릴 때 이만큼은 움직여도 봐준다, 초
   sieve_tries: { value: 5, min: 1, max: 20, step: 1 }, // 이만큼 두리번거린 뒤에는 가 버린다

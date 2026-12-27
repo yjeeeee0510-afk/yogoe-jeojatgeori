@@ -45,9 +45,9 @@
   const BOARD = [59, 40], WELL = [65, 65], START = [61.5, 57.6], EXIT = { at: [2.5, 49], to: '소금나루' };
   // kind는 새 그림이 오기 전까지 세워 둘 임시 그림이다
   const NPCS = [
-    { id: 'sangin', name: '도깨비 상인', kind: 'peddler', at: [46.4, 44.8], face: 1 },
-    { id: 'ureong', polite: true, name: '우렁각시', kind: 'jumo', at: [76.6, 44.8], face: -1 },
-    { id: 'chasa', name: '저승 차사', kind: 'seonbi', at: [45.6, 64.8], face: 1 },
+    { id: 'sangin', name: '도깨비 상인', kind: 'sangin', at: [46.4, 44.8], face: 1 },
+    { id: 'ureong', polite: true, name: '우렁각시', kind: 'ureong', at: [76.6, 44.8], face: -1 },
+    { id: 'chasa', name: '저승 차사', kind: 'chasa', at: [45.6, 64.8], face: 1 },
     { id: 'post', name: '역참 포졸', kind: 'pojol', at: [77.4, 64.8], face: -1 },
   ];
   const HEALER = [79, 46.2]; // 우렁각시의 밥상 마루
@@ -330,9 +330,9 @@
   const GUESTS = [
     [{ name: '주모', kind: 'jumo' }, ['여기까지 국밥 솥을 지고 왔어요. 식기 전에 한 그릇 해요!']],
     [{ name: '장승 장인', kind: 'smith' }, ['장터 문 앞에 장승을 하나 세워 드리지요. 이번에는 웃는 얼굴로요.']],
-    [{ name: '뱃사공', kind: 'hunjang' }, ['안개 속으로 배 대신 걸어왔소. 다리가 아직 물 위인 줄 아오.']],
-    [{ name: '덕장 할멈', kind: 'jumo' }, ['황태를 스무 마리나 가져왔지. 해장은 걱정 말게.']],
-    [{ name: '도깨비 상인', kind: 'peddler' }, ['다섯 마을이 한자리에 모인 건 삼백 년 만일세.', '자, 오늘 물건값은 모두… 아니, 그건 안 되지. 대신 실컷 놀다 가게!']],
+    [{ name: '뱃사공', kind: 'sagong' }, ['안개 속으로 배 대신 걸어왔소. 다리가 아직 물 위인 줄 아오.']],
+    [{ name: '덕장 할멈', kind: 'halmeom' }, ['황태를 스무 마리나 가져왔지. 해장은 걱정 말게.']],
+    [{ name: '도깨비 상인', kind: 'sangin' }, ['다섯 마을이 한자리에 모인 건 삼백 년 만일세.', '자, 오늘 물건값은 모두… 아니, 그건 안 되지. 대신 실컷 놀다 가게!']],
   ];
   function feast() { const p = state.p; state.feast = { t: tune.feast_time, next: 0 }; p.x = 61.5 * 48; p.y = 59.4 * 48; for (const a of state.allies) { a.x = p.x - 40; a.y = p.y + 20; } sfx.victory(); const say = i => { if (GUESTS[i]) startTalk(GUESTS[i][0], GUESTS[i][1], () => say(i + 1)); }; say(0); }
   function tick(dt) {

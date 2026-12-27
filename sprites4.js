@@ -511,11 +511,12 @@ const FACES = {
         wg.drawImage(c, 0, 0); wg.globalCompositeOperation = 'source-in'; wg.fillStyle = '#ffffff'; wg.fillRect(0, 0, B.W, h);
         return { c, white: wc, w: B.W, h, by: B.by }; };
       const build = (B, pal) => { const dirs = {};
-        for (const d of ['down', 'up', 'left', 'right']) { dirs[d] = {}; for (const k of ['idle', 'walk', 'atk']) dirs[d][k] = B.frames[d][k].map(t => mk(B, pal, t)); }
+        for (const d of ['down', 'up', 'left', 'right']) { dirs[d] = {}; for (const k of ['idle', 'walk', 'atk', 'cast']) if (B.frames[d][k]) dirs[d][k] = B.frames[d][k].map(t => mk(B, pal, t)); }
         return { v6: true, dirs, idle: dirs.down.idle[0], idles: dirs.down.idle, walk: dirs.down.walk[1], act: dirs.down.atk[1], bw: B.bw, th: B.th || B.H - B.by }; };
       const N8 = window.NPC8 || {}; // 새 NPC 8명 (npc8.js). 이 파일을 빼면 people6.js의 옛 그림으로 돌아간다
       for (const k of ['pojol', 'seonbi', 'mudang', 'jumo', 'hunjang', 'smith', 'peddler', 'child']) { const B = N8[k] || P6[k]; if (B) ART.SPR[k] = build(B, B.pal); }
       for (const [k, B] of Object.entries(window.NPC13 || {})) ART.SPR[k] = build(B, B.pal); // 새 지역 NPC (npc13.js)
+      for (const [k, old] of Object.entries({ sogeumjang: 'peddler', haenyeo: 'jumo', sagong: 'hunjang', halmeom: 'jumo', seolpi: 'peddler', bongsu: 'smith', sangin: 'peddler', ureong: 'jumo', chasa: 'seonbi' })) { const B = (window.NPC9 || {})[k]; ART.SPR[k] = B ? build(B, B.pal) : ART.SPR[old]; } // 세 마을 주민 아홉 명 (npc9.js). 파일을 빼면 예전에 빌려 쓰던 그림
       if (P6.hunter) { const LK = window.HUNTER_LOOKS || {}, cache6 = {}, J0 = '#5c94de', S0 = '#b4c2dc';
         ART.hunter = colors => { // 전직 모습(hunter-looks.js)과 장비 색으로 굽는다. 아직 그림이 없는 전직은 견습 사냥꾼, 파일을 빼면 people6.js의 옛 그림
           const look = LK[colors.look] ? colors.look : 'hunter', HB = LK[look] || P6.hunter, key = JSON.stringify({ ...colors, look }); if (cache6[key]) return cache6[key];

@@ -75,12 +75,23 @@
     ground(R, t) { for (const w of R.puddles) { const k = Math.min(1, w.t / 2), q = brush(w.x, w.y); ctx.save(); ctx.globalAlpha = k; for (let y = -30; y <= 30; y += 6) { const s = Math.round(Math.sqrt(1 - (y / 36) ** 2) * w.r / 6) * 6; q('#cfe8f4', -s - 6, y, s * 2 + 12, 6); } for (let y = -27; y <= 27; y += 6) { const s = Math.round(Math.sqrt(1 - (y / 33) ** 2) * (w.r - 6) / 6) * 6; q(y < 0 ? '#4a8ac0' : '#3a74b0', -s, y, s * 2, 6); } q('#e2f4f8', -36 + Math.round(Math.sin(t * 2) * 3) * 3, -15, 30, 3); q('#e2f4f8', 9 - Math.round(Math.sin(t * 2) * 3) * 3, 9, 24, 3); ctx.restore(); } },
     sprites(L, t, near) {
       const R = state.raid && state.raid.kind === 'bulgae' ? state.raid : null; for (const g of posts()) if (near(g.x, g.y)) L.push({ y: g.y + 12, d: () => B.pillar(g, R ? R.ice[g.i] : 0) });
-      if (!R) return; const f = R.boss; if (!f.dead || state.raidWin) L.push({ y: f.y, d: () => { if (f.dead) ctx.globalAlpha = Math.max(0, state.raidWin / 1.6); B.body(f.x, f.y, f.face, t, { act: f.act > 0 || !!f.tele, flash: f.hurt > 0 && Math.floor(f.hurt * 24) % 2, cold: cold(f), sun: R.sun > 0, walk: f.walk }); ctx.globalAlpha = 1; } });
+      if (!R) return; const f = R.boss; if (!f.dead || state.raidWin) L.push({ y: f.y, d: () => { if (f.dead) ctx.globalAlpha = Math.max(0, state.raidWin / 1.6); B.body(f.x, f.y, f.face, t, { act: f.act > 0 || !!f.tele, flash: f.hurt > 0 && Math.floor(f.hurt * 24) % 2, cold: cold(f) || f.dead, sun: R.sun > 0, walk: f.walk, src: f }); ctx.globalAlpha = 1; } });
     },
     pillar(g, ice) { // 얼음 기둥. 녹았으면 밑동만 남고, 다시 얼 무렵 조금씩 자란다
       const q = brush(g.x, g.y + 12), h = ice > 0 ? (ice < 4 ? Math.round((4 - ice) * 7) * 3 : 0) + 15 : 144; shadowAt(g.x, g.y + 12, 78); q(INK, -33, -h - 3, 66, h + 3); q('#7ab4dc', -30, -h, 60, h); q('#b8e0f4', -30, -h, 18, h); q('#5688b4', 15, -h, 15, h);
       if (h > 100) { q(INK, -18, -h - 27, 36, 27); q('#cfeaf8', -15, -h - 24, 27, 24); q('#f4fcff', -15, -h - 24, 9, 21); q('#f4fcff', -24, -h + 12, 6, 54); q('#e2f4fc', 0, -h + 30, 3, 60); q('#e2f4fc', -9, -h + 78, 6, 33); q('#3a6490', 21, -60, 3, 36); } q('#f8fcff', -36, -9, 72, 9); },
+    /** 새 그림에서 입이 있는 자리 [가로, 세로]. 문 해와 달, 어둠 속의 눈이 장마다 따라간다 */
+    mouth(sp) { const i = MOTION.set('bulgae').acts.findIndex(a => a === sp || MOTION.ice(a) === sp); return i < 0 ? [84, -126] : [[98, -38], [56, -142], [66, -108], [82, -94]][i]; },
+    /** 새 그림. o.ice: 그믐 불개(얼음빛 불꽃). 그린 장을 돌려준다 */
+    pic(x, y, face, t, o) {
+      const s = face < 0 ? -1 : 1, wet = o.cold && !o.ice; let sp = wet ? MOTION.set('bulgae_cold').idles[Math.floor(t * 3) % 4] : MOTION.pose('bulgae', o.src, t, o.act); if (o.ice) sp = MOTION.ice(sp);
+      MOTION.boss('bulgae', x, y, face, t, { sp, flash: o.flash });
+      if (o.sun) { const [a, b] = B.mouth(sp), q = brush(x, y, face < 0); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(glowSpr(255, 200, 90), x + s * a - 75, y + b - 75, 150, 150); ctx.restore(); q('#ffb040', a - 18, b - 12, 36, 24); q('#ffb040', a - 12, b - 18, 24, 36); q('#fff0b0', a - 9, b - 12, 21, 21); }
+      if (wet) { const q = brush(x, y, face < 0); for (let i = 0; i < 5; i++) { const u = (t * 0.7 + i / 5) % 1; ctx.save(); ctx.globalAlpha *= 0.5 * (1 - u); q('#ffffff', -60 + i * 27, -150 - Math.round(u * 24) * 3, 18, 9); ctx.restore(); } }
+      return sp;
+    },
     body(x, y, face, t, o) { // 불개: 숯처럼 검은 큰 개. 갈기와 꼬리가 불이고, 꺼지면 김만 오른다
+      if (MOTION.has('bulgae')) return B.pic(x, y, face, t, o);
       const run = o.walk ? Math.floor(o.walk) % 2 * 6 : 0, by = Math.round(Math.sin(t * 3) * 1.4) * 3, k = i => Math.floor(t * 9 + i * 1.7) % 3 * 6; shadowAt(x, y, 180); const f = brush(x, y, face < 0), g = brush(x, y + by, face < 0);
       const hot = o.cold ? ['#5a6270', '#7c8694', '#a8b2be'] : ['#c8482a', '#ff9a40', '#ffe08a'];
       for (const [a, s] of [[-66, run], [-42, 6 - run], [30, 6 - run], [54, run]]) { f(INK, a - 3, -45 + s / 2, 24, 45 - s); f('#2a2430', a, -42 + s / 2, 18, 39 - s); f(hot[0], a, -9 - s, 18, 6); } // 다리
@@ -96,7 +107,7 @@
     over(R, t) { // 해를 물면 어두워진다. 눈과 물린 해만 보인다
       if (R.dark < 0.02) return; const f = R.boss, p = state.p, s = f.face < 0 ? -1 : 1, cx = state.cam.x, cy = state.cam.y; ctx.save(); const g = ctx.createRadialGradient(p.x, p.y - 40, 90, p.x, p.y - 40, 330); g.addColorStop(0, `rgba(6,6,20,${0.35 * R.dark})`); g.addColorStop(1, `rgba(6,6,20,${tune.bul2_dark * R.dark})`); ctx.fillStyle = g; ctx.fillRect(cx - 20, cy - 20, W + 40, H + 40);
       for (const g2 of posts()) if (R.puddles.length === 0 && !(R.ice[g2.i] > 0)) { ctx.globalAlpha = 0.25 * R.dark; ctx.fillStyle = '#9cd8ff'; ctx.fillRect(g2.x - 27, g2.y - 126, 6, 120); }
-      ctx.globalAlpha = R.dark; const q = brush(f.x, f.y, f.face < 0); q('#ffe08a', 75, -117, 21, 12); q('#ffffff', 81, -114, 6, 6); ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(glowSpr(255, 170, 60), f.x + s * 86 - 60, f.y - 170, 120, 120); ctx.drawImage(glowSpr(255, 200, 90), f.x + s * 126 - 60, f.y - 143, 120, 120); ctx.restore(); },
+      ctx.globalAlpha = R.dark; const q = brush(f.x, f.y, f.face < 0), [mx, my] = MOTION.has('bulgae') ? B.mouth(MOTION.pose('bulgae', f, t)) : [126, -83], ex = MOTION.has('bulgae') ? mx - 21 : 75, ey = MOTION.has('bulgae') ? my - 27 : -117; q('#ffe08a', ex, ey, 21, 12); q('#ffffff', ex + 6, ey + 3, 6, 6); ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(glowSpr(255, 170, 60), f.x + s * (ex + 11) - 60, f.y + ey - 53, 120, 120); ctx.drawImage(glowSpr(255, 200, 90), f.x + s * mx - 60, f.y + my - 60, 120, 120); ctx.restore(); },
     hud(R) { const f = R.boss, need = R.sun > 0 ? Math.max(0, Math.ceil((1 - (R.sunHp - f.hp) / (f.hpMax * tune.bul2_sun_part)) * 100)) : 0, s = R.sun > 0 ? ` · 해를 물었다! 뱉을 때까지 ${need}% (${Math.ceil(R.sun)}초)` : cold(f) ? ` · 불이 꺼졌다! 지금 때리세요 ${Math.ceil(f.cold)}초` : R.puddles.length ? ' · 웅덩이로 꾀어내세요' : f.phase >= 2 ? ' · 성났다' : '';
       textO(`불개${s}`, 516, 594, 17, cold(f) ? UI.gold : R.sun > 0 ? '#ffd070' : R.puddles.length ? '#9cd8ff' : '#ffb0a0', 'left', true); text('약점: 물', 1048, 594, 13, TYPE_COL['물'], 'right'); },
     pose(x, y, t) { B.body(x, y, -1, t, { act: Math.floor(t) % 2 }); },

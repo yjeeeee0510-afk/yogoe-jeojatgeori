@@ -122,6 +122,7 @@
 <script src="npc8.js"></script>
 <script src="yo13.js"></script>
 <script src="npc13.js"></script>
+<script src="npc9.js"></script>
 <script src="hunter-looks.js"></script>
 <script src="fx-sword.js"></script>
 <script src="fx-attack.js"></script>
@@ -130,8 +131,10 @@
 <script src="dense.js"></script>
 <script src="yo14.js" async></script>
 <script src="yo15s.js"></script>
+<script src="yo16s.js"></script>
 <script src="motion.js"></script>
 <script src="yo15.js" async></script>
+<script src="yo16.js" async></script>
 <script src="sprites4.js"></script>
 <script src="endless-cave.js"></script>
 <script src="quest.js"></script>
@@ -2243,7 +2246,7 @@ let UNITE_NOW = false;
 function bladeCut(R, cone, type, mult, kb, col, step) {
   const p = state.p, st = pStats(), aim = aimAt(R + 60), [dx, dy] = aimFace(p, aim);
   if (step && aim && bodyDist(aim.e, p.x, p.y) > R * 0.6) move(p, dx * step, dy * step, 14, 'p');
-  p.act = 0.24; sfx.combo();
+  p.act = 0.24; p.pose = 0; sfx.combo();
   const q = cone < 0 ? 0 : 0.3, a = Math.atan2(dy, dx); // 둘레 베기는 나를 가운데 두고 한 바퀴
   const art = type ? window.SWORD_FX && SWORD_FX.make(cone < 0 ? 'water' : 'fire', p.x, p.y, R, a) : AFX && AFX.cut(kb > tune.slash_knock ? 'push' : 'hard', p.x, p.y, a); // 불칼·물결 베기(fx-sword.js), 전직 전 베기(fx-attack.js), 없으면 예전 효과
   if (!art && cone < 0) state.fx.push({ k: 'ring', x: p.x, y: p.y - 10, r: R, col, t: 0, life: 0.4 });
@@ -2258,7 +2261,7 @@ function bladeCut(R, cone, type, mult, kb, col, step) {
 // 요괴 부르기: 부른 요괴는 맞지 않고, 잠시 남아 가까운 적을 친다. 종류마다 하나씩
 function callYokai(kind, life, cdKey, cd) {
   const p = state.p; if (!nearestFoe(p, 420)) { toast('가까이 싸울 요괴가 없다', UI.dim, 1.5); return; }
-  p.cd[cdKey] = cd; p.act = 0.2; sfx.skill(); state.calls = state.calls.filter(c => c.kind !== kind);
+  p.cd[cdKey] = cd; p.act = 0.2; p.pose = tune.cast_pose; sfx.skill(); state.calls = state.calls.filter(c => c.kind !== kind);
   const c = { kind, m: { kind }, type: Y[kind].type, x: p.x + p.face * 44, y: p.y + (kind === 'wisp' ? -14 : 14), face: p.face, act: 0, walk: 0, t: 0, life, max: life, next: 0.35 }; state.calls.push(c);
   talCall(c); burst(c.x, c.y - 30, callCol(c), 16, 180); fxAdd(AFX && AFX.make(kind === 'wisp' ? 'scall_fire' : 'scall_water', c.x, c.y + 4), { k: 'ring', x: c.x, y: c.y - 10, r: 60, col: A.rgbOf(TYPE_COL[c.type]), t: 0, life: 0.4 });
 }
@@ -2348,7 +2351,7 @@ function useArt() {
     if (t === 3) { state.allyBuff = tune.art_buff + talOn('gut'); toast(`만신굿! ${+state.allyBuff.toFixed(1)}초 동안 동료 공격 1.5배`, UI.green, 2.5); }
     fxAdd(AFX && AFX.make('sdance', p.x, p.y + 2), { k: 'ring', x: p.x, y: p.y - 10, r: 120, col: [140, 240, 150], t: 0, life: 0.5 }); sfx.heal(); sfx.skill();
   }
-  p.cd.art = artCd(); p.act = 0.3; pop(p.x, p.y - 120, artName(), jobL().col, 24);
+  p.cd.art = artCd(); p.act = 0.3; p.pose = tune.cast_pose; pop(p.x, p.y - 120, artName(), jobL().col, 24);
 }
 function useUnite() {
   const p = state.p;
@@ -2362,7 +2365,7 @@ function useUnite() {
   UNITE_NOW = false;
   live.forEach((a, i) => { const tg = nearestFoe(p, R); const an = i / Math.max(1, live.length) * TAU; a.x = (tg || p).x + Math.cos(an) * 60; a.y = (tg || p).y + Math.sin(an) * 30 + 4; a.act = 0.4; burst(a.x, a.y - 30, TYPE_COL[a.type] || '#fff', 10, 160); });
   fxAdd(AFX && AFX.make('unite', p.x, p.y), { k: 'ring', x: p.x, y: p.y - 10, r: R, col: ty ? [255, 170, 90] : [255, 230, 150], t: 0, life: 0.6 }, { k: 'boom', x: p.x, y: p.y + 20, r: R * 0.8, t: 0, life: 0.55 });
-  state.shake = 10; sfx.skill(); sfx.boom(); p.act = 0.4; p.inv = Math.max(p.inv || 0, 0.6);
+  state.shake = 10; sfx.skill(); sfx.boom(); p.act = 0.4; p.pose = tune.cast_pose; p.inv = Math.max(p.inv || 0, 0.6);
   textPopBig(`합동 · ${L.unite}`, L.col);
 }
 function textPopBig(s, col) { pop(state.p.x, state.p.y - 150, s, col, 32); toast(s, col, 2); }
@@ -2609,7 +2612,7 @@ function playerUpdate(dt) {
   if (state.p.food) { state.p.food.t -= dt; if (state.p.food.t <= 0) { toast(`${FOOD[state.p.food.k]} 기운이 다했다`, UI.dim, 2); state.p.food = null; state.p.hp = Math.min(state.p.hp, pStats().hpMax); } }
   const p = state.p;
   for (const k in p.cd) p.cd[k] = Math.max(0, p.cd[k] - dt);
-  p.hurt = Math.max(0, p.hurt - dt); p.act = Math.max(0, p.act - dt); p.glow = Math.max(0, p.glow - dt); p.inv = Math.max(0, (p.inv || 0) - dt);
+  p.hurt = Math.max(0, p.hurt - dt); p.act = Math.max(0, p.act - dt); p.pose = Math.max(0, (p.pose || 0) - dt); p.glow = Math.max(0, p.glow - dt); p.inv = Math.max(0, (p.inv || 0) - dt);
   if (p.dead) { p.dead -= dt; if (p.dead <= 0) respawn(); return; }
   let mx = (down.has('ArrowRight') ? 1 : 0) - (down.has('ArrowLeft') ? 1 : 0);
   let my = (down.has('ArrowDown') ? 1 : 0) - (down.has('ArrowUp') ? 1 : 0);
@@ -2632,7 +2635,7 @@ function playerUpdate(dt) {
   if ((pressed('KeyZ') || (down.has('KeyZ') && !tied && slow >= 1)) && p.cd.slash <= 0) { // 누르고 있으면 간격마다 계속 벤다
     p.combo = state.t - (p.lastSlash || -9) < tune.combo_window ? (p.combo || 0) % 3 + 1 : 1; p.lastSlash = state.t; // 1·2·3연격
     const big = p.combo === 3;
-    p.cd.slash = tune.slash_cd * (big ? 1.6 : 1); p.act = big ? 0.24 : 0.16; big ? sfx.combo() : sfx.slash();
+    p.cd.slash = tune.slash_cd * (big ? 1.6 : 1); p.act = big ? 0.24 : 0.16; p.pose = 0; big ? sfx.combo() : sfx.slash();
     const aim = aimAt(tune.auto_aim); let [dx, dy] = aimFace(p, aim);
     if (big) move(p, dx * 18, dy * 18, 14, 'p'); // 큰 일격은 한 발 내디디며
     fxAdd(AFX && AFX.slash(way(), p.combo, lineT('sword'), p.x, p.y, Math.atan2(dy, dx)), { k: 'slash', x: p.x + dx * 36, y: p.y - 30 + dy * 30, a: Math.atan2(dy, dx), t: 0, life: big ? 0.24 : 0.16, flip: p.combo === 2, big });
@@ -2649,14 +2652,14 @@ function playerUpdate(dt) {
   }
   if (way() !== 'talis') { if (pressed('KeyX') && p.cd.fire <= 0) useX(); if (pressed('KeyC') && p.cd.wave <= 0) useC(); }
   else if (pressed('KeyX') && p.cd.fire <= 0) {
-    p.cd.fire = fireCd(); p.act = 0.2; sfx.fire();
+    p.cd.fire = fireCd(); p.act = 0.2; p.pose = tune.cast_pose; sfx.fire();
     const aim = aimAt(420); let [dx, dy] = aimFace(p, aim);
     const nf = [1, 1, 3, 5][lineT('talis')], a0 = Math.atan2(dy, dx), cast = talThrow(); // 부적의 길: 2차 세 갈래, 3차 다섯 갈래
     for (let j = 0; j < nf; j++) { const a = a0 + (j - (nf - 1) / 2) * 0.22;
       state.shots.push({ k: 'fire', side: 'p', x: p.x + Math.cos(a) * 20, y: p.y - 34, vx: Math.cos(a) * 540, vy: Math.sin(a) * 540, life: 0.8, r: 22, atk: st.atk * tune.fire_mult * talisMult() * xcBoon(), type: '불', cast }); }
   }
   if (way() === 'talis' && pressed('KeyC') && p.cd.wave <= 0) {
-    p.cd.wave = waveCd(); p.act = 0.2; sfx.wave(); talThrow();
+    p.cd.wave = waveCd(); p.act = 0.2; p.pose = tune.cast_pose; sfx.wave(); talThrow();
     const aim = aimAt(waveR() + 40); let [dx, dy] = aimFace(p, aim);
     fxAdd(AFX && AFX.sized('twave', waveR(), tune.wave_range, p.x, p.y, Math.atan2(dy, dx)), { k: 'wave', x: p.x, y: p.y - 26, a: Math.atan2(dy, dx), t: 0, life: 0.35 });
     for (const e of foes()) {
@@ -2696,7 +2699,7 @@ function throwSeal() {
   }
   sfx.throwSeal();
   if (!best) { toast('봉인할 요괴가 가까이 없다', UI.dim, 1.5); return; }
-  const tier = spendSeal(); p.cd.seal = 0.5; if (tier > 1) best.sealTold = false; /* 중급·고급이 떨어져 초급으로 돌아가면 다시 알린다 */ p.act = 0.2; { const d = dist(p, best) || 1; aimFace(p, { dx: (best.x - p.x) / d, dy: (best.y - p.y) / d }); } sfx.ok();
+  const tier = spendSeal(); p.cd.seal = 0.5; if (tier > 1) best.sealTold = false; /* 중급·고급이 떨어져 초급으로 돌아가면 다시 알린다 */ p.act = 0.2; p.pose = tune.cast_pose; { const d = dist(p, best) || 1; aimFace(p, { dx: (best.x - p.x) / d, dy: (best.y - p.y) / d }); } sfx.ok();
   state.shots.push({ k: 'seal', tier, side: 'p', x: p.x, y: p.y - 40, target: best, speed: 760, life: 1.2, r: 10 });
 }
 function startSeal(e, tier = 1) {
@@ -4029,7 +4032,8 @@ function drawActor6(o, set, x, y, px, extra, moving) {
   const D = set.dirs[faceDir(o, x, y, moving)];
   if ((o.act || 0) > (o._la || 0)) o._am = o.act + 0.017; o._la = o.act || 0;
   let sp;
-  if (o.act > 0) sp = D.atk[Math.min(3, Math.floor((1 - o.act / (o._am || o.act)) * 4))]; // 들기 → 휘두르기 → 끝 → 돌아오기
+  if (o.pose > 0 && D.cast && !(o.roll > 0)) { const u = 1 - o.pose / tune.cast_pose; sp = D.cast[u < 0.12 ? 0 : u < 0.35 ? 1 : u < 0.8 ? 2 : 3]; } // 기술 쓰기: 모으기 → 들기 → 내뻗기 → 돌아오기 (부적·요괴의 길만, 그림만 바뀐다)
+  else if (o.act > 0) sp = D.atk[Math.min(3, Math.floor((1 - o.act / (o._am || o.act)) * 4))]; // 들기 → 휘두르기 → 끝 → 돌아오기
   else if (moving) sp = D.walk[Math.floor(o.walk / 1.6) % 4];
   else sp = D.idle[(Math.floor(state.t * 3 + x * 0.013) % 4 + 4) % 4];
   let dx = 0; if (o.hurt > 0) dx = (Math.floor(o.hurt * 30) % 2 ? 1 : -1) * px;
@@ -4493,10 +4497,10 @@ function drawEvent(E, t) {
 }
 const TINT = new Map();
 function tinted(sp, col) { // 그림 모양 그대로 한 가지 색 (불가사리가 달아오를 때)
-  const key = sp.c; if (TINT.has(key)) return TINT.get(key);
+  let by = TINT.get(sp.c); if (!by) TINT.set(sp.c, by = {}); if (by[col]) return by[col];
   const c = document.createElement('canvas'); c.width = sp.w; c.height = sp.h; const g = c.getContext('2d');
   g.drawImage(sp.c, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, sp.w, sp.h);
-  const o = { c, white: c, w: sp.w, h: sp.h, by: sp.by, hi: sp.hi && { ...sp.hi, col } }; TINT.set(key, o); return o;
+  const o = { c, white: c, w: sp.w, h: sp.h, by: sp.by, hi: sp.hi && { ...sp.hi, col } }; return by[col] = o;
 }
 function drawBul(f, t) {
   const set = A.SPR.bul, moving = walking(f);
