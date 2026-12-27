@@ -13,7 +13,7 @@ window.DENSE = (() => {
     const key = k + i, S = SHEETS.get(key); if (S) return S.c ? S : null;
     const N = {}; SHEETS.set(key, N); const im = new Image(); im.onerror = () => { ok = false; };
     im.onload = () => { const [c, g] = board(im.width, im.height); g.drawImage(im, 0, 0); N.by = {}; N.c = c; };
-    im.src = 'data:image/webp;base64,' + window.YO14[k].d[i]; return null;
+    im.src = 'data:image/webp;base64,' + (window.YO14 && window.YO14[k] || window.YO15[k]).d[i]; return null;
   }
   /** 모양 그대로 한 가지 색으로 칠한 판 (맞을 때 흰빛, 보스가 달아오를 때) */
   function dye(S, col) {
@@ -29,7 +29,7 @@ window.DENSE = (() => {
     },
     /** 촘촘한 그림으로 그린다. 그리지 못하면 false (부른 쪽이 원래 그림을 그린다). 자리는 화면의 점에 맞춘다: 걸을 때 칸이 어른거리지 않게 */
     draw(ctx, sp, x, y, px, face, white, alpha) {
-      const Y = ok && window.YO14 && window.YO14[sp.hi.k]; if (!Y) return false;
+      const Y = ok && (window.YO14 && window.YO14[sp.hi.k] || window.YO15 && window.YO15[sp.hi.k]); if (!Y) return false;
       const m = ctx.getTransform(), r = Math.hypot(m.a, m.b), at = Y.n.findIndex(n => px * r / n > 0.99); if (at < 0) return false;
       const S = sheet(sp.hi.k, at), j = Y.f.indexOf(sp.hi.f); if (!S || j < 0) return false;
       const cw = S.c.width / 4, ch = S.c.height / Math.ceil(Y.f.length / 4), w = sp.w * px, h = sp.h * px, col = white ? '#ffffff' : sp.hi.col;
@@ -38,9 +38,9 @@ window.DENSE = (() => {
       if (!m.b && !m.c) { x = (Math.round(x * m.a + m.e) - m.e) / m.a; y = (Math.round(y * m.d + m.f) - m.f) / m.d; }
       ctx.translate(x, y); if (face < 0) ctx.scale(-1, 1);
       if (alpha != null) ctx.globalAlpha *= alpha;
-      ctx.imageSmoothingEnabled = false; ctx.drawImage(col ? dye(S, col) : S.c, j % 4 * cw, Math.floor(j / 4) * ch, cw, ch, -Math.round(w / 2), -h, w, h); ctx.restore();
+      ctx.imageSmoothingEnabled = false; ctx.drawImage(col ? dye(S, col) : S.c, j % 4 * cw, Math.floor(j / 4) * ch, cw, ch, -Math.round(w / 2), -h + (sp.hi.by || 0) * px, w, h); ctx.restore(); // by: 발바닥 아래로 나온 줄 수 (motion.js)
       return true;
     },
-    SHEETS,
+    SHEETS, on,
   };
 })();

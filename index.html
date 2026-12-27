@@ -129,6 +129,9 @@
 <script src="yagwang.js"></script>
 <script src="dense.js"></script>
 <script src="yo14.js" async></script>
+<script src="yo15s.js"></script>
+<script src="motion.js"></script>
+<script src="yo15.js" async></script>
 <script src="sprites4.js"></script>
 <script src="endless-cave.js"></script>
 <script src="quest.js"></script>
@@ -3996,19 +3999,22 @@ function drawActor(o, kind, x, y, px, col, extra = {}) {
   const moving = walking(o);
   if (set.dirs) return drawActor6(o, set, x, y, px, extra, moving);
   let sp = set.idles ? set.idles[(Math.floor(state.t * 5 + x * 0.013) % 4 + 4) % 4] : set.idle; // 애니풍 그림은 숨쉬기 4장
-  if (o.act > 0 && set.act) sp = set.acts ? set.acts[1 + Math.floor(state.t * 10) % 3] : set.act;
+  const M = set.mot ? MOTION.actor(o, set, x, y, px, moving) : null; // 걷기·공격이 따로 있는 새 요괴 (motion.js)
+  if (M) sp = M.sp;
+  else if (o.act > 0 && set.act) sp = set.acts ? set.acts[1 + Math.floor(state.t * 10) % 3] : set.act;
   else if (moving && set.walk && Math.floor(o.walk / 2.2) % 2) sp = set.walk;
   else if (set.idle2 && Math.floor(state.t * 6) % 2) sp = set.idle2;
   let dy = 0;
-  if (set.float) dy -= px * (set.float + Math.round(Math.sin(state.t * 3 + x * 0.01) * 1.5));
+  if (set.float) dy -= px * (set.float + Math.round(Math.sin(state.t * 3 + x * 0.01) * 1.5)) * (M ? M.lift : 1);
+  else if (M) dy = 0;
   else if (moving && Math.floor(o.walk / 2.2) % 2) dy -= px;
   else if (!moving && !set.idles && Math.floor(state.t * 1.6 + x * 0.003) % 2) dy -= px;
   let dx = 0; if (o.hurt > 0) dx = (Math.floor(o.hurt * 30) % 2 ? 1 : -1) * px;
   if (extra.shakeX) dx += extra.shakeX;
-  if (!extra.noShadow) shadowAt(x, y, sp.w * px * 0.85);
+  if (!extra.noShadow) shadowAt(x, y, (M ? set.foot : sp.w) * px * 0.85);
   const flash = o.hurt > 0 && Math.floor(o.hurt * 24) % 2 === 1;
   spr(sp, x + dx, y + dy, px, o.face || 1, flash, extra.alpha);
-  return sp.h * px;
+  return (set.tall || sp.h) * px;
 }
 // 네 방향 사람 그림: 움직인 쪽(위아래가 더 크면 앞·뒤, 아니면 옆)을 보고, 멈추면 그 방향을 지킨다. 제자리에서 몸을 돌리면(face) 옆을 본다
 function faceDir(o, x, y, moving) {
@@ -4490,7 +4496,7 @@ function tinted(sp, col) { // 그림 모양 그대로 한 가지 색 (불가사�
   const key = sp.c; if (TINT.has(key)) return TINT.get(key);
   const c = document.createElement('canvas'); c.width = sp.w; c.height = sp.h; const g = c.getContext('2d');
   g.drawImage(sp.c, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, sp.w, sp.h);
-  const o = { c, white: c, w: sp.w, h: sp.h, hi: sp.hi && { ...sp.hi, col } }; TINT.set(key, o); return o;
+  const o = { c, white: c, w: sp.w, h: sp.h, by: sp.by, hi: sp.hi && { ...sp.hi, col } }; TINT.set(key, o); return o;
 }
 function drawBul(f, t) {
   const set = A.SPR.bul, moving = walking(f);

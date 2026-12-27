@@ -489,6 +489,7 @@ const FACES = {
     if (window.GUREUM_SPR) window.GUREUM_SPR(ART.SPR, dyed); // 구름재 요괴 임시 그림 (foes-gureum.js)
     if (window.PALACE_SPR) window.PALACE_SPR(ART.SPR, dyed); // 우물골 요괴 임시 그림 (foes-palace.js)
     if (window.VILLAGE_SPR) window.VILLAGE_SPR(ART.SPR); // 마을 새 요괴 임시 그림 (foes-villages.js)
+    if (window.MOTION) await MOTION.install(ART.SPR); // 새 요괴 22종과 보스의 걷기·공격 그림 (motion.js): 위의 임시 그림을 바꾼다
     if (window.DENSE) DENSE.attach(ART.SPR, ['club', 'toad', 'wisp', 'jang', 'jangsan', 'eoduk', 'dokgak', 'yeongno', 'dueok', 'gangcheol', 'changgwi', 'sammokgu', 'bul', 'imugi', 'sangun', 'geuseun', 'inmyeon', 'samjok', 'jangja', 'ineo', 'datbal', 'ogong', 'yagwang']); // 두 배 촘촘한 그림 (dense.js)
     ART.HEAD_BOX = [8, 6, 28, 28]; // 사냥꾼 그림에서 얼굴 부분 (창의 초상화용)
     if (window.PPL6) { // 사람 다섯 네 방향 애니풍 (people6.js, siaan15·16 시안에서 뽑음): 방향마다 서기·걷기·동작 4장

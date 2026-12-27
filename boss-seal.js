@@ -28,6 +28,7 @@ window.BSEAL = (() => {
   const matId = k => (KB[day(k)] || {}).mat, matName = i => bossMatName(i), live = () => state.raid && state.raid.boss && !state.raid.boss.dead && KB[day(state.raid.kind)] ? state.raid : null;
   const open = R => !(R.boss.under > 0) && !R.men && foes().includes(R.boss); // 숨거나 나뉜 보스는 다시 나올 때까지 기다린다
   const owned = k => [...state.party, ...state.box].some(m => m.kind === id(day(k)));
+  const PIC = { keunbaem: 'keunbaem', jigwi: 'jigwi_robe', geogu: 'geogu', dongbang: 'dong1' };
   const D = {
     KB, is: m => !!of(m.kind), kind: k => !!of(k), owned,
     /** 그 보스를 봉인하는 데 모자란 것들 */
@@ -68,8 +69,8 @@ window.BSEAL = (() => {
       toast(`보스는 한 번에 한 마리만 데리고 다닌다 · ${josa(KB[old.kind.slice(2)].name, '은/는')} 보관함으로`, UI.dim, 3.5);
     },
     // ---- 그림: 보스의 그림을 작게 줄여 쓴다 (임시, TEMP-ART.md) ----
-    tall: k => KB[k].h || window.BOSSX[k].top || 150,
-    body(k, f, t) { const o = KB[k]; if (o.draw) o.draw(f, t); else window.BOSSX[k].body(0, 0, f.face, t, o.o(f)); },
+    tall: k => KB[k].h || (MOTION.has(PIC[k]) ? MOTION.set(PIC[k]).tall * 2 : window.BOSSX[k].top || 150), // 새 그림(motion.js)은 그 그림의 키로
+    body(k, f, t) { const o = KB[k]; if (o.draw) o.draw(f, t); else window.BOSSX[k].body(0, 0, f.face, t, { ...o.o(f), src: f }); },
     at(k, x, y, s, f, t) { ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.scale(s, s); D.body(k, f, t); ctx.restore(); },
     draw(a, t) {
       const k = a.kind.slice(2), h = tune.bseal_tall, f = a.bf || (a.bf = { x: 0, y: 0, phase: 1, hurt: 0, walk: 0, tele: null, trail: Array.from({ length: 100 }, (_, i) => ({ x: i * 1.5, y: -i * 1.2 })) }); f.face = a.face; f.act = a.act; f.walk = a.walk; f.hurt = a.hurt;

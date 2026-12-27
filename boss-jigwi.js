@@ -80,9 +80,13 @@
       for (const w of wells()) if (R.dry[w.i] && near(w.x, w.y)) L.push({ y: w.y + 1, d: () => B.well(w, t, true) });
       for (const o of R.fires) L.push({ y: o.y, d: () => REGIONS.palace.water.flame(o.x, o.y, t, tune.jig_fire_time - o.t < 1.2 ? 0.3 : 0.5, o.x) });
       for (const g of R.rings) if (g.r > 20) { const n = Math.ceil(g.r * 5.6 / 46); for (let i = 0; i < n; i++) { const a = g.a + g.gap + (i + 0.5) / n * (Math.PI * 2 - g.gap * 2), x = m.x + Math.cos(a) * g.r, y = m.y + Math.sin(a) * g.r / 1.25; if (near(x, y) && zoneAt(x, y) === ZONE) L.push({ y, d: () => REGIONS.palace.water.flame(x, y, t, 0.62, i) }); } }
-      if (!f.dead || state.raidWin) L.push({ y: f.y + 4, d: () => { if (f.dead) ctx.globalAlpha = Math.max(0, state.raidWin / 1.6); B.body(f.x, f.y, f.face, t, { robe: robed(R) && !f.dead, flare: R.flare > 0, act: f.act > 0 || !!f.tele, walk: f.walk, flash: f.hurt > 0 && Math.floor(f.hurt * 24) % 2, heart: f.phase >= 3 && !f.dead, stun: f.stun > 0, calm: f.dead }); ctx.globalAlpha = 1; } });
+      if (!f.dead || state.raidWin) L.push({ y: f.y + 4, d: () => { if (f.dead) ctx.globalAlpha = Math.max(0, state.raidWin / 1.6); B.body(f.x, f.y, f.face, t, { robe: robed(R) && !f.dead, flare: R.flare > 0, act: f.act > 0 || !!f.tele, walk: f.walk, flash: f.hurt > 0 && Math.floor(f.hurt * 24) % 2, heart: f.phase >= 3 && !f.dead, stun: f.stun > 0, calm: f.dead, src: f }); ctx.globalAlpha = 1; } });
     },
     body(x, y, face, t, o) { // 지귀: 봉두난발의 여윈 사내. 불옷이 벗겨지면 그을린 베옷과 빛나는 가슴이 드러난다
+      const nk = o.robe ? 'jigwi_robe' : 'jigwi_bare';
+      if (MOTION.has(nk)) { const N = MOTION.set(nk), flame = REGIONS.palace.water.flame; if (o.robe && o.flare) { flame(x - 45, y - 6, t, 1.9, 1); flame(x + 45, y - 6, t, 1.8, 4); }
+        MOTION.boss(nk, x, y, face, t, { ...o, sp: o.calm ? N.acts[1] : o.stun ? N.acts[0] : null });
+        if (o.heart) { const r = 54 + Math.round(Math.sin(t * 9) * 4) * 3; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha *= 0.7; ctx.drawImage(glowSpr(255, 180, 70), x + (face < 0 ? -1 : 1) * 12 - r, y - 126 - r, r * 2, r * 2); ctx.restore(); } return; }
       shadowAt(x, y, 84); const s = Math.round(Math.sin((o.walk || 0)) * 2) * 3, b = o.stun ? 9 : Math.round(Math.sin(t * 2.4)) * 3, q = brush(x, y + 3, face < 0), arm = o.act ? -24 : 0;
       if (o.robe) { const flame = REGIONS.palace.water.flame; flame(x - 24, y - 6, t, o.flare ? 1.9 : 1.25, 1); flame(x + 24, y - 6, t, o.flare ? 1.8 : 1.2, 4); }
       for (const [a, k] of [[-18, s], [6, -s]]) { q(INK, a - 3, -36, 18, 39); q('#3a2c2c', a, -36, 12, 33 - Math.max(0, k)); q('#7a5444', a, -6 - Math.max(0, k), 15, 6); }
@@ -94,7 +98,7 @@
       if (o.robe) { ctx.globalAlpha = 0.75; REGIONS.palace.water.flame(x, y + 3, t + 0.3, 0.9, 2); ctx.globalAlpha = 1; } if (o.calm) { q('#ffd860', 21, -48, 21, 6); q('#fff0a0', 21, -48, 9, 3); }
       if (o.flash) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.45; q('#ffffff', -27, -141, 54, 105); ctx.restore(); }
     },
-    over(R, t) { const s = REGION.water.S(); if (R.boss.dead) return; for (const w of wells()) if (!R.dry[w.i]) { const on = s.n < 1 && Math.floor(t * 3) % 2; if (on || dist(w, state.p) < 420) textO(on ? '▼ 물' : '우물', w.x, w.y - 92, on ? 20 : 15, '#9ce0ff', 'center', true); } const f = R.boss; if (!robed(R)) bar(f.x - 45, f.y - 182, 90, 7, R.bare / tune.jig_bare, null, '#6ac0f8'); },
+    over(R, t) { const s = REGION.water.S(); if (R.boss.dead) return; for (const w of wells()) if (!R.dry[w.i]) { const on = s.n < 1 && Math.floor(t * 3) % 2; if (on || dist(w, state.p) < 420) textO(on ? '▼ 물' : '우물', w.x, w.y - 92, on ? 20 : 15, '#9ce0ff', 'center', true); } const f = R.boss; if (!robed(R)) bar(f.x - 45, f.y - (MOTION.has('jigwi_bare') ? 218 : 182), 90, 7, R.bare / tune.jig_bare, null, '#6ac0f8'); },
     hud(R) { const f = R.boss, s = REGION.water.S(), n = R.dry.filter(v => !v).length, jar = `물동이 ${s.n}/${tune.jar_max}`; textO(`지귀 · ${!robed(R) ? `불옷이 벗겨졌다! ${Math.ceil(R.bare)}초` : R.flare > 0 ? `불길이 거세다! 피하세요 ${Math.ceil(R.flare)}초` : s.n ? '곁에서 물을 끼얹으세요' : n ? '우물에서 물을 길으세요' : '물이 없다 · 버티며 치세요'} · ${jar}`, 516, 594, 17, !robed(R) ? UI.gold : '#ffc890', 'left', true); text('약점: 물', 1048, 594, 13, TYPE_COL['물'], 'right'); },
     pose(x, y, t) { B.body(x, y + 30, -1, t, { robe: Math.floor(t / 2) % 2 === 0, act: Math.floor(t) % 2 }); },
     result: { title: '지귀를 잠재웠다!' },

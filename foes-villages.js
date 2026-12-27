@@ -33,7 +33,7 @@
   };
 
   // ---- 매구: 여우 구슬을 곧게 던지고, 구슬은 되돌아온다. 돌아오는 구슬을 사냥꾼이 치면 떨어지고 매구는 힘을 잃는다
-  const mouth = e => [e.x + (e.face || 1) * 44, e.y - 58];
+  const mouth = e => A.SPR.maegu.mot ? [e.x + (e.face || 1) * 58, e.y - 72] : [e.x + (e.face || 1) * 44, e.y - 58];
   const maegu = {
     brain(e, dt) {
       e.open = false; const B = e.bead; if (!B) return false; const p = state.p; B.t += dt; e.face = B.x > e.x ? 1 : -1;
@@ -111,7 +111,11 @@
     look(e, t) {
       if (e.st === 'seal') return false; const T = e.tele, k = T ? Math.min(1, T.t / T.dur * 1.6) : e.gather > 0 ? 1 : 0; e.tight = (e.tight || 0) + ((k || (e.stun > 0 ? 1 : 0)) - (e.tight || 0)) * 0.14; const R = 86 - e.tight * 62, n = e.leader ? 15 : 10, w = e.hurt > 0 && Math.floor(e.hurt * 24) % 2; shadowAt(e.x, e.y, 60 + R * 0.7);
       if (e.tight > 0.5) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.4; ctx.drawImage(glowSpr(255, 90, 60), e.x - 80, e.y - 120, 160, 130); ctx.restore(); }
-      for (let i = 0; i < n; i++) { const a = i * 2.4 + t * (1.5 + (i % 3) * 0.5), r = R * (0.45 + (i * 7 % 10) / 18), x = px3(e.x + Math.cos(a) * r), y = px3(e.y - 52 + Math.sin(a) * r * 0.55 - (i % 4) * 5); bird(ctx, x, y, 3, Math.floor(t * 11 + i) % 3, -Math.sin(a) >= 0 ? 1 : -1, w ? '#ffffff' : i % 3 ? '#453652' : '#6a3444', w ? '#ffffff' : i % 3 ? '#8c6a94' : '#b8606a'); }
+      const N = A.SPR.saette; if (N.mot) { const loose = 1 - e.tight, m = e.leader ? 3 : 2, P = N.walks; // 새 그림: 흩어지면 두세 무리로 갈라져 돌고, 모이면 한 덩어리
+        const one = (x, y, sp, face) => spr(sp, x, y, CPX * (e.leader && loose < 0.4 ? 1.5 : 1), face, w);
+        if (loose < 0.4) one(e.x, e.y - 14 - Math.round(Math.sin(t * 4)) * 2, e.act > 0 ? N.acts[2] : T ? N.acts[T.t / T.dur < 0.5 ? 0 : 1] : N.acts[3], e.face || 1);
+        else for (let i = 0; i < m; i++) { const a = i / m * TAU + t * 1.5; one(e.x + Math.cos(a) * R * 0.8, e.y - 14 + Math.sin(a) * R * 0.3, P[Math.floor(t * 9 + i * 2) % 4], -Math.sin(a) >= 0 ? 1 : -1); } }
+      else for (let i = 0; i < n; i++) { const a = i * 2.4 + t * (1.5 + (i % 3) * 0.5), r = R * (0.45 + (i * 7 % 10) / 18), x = px3(e.x + Math.cos(a) * r), y = px3(e.y - 52 + Math.sin(a) * r * 0.55 - (i % 4) * 5); bird(ctx, x, y, 3, Math.floor(t * 11 + i) % 3, -Math.sin(a) >= 0 ? 1 : -1, w ? '#ffffff' : i % 3 ? '#453652' : '#6a3444', w ? '#ffffff' : i % 3 ? '#8c6a94' : '#b8606a'); }
       if (e.hp < e.hpMax || e.target || e.leader) label(e); if (e.hp / e.hpMax <= tune.seal_hint && !e.tele) seal(e.x, e.y - 150, 27, '봉', '#c89a20'); return true;
     },
   };
@@ -192,7 +196,7 @@
     },
     onHit(e, att) { if (e.stun > 0) return weak(e); if (!gape(e)) { if (!(state.t - e.shutSay < 0.8)) { e.shutSay = state.t; pop(e.x, e.y - 90, '껍데기', UI.dim, 16); } return tune.clam_shut; } if (e.mirage && att === state.p) { const M = e.mirage; e.mirage = null; for (const [x, y] of M.at.slice(1)) burst(x, y - 24, '#d8e8ff', 10, 160); daze(e, tune.clam_stun, '진주를 놓쳤다!'); } return tune.foe_open; },
     land(e) { e.jets = (e.jets || 0) + 1; return false; },
-    look(e, t) { if (e.st === 'seal') return false; const M = e.mirage, w = e.hurt > 0 && Math.floor(e.hurt * 24) % 2, one = (x, y, open, a) => { ctx.save(); ctx.globalAlpha *= a; shadowAt(x, y, 60); clam(px3(x), px3(y), open, ctx); ctx.restore(); };
+    look(e, t) { if (e.st === 'seal') return false; const N = A.SPR.singiru, M = e.mirage, w = e.hurt > 0 && Math.floor(e.hurt * 24) % 2, one = (x, y, open, a) => { if (N.mot) { const o = i0 => { ctx.save(); ctx.globalAlpha *= a; shadowAt(x, y, N.foot * 1.7); spr(i0, x, y, e.leader ? 3 : CPX, e.face || 1, w); ctx.restore(); }; o(e.act > 0 && !M ? N.acts[2] : open ? N.acts[1] : walking(e) && !M ? N.walks[Math.floor(t * 6) % 4] : N.idles[Math.floor(t * 3) % 4]); return; } ctx.save(); ctx.globalAlpha *= a; shadowAt(x, y, 60); clam(px3(x), px3(y), open, ctx); ctx.restore(); };
       if (M) { M.at.forEach(([x, y], i) => { if (M.gone.includes(i)) return; one(x, y, gape(e), i ? 0.86 : 1); if (!i) for (let j = 0; j < 4; j++) { const q = (t * 0.8 + j / 4) % 1, bx = x + Math.sin(q * 9 + j * 2) * 12 + (j - 1.5) * 9, by = y - 50 - q * 60; dot('#e8f6ff', bx - 4, by - 4, 9, 9); dot('#8cc0e8', bx - 1, by - 1, 3, 3); } }); return true; }
       one(e.x, e.y + (w ? -3 : 0), gape(e) || e.stun > 0, 1); if (e.hp < e.hpMax || e.target || e.leader) label(e); if (e.hp / e.hpMax <= tune.seal_hint && !e.tele) seal(e.x, e.y - 110, 27, '봉', '#c89a20'); return true; },
   };
