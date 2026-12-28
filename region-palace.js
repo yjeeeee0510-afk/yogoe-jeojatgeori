@@ -4,9 +4,12 @@
 // 마을(남서) → 무너진 궐문(북서) → 연못 뜰 → 빈 전각(남) → 바위 뜰(남동) → 그을린 뒤뜰(북동) → 불탄 탑 터
 (() => {
   const T = { GRASS: 0, PATH: 1, DIRT: 2, WATER: 3, TREE: 4, WALL: 5, HOUSE: 6, FENCE: 7, STONE: 8, ROCK: 9, BOARD: 11, WELL: 12, TENT: 13, ROPE: 14, DAM: 19 }; // index.html의 TL과 같은 번호. DAM: 궁궐 담
-  const W = 146, H = 102, LAIR = { x0: 108, y0: 3, x1: 137, y1: 26 }, POND = [76, 24, 13, 7.6];
+  const W = 146, H = 102, OLD = { x0: 108, y0: 3, x1: 137, y1: 26 }, POND = [76, 24, 13, 7.6];
+  // 보스 방 (BOSS-ROOM-001): 불탄 탑 터는 지도 동쪽 끝 너머의 큰 방이다. 옛 자리(OLD)는 문 앞 마당으로 남고, 그 안의 문 바위에 난 문으로 들어간다 (boss-room.js)
+  const { FW, LAIR, ROOM, mv, zoneOf: roomZone } = BROOM_PLAN.plan(W, OLD, { zone: '불탄 탑 터', gate: '불탄 탑 터 문', yard: '불탄 탑 터 어귀', art: 'jigwi-door', y0: 4 });
+  BROOM_PLAN.dress(ROOM, 'jigwi', ['tiles', 'beams', 'lantern', 'bangle']); ROOM.look = 'jigwi';
   const inR = (R, x, y) => x >= R.x0 && x <= R.x1 && y >= R.y0 && y <= R.y1;
-  const zoneOf = (x, y) => YARD.inside(x, y) ? '우물골' : inR(LAIR, x, y) ? '불탄 탑 터' : x < 52 && y < 58 ? '무너진 궐문' : x < 48 ? '옛 궁길' : x < 99 ? (y < 51 ? '연못 뜰' : '빈 전각') : y < 59 ? '그을린 뒤뜰' : '바위 뜰';
+  const zoneOf = (x, y) => YARD.inside(x, y) ? '우물골' : roomZone(x, y) || (x < 52 && y < 58 ? '무너진 궐문' : x < 48 ? '옛 궁길' : x < 99 ? (y < 51 ? '연못 뜰' : '빈 전각') : y < 59 ? '그을린 뒤뜰' : '바위 뜰');
 
   // 큰길: [x0, y0, x1, y1] 폭 2칸
   const ROADS = [
@@ -55,7 +58,7 @@
   ];
   // ---- 물과 불의 자리 ----
   const WELLS = [[31, 43], [65, 43], [56, 84], [112, 83], [116, 47]];                 // 사냥터의 우물. 마을 우물은 WELL
-  const LAIR_WELLS = [[112, 11], [133, 11], [122, 22]];                               // 탑 터의 우물 셋
+  const LAIR_WELLS = [[112, 11], [133, 11], [122, 22]].map(([x, y]) => mv(x, y));                               // 탑 터의 우물 셋
   const WARPS = [{ n: '마을', at: WELL }, { n: '연못 뜰', at: WELLS[1] }, { n: '그을린 뒤뜰', at: WELLS[4] }]; // 우물 길: 막힌 우물을 뚫으면 서로 이어진다
   const FIRES = [ // 꺼지지 않는 불길. 담이 무너진 자리는 불이 막고 있다
     [136, 58], [137, 58], [138, 58], [136, 60], [138, 60], [103, 48], [104, 55], [109, 52], [110, 33], [113, 38], [115, 37], [126, 34], [128, 35], [131, 40], [134, 33], [135, 38], [128, 50], [132, 53], [141, 42], [141, 30], [105, 20], [104, 12], [106, 27], [140, 18], [140, 9], [117, 55], [126, 56], [102, 41], [54, 76], [89, 86],
@@ -78,17 +81,18 @@
   const GAPS = [[24, 34, 29, 34], [9, 34, 12, 34], [42, 34, 44, 34], [51, 17, 51, 22], [51, 44, 51, 46], [73, 51, 78, 51], [88, 51, 90, 51], [98, 77, 98, 82], [98, 64, 98, 66], [119, 58, 124, 58], [136, 58, 138, 58]]; // 문과 무너진 자리
 
   function build(G, hash) { // 칸 지도 G(W×H)를 채운다
-    const set = (x, y, c) => { if (x >= 0 && y >= 0 && x < W && y < H) G[y * W + x] = c; }, get = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? T.TREE : G[y * W + x];
+    const set = (x, y, c) => { if (x >= 0 && y >= 0 && x < FW && y < H) G[y * FW + x] = c; }, get = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? T.TREE : G[y * FW + x];
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (x < 2 || y < 2 || x > W - 3 || y > H - 3) set(x, y, T.TREE);
     for (let y = 60; y <= 78; y++) for (let x = 60; x <= 91; x++) set(x, y, T.STONE);              // 큰 전각 앞 박석 마당
     for (let y = 26; y <= 41; y++) for (let x = 22; x <= 31; x++) set(x, y, T.STONE);              // 궐문 안팎
     for (let y = 82; y <= 90; y++) for (let x = 68; x <= 82; x++) set(x, y, T.STONE);
     for (let y = POND[1] - 9; y <= POND[1] + 9; y++) for (let x = POND[0] - 15; x <= POND[0] + 15; x++) { const d = ((x - POND[0]) / POND[2]) ** 4 + ((y - POND[1]) / POND[3]) ** 4; if (d < 1) set(x, y, T.WATER); else if (d < 1.9) set(x, y, T.STONE); }
     for (let y = 20; y <= 25; y++) for (let x = 71; x <= 80; x++) set(x, y, T.STONE);              // 연못 가운데 섬
-    for (let y = LAIR.y0; y <= LAIR.y1; y++) for (let x = LAIR.x0; x <= LAIR.x1; x++) set(x, y, x === LAIR.x0 || x === LAIR.x1 || y === LAIR.y0 || y === LAIR.y1 ? T.DAM : T.DIRT);
+    for (let y = OLD.y0; y <= OLD.y1; y++) for (let x = OLD.x0; x <= OLD.x1; x++) set(x, y, x === OLD.x0 || x === OLD.x1 || y === OLD.y0 || y === OLD.y1 ? T.DAM : T.DIRT);
     for (const [a, b, c, d] of DAMS) for (let y = b; y <= d; y++) for (let x = a; x <= c; x++) if (!GAPS.some(g => x >= g[0] && x <= g[2] && y >= g[1] && y <= g[3])) set(x, y, T.DAM);
-    for (const [a, b, c, d] of ROADS) for (let y = b; y <= d; y++) for (let x = a; x <= c; x++) if (!inR(LAIR, x, y)) set(x, y, T.PATH);
+    for (const [a, b, c, d] of ROADS) for (let y = b; y <= d; y++) for (let x = a; x <= c; x++) if (!inR(OLD, x, y)) set(x, y, T.PATH);
     for (let x = 121; x <= 122; x++) { set(x, 26, T.ROPE); set(x, 25, T.DIRT); }
+    BROOM.carve(set, ROOM, H, T); BROOM.rock(set, ROOM, T);
     YARD.place(set);
     for (const h of HOUSES) for (let y = h.y; y < h.y + h.h; y++) for (let x = h.x; x < h.x + h.w; x++) set(x, y, T.HOUSE);
     set(BOARD[0], BOARD[1], T.BOARD); for (const [x, y] of [WELL, ...WELLS, ...LAIR_WELLS]) set(x, y, T.WELL);
@@ -273,7 +277,7 @@
           { name: '등에 접어 띄워 보낸다', desc: '보상: 봉인부 14장, 엽전 1800, 달 뜬 우물물', reply: '글씨가 커서 하늘에서도 보이겠어요. 등을 접을 종이는 넉넉합니다.', reward: { seals: 14, gold: 1800, moon: 1, xpF: 0.14 } }] },
     ] },
   };
-  const BOSS = { key: 'jigwi', name: '지귀', type: '불', lv: 62, xpF: 0.18, gold: 4600, at: [122.5, 13] }; // 움직임은 boss-jigwi.js
+  const BOSS = { key: 'jigwi', name: '지귀', type: '불', lv: 62, xpF: 0.18, gold: 4600, at: mv(122.5, 13) }; // 움직임은 boss-jigwi.js
   function drawFind(k, f, t) { // 줍는 것 그림: 그을린 비단, 두레박, 은비녀
     const q = pen(f.x, f.y); shadowAt(f.x, f.y, 36);
     if (k === 'sams') { q(INK, -18, -30, 36, 30); q('#8a5a30', -15, -27, 30, 24); q('#b87a44', -15, -27, 12, 24); q('#4a4e5c', -15, -21, 30, 3); q('#4a4e5c', -15, -9, 30, 3); q(INK, -12, -42, 24, 3); q(INK, -15, -39, 3, 12); q(INK, 12, -39, 3, 12); q('#5a9ad0', -12, -27, 24, 3); }
@@ -301,16 +305,16 @@
     napal: ['나팔은 부는 것보다 참는 게 더 어렵습니다.', '비린내가 나면 뒤를 보세요. 저는 못 봐서 기절했습니다.'],
   };
   const withNpc = o => Object.fromEntries(Object.entries(o).filter(([, v]) => !v.npc || ERRANDS[v.npc])); // 부탁이 있는 사람의 것만 줍는다
-  const region = { id: 'palace', town: '우물골', OX: 0, OY: 0, MW: W, MH: H, START: px(START), HOUSES, yard: YARD, BOARD, WELL, TENTS: [], HEALER: px(HEALER), NPCS: NPCS.map(n => ({ ...n, ...px(n.at) })), SIGHTS, HERB_SPOTS: [], BUL_PILES: [], PROPS: [], PACKS, bots: false, view: [27, 74], tallWalls: true, xpCap: 63,
-    zoneOf, build, paint, scenery, over, lights, hud, tick, use, hit, feast, shops, drawFind, HAIRPINS, WORK, WELLS, LAIR_WELLS, WARPS, FIRES, water: { S, fill, pour, splash, flame, wayOpen }, cave: () => false, safe: new Set(['우물골', '옛 궁길', '불탄 탑 터']), ropes: [{ x: 122, y: 27 }], BOSS, LAIR, bossKey: 'jigwi', PLAY: window.PLAY_PALACE || {},
+  const region = { id: 'palace', town: '우물골', OX: 0, OY: 0, MW: FW, MH: H, ROOM, START: px(START), HOUSES, yard: YARD, BOARD, WELL, TENTS: [], HEALER: px(HEALER), NPCS: NPCS.map(n => ({ ...n, ...px(n.at) })), SIGHTS, HERB_SPOTS: [], BUL_PILES: [], PROPS: [], PACKS, bots: false, view: [27, 74], tallWalls: true, xpCap: 63,
+    zoneOf, build, paint, scenery, over, lights, hud, tick, use, hit, feast, shops, drawFind, HAIRPINS, WORK, WELLS, LAIR_WELLS, WARPS, FIRES, water: { S, fill, pour, splash, flame, wayOpen }, cave: (x, y) => x >= W, safe: new Set(['우물골', '옛 궁길', '불탄 탑 터', '불탄 탑 터 어귀', '불탄 탑 터 문']), ropes: [{ x: 122, y: 27 }], BOSS, LAIR, bossKey: 'jigwi', PLAY: window.PLAY_PALACE || {},
     lair: { zone: '불탄 탑 터', open: '불탄 탑 터의 금줄이 풀렸다', chat: '불탄 탑 터의 금줄이 풀렸습니다! 그을린 뒤뜰 북쪽으로 가세요' },
     healer: { name: '쑥탕 솥 · 치유', say: '쑥 달인 물에 몸이 개운해졌다 (동료도 회복, 중급 약재 2개까지 채움)', draw: (x, y, t) => drawKettle(x, y, t, 0) },
     boost: { water: [4, 1.7, 110], eoduk: [2.6, 1.7, 112], wisp: [5, 1.9, 120] }, // 낮은 지역 요괴를 이 지역에 맞게: [체력 배율, 공격 배율, 경험치]
     finds: withNpc({ bits: { name: '그을린 비단 조각', col: '#e07a8c', done: '비단 조각을 다 모았다 · 늙은 상궁에게 보여 주세요' }, sams: { npc: 'umulji', name: '두레박', col: '#e0b070', done: '두레박을 다 찾았다 · 우물지기 할아버지에게 돌아가세요' }, hairpins: { npc: 'sanggung', name: '은비녀', col: '#d8e4f4', done: '은비녀를 다 찾았다 · 늙은 상궁에게 돌아가세요' } }),
     goalAt: { '무너진 궐문': [27, 42, '무너진 궐문'], '연못 뜰': [61, 30, '연못 뜰'], '빈 전각': [76, 59, '빈 전각'], '바위 뜰': [112, 79, '바위 뜰'], '그을린 뒤뜰': [121, 48, '그을린 뒤뜰'], jigwi: [122, 28, '불탄 탑 터'] },
     exits: [{ to: 'jeojat', hit: (x, y) => x < 1.6 && y > 73 && y < 81, at: [127, 80], how: '눈 쌓인 옛길로 나간다', tag: ['저잣거리 가는 길', 3.4, 76] }], dirt: new Set(['우물골']),
-    pal: { '무너진 궐문': 'court', '옛 궁길': 'court', '우물골': 'court', '연못 뜰': 'pond', '빈 전각': 'hall', '바위 뜰': 'rockyard', '그을린 뒤뜰': 'scorch', '불탄 탑 터': 'scorch' },
+    pal: { '무너진 궐문': 'court', '옛 궁길': 'court', '우물골': 'court', '연못 뜰': 'pond', '빈 전각': 'hall', '바위 뜰': 'rockyard', '그을린 뒤뜰': 'scorch', '불탄 탑 터': 'scorch', '불탄 탑 터 어귀': 'scorch', '불탄 탑 터 문': 'scorch' },
     kinds: { '무너진 궐문': [M, N], '연못 뜰': [M, R], '빈 전각': [C, N], '바위 뜰': [D, C, M], '그을린 뒤뜰': [C, F, D] }, zoneLv: { '무너진 궐문': 50, '연못 뜰': 53, '빈 전각': 56, '바위 뜰': 58, '그을린 뒤뜰': 60 },
-    box: { '우물골': [2, 56, 50, 97], '옛 궁길': [0, 56, 50, 102], '무너진 궐문': [0, 0, 54, 60], '연못 뜰': [49, 0, 101, 53], '빈 전각': [45, 49, 101, 102], '바위 뜰': [96, 57, 146, 102], '그을린 뒤뜰': [96, 0, 146, 60], '불탄 탑 터': [104, 0, 141, 30] } };
+    box: { '우물골': [2, 56, 50, 97], '옛 궁길': [0, 56, 50, 102], '무너진 궐문': [0, 0, 54, 60], '연못 뜰': [49, 0, 101, 53], '빈 전각': [45, 49, 101, 102], '바위 뜰': [96, 57, 146, 102], '그을린 뒤뜰': [96, 0, 146, 60], '불탄 탑 터': ROOM.out, '불탄 탑 터 어귀': [104, 0, 141, 30], '불탄 탑 터 문': [104, 0, 141, 30] } };
   window.REGION_PALACE = { region, id: 'palace', name: '우물골', lv: [50, 62], w: W, h: H, T, TOWN: YARD.box, LAIR, ROADS, HOUSES, BOARD, WELL, START, EXIT, NPCS, HEALER, SIGHTS, zoneOf, build, YOKAI, EVOLVE, QUESTS, STORY, ERRANDS, BITS, SAMS, WORK, BOSS, POSTS: [], LAIR_POSTS: [], SMALLTALK, PACKS };
 })();

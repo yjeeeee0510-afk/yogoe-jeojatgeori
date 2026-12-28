@@ -3,9 +3,16 @@
 // 자리는 모두 이 지역만의 칸 좌표다: 왼쪽 위가 (0, 0), 크기 146×102. 경험치는 장승골처럼 xpF로 적는다.
 (() => {
   const T = { GRASS: 0, PATH: 1, DIRT: 2, WATER: 3, TREE: 4, WALL: 5, HOUSE: 6, FENCE: 7, STONE: 8, ROCK: 9, BOARD: 11, WELL: 12, TENT: 13, ROPE: 14 }; // index.html의 TL과 같은 번호
-  const W = 146, H = 102, LAIR = { x0: 96, y0: 58, x1: 120, y1: 77 }, PIER = { x0: 56, y0: 79, x1: 67, y1: 92 };
+  const W = 146, H = 102, PIER = { x0: 56, y0: 79, x1: 67, y1: 92 };
+  // 보스 방 (BOSS-ROOM-001, 대표님 "C안으로" 2026-12-28): 검은 바위 터는 지도 동쪽 끝 너머에 따로 떨어진 큰 방이다. 걸어서는 못 가고, 터 어귀의 문으로 들어가면 옮겨진다 (boss-room.js).
+  //   LAIR는 방의 바닥과 둘레 벽 한 칸(보스 코드가 읽는다), ROOM.out은 화면에 보일 수 있는 범위, YARD_R은 옛 자리에 남은 터 어귀(문 앞 마당), ROCK_R은 문이 난 검은 바위
+  const FW = 190, LAIR = { x0: 151, y0: 38, x1: 186, y1: 63 }, YARD_R = { x0: 101, y0: 71, x1: 115, y1: 77 }, ROCK_R = { x0: 101, y0: 63, x1: 115, y1: 70 }, DOOR_R = { x0: 107, y0: 71, x1: 108, y1: 71 };
+  const ROOM = { zone: '검은 바위 터', gate: '검은 바위 문', landW: W, out: [148, 35, 190, 67], lair: LAIR, in: [169, 61.2], front: [108, 73.4], door: [108, 71], art: 'yeoksin-door',
+    decor: [['yeoksin-shrine', 169, 39.6, 1], ['yeoksin-wall-a', 156.2, 39.4, 1], ['yeoksin-wall-b', 181.8, 39.4, 1], ['yeoksin-wall-c', 151.7, 42.6], ['yeoksin-wall-c', 186.3, 42.6],
+      ['yeoksin-wall-c', 151.5, 47.4], ['yeoksin-wall-c', 186.5, 47.4], ['yeoksin-wall-c', 151.5, 52.2], ['yeoksin-wall-c', 186.5, 52.2], ['yeoksin-wall-c', 151.5, 57], ['yeoksin-wall-c', 186.5, 57], ['yeoksin-wall-c', 151.8, 61.6], ['yeoksin-wall-c', 186.2, 61.6],
+      ['yeoksin-cairn', 154.4, 42.4], ['yeoksin-cairn', 183.8, 60.2], ['yeoksin-altar', 163.4, 41], ['yeoksin-jeung', 175.4, 41], ['yeoksin-pots', 184, 42.6], ['yeoksin-jeung', 154, 60.4], ['yeoksin-pots', 162.4, 62.4], ['yeoksin-altar', 176.4, 62.4]] };
   const inR = (R, x, y) => x >= R.x0 && x <= R.x1 && y >= R.y0 && y <= R.y1;
-  const zoneOf = (x, y) => YARD.inside(x, y) ? '소금나루' : inR(LAIR, x, y) ? '검은 바위 터' : inR(PIER, x, y) ? '나루터' : y < 50 ? (x < 62 ? '염전' : '솔밭 모래') : (x < 61 ? '갯벌' : '갯바위');
+  const zoneOf = (x, y) => YARD.inside(x, y) ? '소금나루' : x >= W ? '검은 바위 터' : inR(DOOR_R, x, y) ? '검은 바위 문' : inR(YARD_R, x, y) ? '검은 바위 터 어귀' : inR(PIER, x, y) ? '나루터' : y < 50 ? (x < 62 ? '염전' : '솔밭 모래') : (x < 61 ? '갯벌' : '갯바위');
 
   // 큰길: [x0, y0, x1, y1] 폭 2칸. 마을 문 넷에서 나와 네 땅을 고리로 잇는다
   const ROADS = [
@@ -16,7 +23,7 @@
     [75, 48, 142, 49],                        // 동문 → 도깨비 장 가는 길 (아직 막힘)
     [61, 14, 126, 15], [125, 14, 126, 81],    // 솔밭 모래 고리
     [61, 80, 126, 81],                        // 갯바위 → 나루터 (고리)
-    [107, 48, 108, 58],                       // 동쪽 큰길 → 검은 바위 터 금줄
+    [107, 78, 108, 79],                       // 갯바위 남쪽 큰길 → 검은 바위 터 어귀의 금줄 (문이 남쪽을 보고 서 있다)
   ];
   // art: 새로 그린 집의 생김새 (towns-art.js). 바닷바람에 날리지 않게 새끼줄로 지붕을 동여맸다. 소금 곳간만 기와에 널벽이다
   const HOUSES = [
@@ -61,7 +68,7 @@
   const TIDE = { x1: 60, low: 86, high: 57 };                                          // 밀물: 갯벌에서 물이 low줄에서 high줄까지 올라온다
 
   function build(G, hash) { // 칸 지도 G(W×H)를 채운다
-    const set = (x, y, c) => { if (x >= 0 && y >= 0 && x < W && y < H) G[y * W + x] = c; }, get = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? T.TREE : G[y * W + x];
+    const set = (x, y, c) => { if (x >= 0 && y >= 0 && x < FW && y < H) G[y * FW + x] = c; }, get = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? T.TREE : G[y * FW + x];
     const sea = (x, y) => y >= 84 + Math.floor(hash(x >> 1, 71) * 2.6) || (y > 53 && x >= 136 + Math.floor(hash(83, y >> 1) * 2.6));
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       if (sea(x, y)) set(x, y, T.WATER);
@@ -69,11 +76,12 @@
       else if (y === 50 && hash(x, 50) < 0.85) set(x, y, T.ROCK);         // 북쪽 땅 | 바닷가: 돌둑. 군데군데 빈틈이 있다
       else if (x === 144 && y < 50) set(x, y, T.TREE);
     }
-    for (let y = LAIR.y0; y <= LAIR.y1; y++) for (let x = LAIR.x0; x <= LAIR.x1; x++) { // 검은 바위 터: 모서리가 둥근 바위 방
-      const dx = (x - 108) / 11.6, dy = (y - 67.5) / 9.1; set(x, y, dx ** 4 + dy ** 4 < 1 ? T.DIRT : T.ROCK); }
+    BROOM.carve(set, ROOM, H, T, (x, y) => y >= LAIR.y1 && x > LAIR.x0 + 2 && x < LAIR.x1 - 2 ? T.WATER : null); // 검은 바위 터: 남쪽은 바다와 맞닿는다 (밀물이 드는 쪽)
+    for (let y = ROCK_R.y0; y <= ROCK_R.y1; y++) for (let x = ROCK_R.x0; x <= ROCK_R.x1; x++) { const dx = (x - 108) / 8.2, dy = (y - 70.5) / 8.4; if (dx * dx + dy * dy < 1) set(x, y, T.ROCK); } // 문이 난 검은 바위
+    for (let y = YARD_R.y0; y <= YARD_R.y1; y++) for (let x = YARD_R.x0; x <= YARD_R.x1; x++) set(x, y, x === YARD_R.x0 || x === YARD_R.x1 || y === YARD_R.y1 ? T.ROCK : T.DIRT); // 터 어귀: 바위로 둘린 문 앞 마당
     for (const [a, b, c, d] of ROADS) for (let y = b; y <= d; y++) for (let x = a; x <= c; x++) set(x, y, T.PATH);
     for (let x = 58; x <= 65; x++) for (let y = 90; y <= 91; y++) set(x, y, T.PATH); // 나루터 끝 선착장
-    for (let x = 107; x <= 108; x++) set(x, 58, T.ROPE);
+    for (let x = 107; x <= 108; x++) set(x, YARD_R.y1, T.ROPE);
     YARD.place(set);
     for (const h of HOUSES) for (let y = h.y; y < h.y + h.h; y++) for (let x = h.x; x < h.x + h.w; x++) set(x, y, T.HOUSE);
     set(BOARD[0], BOARD[1], T.BOARD); set(WELL[0], WELL[1], T.WELL);
@@ -101,6 +109,18 @@
   }
   // 구운 바닥 위에 더 그리는 것 (지도를 만들 때 한 번). f(색, x, y, 너비, 높이)는 낮은 해상도 픽셀, 칸 하나가 LP
   function paint(f, LP, hash, at) {
+    // 검은 바위 터의 바닥 (BOSS-ROOM-001): 젖은 검은 갯바위 너럭. 넓적한 판 사이로 틈이 지고, 바다와 닿는 남쪽은 물기가 번들거린다
+    for (let y = LAIR.y0; y <= LAIR.y1; y++) for (let x = LAIR.x0; x <= LAIR.x1; x++) {
+      if (at(x, y) !== T.DIRT) continue; const X = x * LP, Y = y * LP, h = hash(x * 3 + 1, y * 5 + 2), wet = Math.max(0, (y - (LAIR.y1 - 5)) / 5);
+      f(['#4a4548', '#514b4e', '#57514f', '#4e4a50'][Math.floor(h * 4)], X, Y, LP, LP);
+      for (let k = 0; k < 5; k++) { const a = Math.floor(hash(x * 7 + k, y * 3) * 13), b = Math.floor(hash(x, y * 7 + k * 5) * 14); f(k % 2 ? '#5f5856' : '#423d42', X + a, Y + b, 2 + k % 2, 1); }
+      const bx = x >> 1, by = (y + (bx % 2)) >> 1, right = ((x + 1) >> 1) !== bx, down = ((y + 1 + (bx % 2)) >> 1) !== by; // 두 칸짜리 판의 틈
+      if (right && hash(bx, by + 40) < 0.8) { f('#2e2a30', X + 15, Y, 1, LP); f('#655e5c', X + 14, Y + 1, 1, LP - 3); }
+      if (down && hash(bx + 40, by) < 0.8) { f('#2e2a30', X, Y + 15, LP, 1); f('#655e5c', X + 1, Y + 14, LP - 3, 1); }
+      if (h < 0.035) { f('#39414a', X + 3, Y + 7, 10, 3); f('#39414a', X + 5, Y + 6, 6, 5); f('#44525c', X + 5, Y + 8, 6, 1); f('#6e868e', X + 6, Y + 7, 2, 1); } // 고인 물
+      else if (h > 0.93) for (let k = 0; k < 4; k++) f('#c8ccc0', X + 3 + Math.floor(hash(x + k, y) * 10), Y + 4 + Math.floor(hash(x, y + k) * 9), 1, 1); // 따개비
+      if (wet > 0) { for (let k = 0; k < 16; k += 2) if (hash(x * 16 + k, y * 2) < wet * 0.8) f('#3d5562', X + k, Y + Math.floor(hash(x + k, y * 9) * 15), 2, 1); if (at(x, y + 1) === T.WATER) { f('#2f4a58', X, Y + 12, LP, 4); f('#9ab8c0', X + Math.floor(h * 8), Y + 12, 5, 1); if (h > 0.5) f('#3a5a3a', X + 3, Y + 9, 2, 4); } }
+    }
     for (const [a, b, w, h] of PANS) { // 소금판: 흙 둑 안에 얕은 물, 가장자리와 군데군데 흰 소금
       f('#5c4e38', a * LP - 2, b * LP - 2, w * LP + 4, h * LP + 4); f('#94805c', a * LP - 1, b * LP - 1, w * LP + 2, h * LP + 2);
       for (let py = 0; py < h; py += 3) for (let pxx = 0; pxx < w; pxx += 4) {
@@ -155,10 +175,10 @@
     { id: 'reef10', title: '갯바위 길 트기', lv: 20, text: '갯바위의 요괴를 10마리 물리치세요', kind: 'kill', zone: '갯바위', n: 10, at: [92, 54], xpF: 0.05, gold: 200, gear: 2 },
     { id: 'ferry1', title: '약 실은 나룻배', lv: 20, text: '나루터에서 배를 타고 약을 지켜 오세요', kind: 'ferry', n: 1, at: WORK.ferry, xpF: 0.04, gold: 200, potions: 4 },
     { id: 'mask5', title: '대문마다 처용 얼굴', lv: 21, text: '마을 다섯 집 대문에 처용 얼굴을 그리세요', kind: 'mask', n: 5, at: WORK.mask[0], xpF: 0.04, gold: 210, ward: true },
-    { id: 'yeoksin', title: '역신 토벌', lv: 21, text: '검은 바위 터의 역신 물리치기 (나무가 잘 들어요)', kind: 'raid', boss: 'yeoksin', n: 1, at: [108, 57], xpF: 0, gold: 0 },
+    { id: 'yeoksin', title: '역신 토벌', lv: 21, text: '검은 바위 터의 역신 물리치기 (나무가 잘 들어요)', kind: 'raid', boss: 'yeoksin', n: 1, at: [108, 78], xpF: 0, gold: 0 },
   ];
-  const LAIR_GATES = [[101, 63], [114, 63], [101, 72], [114, 72]];                                       // 처용의 얼굴을 펼치는 돌문
-  const BOSS = { key: 'yeoksin', name: '역신', type: '물', lv: 21, xpF: 0.06, gold: 700, at: [107, 67], // 움직임은 boss-yeoksin.js
+  const LAIR_GATES = [[159, 44], [178, 44], [159, 56], [178, 56]];                                       // 처용의 얼굴을 펼치는 돌문
+  const BOSS = { key: 'yeoksin', name: '역신', type: '물', lv: 21, xpF: 0.06, gold: 700, at: [168, 49], // 움직임은 boss-yeoksin.js
     attacks: [
       { name: '병 옮기기', from: 1, shape: 'front', r: 140, dur: 1.0, mult: 1.8, when: '대상이 210px 안' },
       { name: '부스럼 뿌리기', from: 1, shape: 'circle', r: 82, dur: 1.15, mult: 1.4, when: '사람마다 발밑에 하나' },
@@ -285,14 +305,14 @@
   }
   const px = ([x, y]) => ({ x: x * 48, y: y * 48 });
   const dokOpen = () => !!(state.bossWon.yeoksin && state.bossWon.bulgae); // 도깨비 장은 앞의 두 마을을 구한 뒤에 열린다
-  const fogBank = (cx, cy, t) => { if (dokOpen() || state.p.x < 118 * 48) return; ctx.save(); for (let i = 0; i < 12; i++) { ctx.globalAlpha = 0.5; ctx.drawImage(glowSpr(226, 234, 240), 6700 + (i % 3) * 70 + Math.sin(t * 0.4 + i) * 24, 1960 + i * 60, 420, 260); } ctx.restore(); }; // 막힌 길 끝의 안개
-  const region = { id: 'sogeum', town: '소금나루', OX: 0, OY: 0, MW: W, MH: H, START: px(START), HOUSES, yard: YARD, BOARD, WELL, TENTS: [], HEALER: px(HEALER), NPCS: NPCS.map(n => ({ ...n, ...px(n.at) })), SIGHTS, HERB_SPOTS: [], BUL_PILES: [], PROPS: [], PACKS, bots: false, view: [61, 50], sea: true, xpCap: 21, xpKeep: true, over: fogBank,
-    zoneOf, build, paint, safe: new Set(['소금나루', '검은 바위 터', '나루터']), ropes: [{ x: 108, y: 59 }], lair: { zone: '검은 바위 터', open: '검은 바위 터의 금줄이 풀렸다', chat: '검은 바위 터의 금줄이 풀렸습니다! 갯바위 가운데로 가세요' }, SACKS, drawFind, BOSS, LAIR, LAIR_GATES, bossKey: 'yeoksin', PLAY: window.PLAY_SOGEUM, TIDE, KETTLES,
-    goalAt: { '갯벌': [36, 66, '갯벌'], yeoksin: [108, 57, '검은 바위 터'] },
+  const fogBank = (cx, cy, t) => { if (dokOpen() || state.p.x < 118 * 48 || state.p.x > W * 48) return; ctx.save(); for (let i = 0; i < 12; i++) { ctx.globalAlpha = 0.5; ctx.drawImage(glowSpr(226, 234, 240), 6700 + (i % 3) * 70 + Math.sin(t * 0.4 + i) * 24, 1960 + i * 60, 420, 260); } ctx.restore(); }; // 막힌 길 끝의 안개
+  const region = { id: 'sogeum', town: '소금나루', OX: 0, OY: 0, MW: FW, MH: H, ROOM, cave: (x, y) => x >= W, START: px(START), HOUSES, yard: YARD, BOARD, WELL, TENTS: [], HEALER: px(HEALER), NPCS: NPCS.map(n => ({ ...n, ...px(n.at) })), SIGHTS, HERB_SPOTS: [], BUL_PILES: [], PROPS: [], PACKS, bots: false, view: [61, 50], sea: true, xpCap: 21, xpKeep: true, over: fogBank,
+    zoneOf, build, paint, safe: new Set(['소금나루', '검은 바위 터', '검은 바위 터 어귀', '검은 바위 문', '나루터']), ropes: [{ x: 108, y: 78 }], lair: { zone: '검은 바위 터', open: '검은 바위 터의 금줄이 풀렸다', chat: '검은 바위 터의 금줄이 풀렸습니다! 갯바위 남쪽 큰길에서 올라가세요' }, SACKS, drawFind, BOSS, LAIR, LAIR_GATES, bossKey: 'yeoksin', PLAY: window.PLAY_SOGEUM, TIDE, KETTLES,
+    goalAt: { '갯벌': [36, 66, '갯벌'], yeoksin: [108, 78, '검은 바위 터'] },
     finds: { bits: { name: '부적 조각', col: '#e8c090', done: '부적 조각을 다 모았다 · 해녀에게 보여 주세요' }, sams: { npc: 'haenyeo', name: '전복', col: '#9cf0e0', done: '전복을 다 땄다 · 해녀에게 돌아가세요' }, sacks: { npc: 'sogeumjang', name: '소금 가마', col: '#ffffff', done: '소금 가마를 다 찾았다 · 소금 장수에게 돌아가세요' } },
     exits: [{ to: 'jeojat', hit: (x, y) => y < 2.2 && x > 58 && x < 66, at: [32, 86.5], how: '대숲으로 넘어간다', tag: ['저잣거리 가는 길', 62, 5] }, { to: 'dokjang', hit: (x, y) => x > (dokOpen() ? 142.8 : 141.4) && y > 45 && y < 52, stop: 141.4, east: true, at: [3.2, 49.2], how: '안개 속으로 들어간다', need: dokOpen, why: '짙은 안개가 길을 막는다. 역신과 불개를 물리치면 걷힌다', tag: ['도깨비 장 가는 길', 139, 48] }],
-    dirt: new Set(['소금나루', '검은 바위 터', '나루터']), pal: { '염전': 'salt', '솔밭 모래': 'sand', '갯벌': 'mud', '갯바위': 'reef', '나루터': 'mud', '검은 바위 터': 'reef', '소금나루': 'sand' },
+    dirt: new Set(['소금나루', '검은 바위 터', '검은 바위 터 어귀', '검은 바위 문', '나루터']), pal: { '염전': 'salt', '솔밭 모래': 'sand', '갯벌': 'mud', '갯바위': 'reef', '나루터': 'mud', '검은 바위 터': 'reef', '검은 바위 터 어귀': 'reef', '검은 바위 문': 'reef', '소금나루': 'sand' },
     kinds: { '염전': ['toad', 'datbal'], '갯벌': ['jangja', 'water'], '솔밭 모래': ['singiru', 'gangcheol', 'datbal'], '갯바위': ['ineo', 'sondol'] }, zoneLv: { '염전': 17, '갯벌': 18, '솔밭 모래': 19, '갯바위': 20 },
-    box: { '소금나루': [38, 31, 83, 70], '염전': [0, 0, 63, 51], '솔밭 모래': [60, 0, 146, 51], '갯벌': [0, 49, 63, 92], '갯바위': [60, 49, 144, 92], '나루터': [46, 70, 78, 95], '검은 바위 터': [93, 55, 124, 80] } };
+    box: { '소금나루': [38, 31, 83, 70], '염전': [0, 0, 63, 51], '솔밭 모래': [60, 0, 146, 51], '갯벌': [0, 49, 63, 92], '갯바위': [60, 49, 144, 92], '나루터': [46, 70, 78, 95], '검은 바위 터': [148, 35, 190, 67], '검은 바위 터 어귀': [93, 58, 124, 84], '검은 바위 문': [93, 58, 124, 84] } };
   window.REGION_SOGEUM = { region, id: 'sogeum', name: '소금나루', lv: [17, 21], w: W, h: H, T, TOWN: YARD.box, LAIR, PIER, ROADS, HOUSES, BOARD, WELL, START, EXIT, NPCS, HEALER, SIGHTS, PANS, KETTLES, TIDE, zoneOf, build, YOKAI, EVOLVE, QUESTS, STORY, ERRANDS, BITS, SAMS, SACKS, WORK, BOSS, POSTS: [], LAIR_POSTS: [], SMALLTALK, PACKS };
 })();

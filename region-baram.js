@@ -3,9 +3,12 @@
 // 자리는 모두 이 지역만의 칸 좌표다: 왼쪽 위가 (0, 0), 크기 146×102. 둘레는 모두 바다이고, 소금나루에서 배로만 온다.
 (() => {
   const T = { GRASS: 0, PATH: 1, DIRT: 2, WATER: 3, TREE: 4, WALL: 5, HOUSE: 6, FENCE: 7, STONE: 8, ROCK: 9, BOARD: 11, WELL: 12, TENT: 13, ROPE: 14, DAM: 19 }; // index.html의 TL과 같은 번호. DAM: 돌담 (yards.js)
-  const W = 146, H = 102, LAIR = { x0: 104, y0: 10, x1: 127, y1: 30 }, PIER = { x0: 18, y0: 88, x1: 32, y1: 98 };
+  const W = 146, H = 102, OLD = { x0: 104, y0: 10, x1: 127, y1: 30 }, PIER = { x0: 18, y0: 88, x1: 32, y1: 98 };
+  // 보스 방 (BOSS-ROOM-001): 큰 뱀의 굴는 지도 동쪽 끝 너머의 큰 방이다. 옛 자리(OLD)는 문 앞 마당으로 남고, 그 안의 문 바위에 난 문으로 들어간다 (boss-room.js)
+  const { FW, LAIR, ROOM, mv, zoneOf: roomZone } = BROOM_PLAN.plan(W, OLD, { sx: 1.1, sy: 1.05, /* 장치 사이 거리는 예전과 비슷하게 (넓히면 싸움이 길어진다) */ zone: '큰 뱀의 굴', gate: '큰 뱀의 굴 문', yard: '큰 뱀의 굴 어귀', art: 'keunbaem-door', y0: 7 });
+  BROOM_PLAN.dress(ROOM, 'keunbaem', ['skin', 'altar', 'skin', 'altar']); ROOM.look = 'keunbaem';
   const inR = (R, x, y) => x >= R.x0 && x <= R.x1 && y >= R.y0 && y <= R.y1;
-  const zoneOf = (x, y) => YARD.inside(x, y) ? '바람섬' : inR(LAIR, x, y) ? '큰 뱀의 굴' : inR(PIER, x, y) ? '섬 나루터' : y < 53 + Math.sin(x * 0.33) * 1.3 + Math.sin(x * 0.81) * 0.7 ? (x < 75.5 + Math.sin(y * 0.42) * 1.5 ? '억새 오름' : '곶자왈') : (x < 62 + Math.sin(y * 0.36) * 2.4 + Math.sin(y * 0.9) ? '검은 바당' : '돌담밭');
+  const zoneOf = (x, y) => YARD.inside(x, y) ? '바람섬' : roomZone(x, y) || (inR(PIER, x, y) ? '섬 나루터' : y < 53 + Math.sin(x * 0.33) * 1.3 + Math.sin(x * 0.81) * 0.7 ? (x < 75.5 + Math.sin(y * 0.42) * 1.5 ? '억새 오름' : '곶자왈') : (x < 62 + Math.sin(y * 0.36) * 2.4 + Math.sin(y * 0.9) ? '검은 바당' : '돌담밭'));
 
   // 큰길: [x0, y0, x1, y1] 폭 2칸. 마을 문 넷에서 나와 네 땅을 고리로 잇는다
   const ROADS = [
@@ -88,11 +91,11 @@
 
   let REEDS = []; // 억새: 줄마다 [칸 x, 어긋남 x, y, 모양]
   function build(G, hash) { // 칸 지도 G(W×H)를 채운다
-    const set = (x, y, c) => { if (x >= 0 && y >= 0 && x < W && y < H) G[y * W + x] = c; }, get = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? T.WATER : G[y * W + x];
+    const set = (x, y, c) => { if (x >= 0 && y >= 0 && x < FW && y < H) G[y * FW + x] = c; }, get = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? T.WATER : G[y * FW + x];
     const sea = (x, y) => (y > 91 && x > 25 && x < 41) || x < 3 || y < 3 || x > W - 4 || y > H - 4 || ((x - 72.5) / 67) ** 4 + ((y - 50.5) / 44) ** 4 + 0.09 * Math.sin(x * 0.31 + 1) + 0.08 * Math.sin(y * 0.37 + 2) + 0.05 * Math.sin((x - y) * 0.62) > 1;
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (sea(x, y)) set(x, y, T.WATER);
     for (const [a, b, rx, ry] of POOLS) for (let y = b - 3; y <= b + 3; y++) for (let x = a - 4; x <= a + 4; x++) if (((x - a) / rx) ** 2 + ((y - b) / ry) ** 2 < 1) set(x, y, T.WATER);
-    for (let y = LAIR.y0; y <= LAIR.y1; y++) for (let x = LAIR.x0; x <= LAIR.x1; x++) { const dx = (x - 115.5) / 11.2, dy = (y - 19.6) / 9.4; set(x, y, dx ** 4 + dy ** 4 < 1 ? T.DIRT : T.ROCK); } // 큰 뱀의 굴: 바위로 둘린 방
+    for (let y = OLD.y0; y <= OLD.y1; y++) for (let x = OLD.x0; x <= OLD.x1; x++) { const dx = (x - 115.5) / 11.2, dy = (y - 19.6) / 9.4; set(x, y, dx ** 4 + dy ** 4 < 1 ? T.DIRT : T.ROCK); } // 큰 뱀의 굴: 바위로 둘린 방
     { // 돌담밭: 밭마다 오른쪽이나 아래쪽 담 하나는 꼭 트여 있어 어디든 이어진다
       const { x0, y0, w, h, nx, ny } = FIELD, wall = (x, y) => { if (get(x, y) === T.GRASS && zoneOf(x, y) === '돌담밭' && !(x > 50 && x < 96 && y < 71)) set(x, y, T.DAM); };
       for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const X = x0 + i * w, Y = y0 + j * h, r = hash(i + 5, j + 50) < 0.5, gapR = r || hash(i + 9, j + 70) < 0.45, gapB = !r || hash(i + 13, j + 90) < 0.45, gy = Y + 2 + Math.floor(hash(i, j + 7) * 3), gx = X + 2 + Math.floor(hash(i + 3, j) * 5);
@@ -102,6 +105,7 @@
     for (const [a, b, c, d] of ROADS) for (let y = b; y <= d; y++) for (let x = a; x <= c; x++) set(x, y, T.PATH);
     for (let y = 94; y <= 96; y++) for (let x = 20; x <= 29; x++) set(x, y, T.PATH);  // 나루터 끝 선착장
     for (let x = 115; x <= 116; x++) { set(x, 30, T.ROPE); set(x, 29, T.DIRT); set(x, 28, T.DIRT); }
+    BROOM.carve(set, ROOM, H, T); BROOM.rock(set, ROOM, T);
     YARD.place(set);
     for (const h of HOUSES) for (let y = h.y; y < h.y + h.h; y++) for (let x = h.x; x < h.x + h.w; x++) set(x, y, T.HOUSE);
     set(BOARD[0], BOARD[1], T.BOARD); set(WELL[0], WELL[1], T.WELL);
@@ -113,7 +117,7 @@
       else if (S.k === 'ruin') { if (Math.abs(dx) <= 3 && Math.abs(dy) <= 2) set(x, y, (Math.abs(dx) === 3 || Math.abs(dy) === 2) && hash(x, y + 9) < 0.7 && !(dy === 2 && Math.abs(dx) <= 1) ? T.DAM : T.STONE); }
     }
     { const [a, b] = WORK.pen; for (let y = b - 5; y <= b + 4; y++) for (let x = a - 4; x <= a + 4; x++) if (get(x, y) === T.DAM) set(x, y, T.GRASS); } // 조랑말 우리 자리
-    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (get(x, y) !== T.GRASS && get(x, y) !== T.PATH && !YARD.inside(x, y) && !inR(LAIR, x, y) && onWay(x + 0.5, y + 0.5, 1.6)) set(x, y, T.GRASS); // 바람길은 막히지 않는다
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (get(x, y) !== T.GRASS && get(x, y) !== T.PATH && !YARD.inside(x, y) && !inR(OLD, x, y) && onWay(x + 0.5, y + 0.5, 1.6)) set(x, y, T.GRASS); // 바람길은 막히지 않는다
     const clear = [...PACKS.map(p => [p[4], p[5]]), ...WORK_AT, ...BITS, ...SAMS, ...TOOLS, ...BOMAL, ...SIGHTS.flatMap(S => [[S.x, S.y], [S.x - 3, S.y - 3], [S.x + 3, S.y - 3], [S.x - 3, S.y + 3], [S.x + 3, S.y + 3]])];
     REEDS = Array.from({ length: H }, () => []);
     for (const [x, y, n, down] of [[37, 19, 4], [56, 18, 4], [21, 27, 3, 1], [46, 41, 4], [13, 41, 3, 1], [61, 11, 3, 1], [39, 15, 4], [21, 48, 4], [57, 33, 3, 1], [30, 26, 4], [82, 25, 4], [99, 22, 3, 1], [111, 39, 4], [127, 40, 3, 1], [137, 30, 3, 1], [91, 31, 3], [118, 48, 4]]) for (let i = 0; i < n; i++) { const X = x + (down ? 0 : i), Y = y + (down ? i : 0); if (get(X, Y) === T.GRASS && !onWay(X + 0.5, Y + 0.5, 2.2)) set(X, Y, T.DAM); } // 바람막이 돌담: 그슨새를 꾀어 떨어뜨리는 곳
@@ -256,9 +260,9 @@
     { id: 'wood12', title: '곶자왈 헤치기', lv: 40, text: '곶자왈의 요괴를 12마리 물리치세요', kind: 'kill', zone: '곶자왈', n: 12, at: [104, 36], xpF: 0.16, gold: 700, ward: true },
     { id: 'keunbaem', title: '굴의 큰 뱀', lv: 41, text: '큰 뱀의 굴에서 큰 뱀 물리치기 (불이 잘 들어요)', kind: 'raid', boss: 'keunbaem', n: 1, at: [115.5, 31], xpF: 0, gold: 0 },
   ];
-  const LAIR_VENTS = [[115.5, 12.5], [115.5, 26.5]];                     // 막힌 바람구멍 둘
-  const LAIR_GATES = [[107, 16], [123, 16], [107, 24], [123, 24]];     // 뱀이 드나드는 구멍 넷
-  const BOSS = { key: 'keunbaem', name: '큰 뱀', type: '나무', lv: 41, xpF: 0.18, gold: 2600, at: [115.5, 17] }; // 움직임은 boss-keunbaem.js
+  const LAIR_VENTS = [[115.5, 12.5], [115.5, 26.5]].map(([x, y]) => mv(x, y));                     // 막힌 바람구멍 둘
+  const LAIR_GATES = [[107, 16], [123, 16], [107, 24], [123, 24]].map(([x, y]) => mv(x, y));     // 뱀이 드나드는 구멍 넷
+  const BOSS = { key: 'keunbaem', name: '큰 뱀', type: '나무', lv: 41, xpF: 0.18, gold: 2600, at: mv(115.5, 17) }; // 움직임은 boss-keunbaem.js
   const STORY = [
     { npc: 'samchun', title: '바람에 갇힌 섬', hint: '검은 바당에서 빈 보말 껍데기를 주워 돌챙이 할아버지에게 보이세요', goal: { kind: 'bit', n: 3 }, lines: [
       '이 바람에 어떻게 오셨어요? 벌써 보름째 한 번도 멎지를 않아요. 바다에 못 나가니 다들 갇힌 셈이죠.',
@@ -355,15 +359,15 @@
   };
   const drawPot = (x, y, t) => drawKettle(x, y, t, 0); // 치유: 전복죽 솥
   const px = ([x, y]) => ({ x: x * 48, y: y * 48 });
-  const region = { id: 'baram', town: '바람섬', OX: 0, OY: 0, MW: W, MH: H, START: px(START), HOUSES, yard: YARD, BOARD, WELL, TENTS: [], HEALER: px(HEALER), NPCS: NPCS.map(n => ({ ...n, ...px(n.at) })), SIGHTS, HERB_SPOTS: [], BUL_PILES: [], PROPS: [], PACKS, bots: false, view: [73, 52], sea: true, grassy: true, tallWalls: true, xpCap: 42,
-    zoneOf, build, paint, scenery, over, hud, pace, lean, ride, tick, feast, solid, TOOLS, BOMAL, drawFind, windAt, DIR, WAYS, WORK, cave: (x, y) => inR(LAIR, x, y), safe: new Set(['바람섬', '큰 뱀의 굴', '섬 나루터']), ropes: [{ x: 116, y: 31 }], BOSS, LAIR, LAIR_GATES, LAIR_VENTS, bossKey: 'keunbaem', PLAY: window.PLAY_BARAM,
+  const region = { id: 'baram', town: '바람섬', OX: 0, OY: 0, MW: FW, MH: H, ROOM, START: px(START), HOUSES, yard: YARD, BOARD, WELL, TENTS: [], HEALER: px(HEALER), NPCS: NPCS.map(n => ({ ...n, ...px(n.at) })), SIGHTS, HERB_SPOTS: [], BUL_PILES: [], PROPS: [], PACKS, bots: false, view: [73, 52], sea: true, grassy: true, tallWalls: true, xpCap: 42,
+    zoneOf, build, paint, scenery, over, hud, pace, lean, ride, tick, feast, solid, TOOLS, BOMAL, drawFind, windAt, DIR, WAYS, WORK, cave: (x, y) => x >= W, safe: new Set(['바람섬', '큰 뱀의 굴', '섬 나루터', '큰 뱀의 굴 어귀', '큰 뱀의 굴 문']), ropes: [{ x: 116, y: 31 }], BOSS, LAIR, LAIR_GATES, LAIR_VENTS, bossKey: 'keunbaem', PLAY: window.PLAY_BARAM,
     lair: { zone: '큰 뱀의 굴', open: '큰 뱀의 굴 금줄이 풀렸다', chat: '큰 뱀의 굴 금줄이 풀렸습니다! 곶자왈 안쪽으로 가세요' },
     healer: { name: '전복죽 솥 · 치유', say: '따끈한 전복죽에 기운이 돌아왔다 (동료도 회복, 중급 약재 2개까지 채움)', draw: drawPot },
     boost: { water: [4, 1.7, 110], eoduk: [2.6, 1.7, 112] }, // 저잣거리 요괴를 이 지역에 맞게: [체력 배율, 공격 배율, 경험치]
     finds: { bits: { name: '빈 보말 껍데기', col: '#e8dcc8', done: '빈 껍데기를 다 모았다 · 돌챙이 할아버지에게 보여 주세요' }, sams: { npc: 'samchun', name: '테왁', col: '#ffb070', done: '테왁을 다 찾았다 · 해녀 삼춘에게 돌아가세요' }, tools: { npc: 'dolchaengi', name: '정', col: '#d8e0ec', done: '정을 다 찾았다 · 돌챙이 할아버지에게 돌아가세요' }, bomal: { npc: 'halmang', name: '살찐 보말', col: '#b8d0a8', done: '보말을 다 주웠다 · 할머니에게 돌아가세요' } },
     goalAt: { '억새 오름': [44, 32, '억새 오름'], '돌담밭': [105, 61, '돌담밭'], keunbaem: [116, 32, '큰 뱀의 굴'] },
-    exits: [], dirt: new Set(['바람섬', '큰 뱀의 굴']), pal: { '검은 바당': 'black', '억새 오름': 'reed', '돌담밭': 'batdam', '곶자왈': 'gotjawal', '섬 나루터': 'black', '큰 뱀의 굴': 'black', '바람섬': 'batdam' },
+    exits: [], dirt: new Set(['바람섬', '큰 뱀의 굴', '큰 뱀의 굴 어귀', '큰 뱀의 굴 문']), pal: { '검은 바당': 'black', '억새 오름': 'reed', '돌담밭': 'batdam', '곶자왈': 'gotjawal', '섬 나루터': 'black', '큰 뱀의 굴': 'black', '큰 뱀의 굴 어귀': 'black', '큰 뱀의 굴 문': 'black', '바람섬': 'batdam' },
     kinds: { '검은 바당': ['oenun', 'water'], '억새 오름': ['geuseunsae', 'saette'], '돌담밭': ['oenun', 'dochaebi', 'saette'], '곶자왈': ['dochaebi', 'geuseunsae', 'samdu'] }, zoneLv: { '검은 바당': 30, '억새 오름': 33, '돌담밭': 36, '곶자왈': 39 },
-    box: { '바람섬': [50, 31, 96, 71], '검은 바당': [0, 50, 64, 102], '섬 나루터': [6, 78, 46, 102], '억새 오름': [0, 0, 76, 54], '돌담밭': [60, 50, 146, 102], '곶자왈': [72, 0, 146, 54], '큰 뱀의 굴': [100, 6, 131, 34] } };
+    box: { '바람섬': [50, 31, 96, 71], '검은 바당': [0, 50, 64, 102], '섬 나루터': [6, 78, 46, 102], '억새 오름': [0, 0, 76, 54], '돌담밭': [60, 50, 146, 102], '곶자왈': [72, 0, 146, 54], '큰 뱀의 굴': ROOM.out, '큰 뱀의 굴 어귀': [100, 6, 131, 34], '큰 뱀의 굴 문': [100, 6, 131, 34] } };
   window.REGION_BARAM = { region, DIR, id: 'baram', name: '바람섬', lv: [30, 42], w: W, h: H, T, TOWN: YARD.box, LAIR, ROADS, HOUSES, BOARD, WELL, START, EXIT, NPCS, HEALER, SIGHTS, WAYS, zoneOf, build, YOKAI, EVOLVE, QUESTS, STORY, ERRANDS, BITS, SAMS, WORK, BOSS, POSTS: [], LAIR_POSTS: [], SMALLTALK, PACKS };
 })();

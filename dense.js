@@ -6,7 +6,7 @@ window.DENSE = (() => {
   const LIST = 'idles acts walks roars dives'.split(' '), NAME = { idles: 'idle', acts: 'atk', walks: 'walk', roars: 'roar', dives: 'dive' };
   const SHEETS = new Map(); // '요괴 몇 번째 촘촘함' → { c: 그림 판, by: 색 → 한 가지 색 판 }
   const on = !new URLSearchParams(location.search).has('coarse'); // ?coarse: 원래 그림과 견줄 때
-  const data = k => { for (const Y of [window.YO14, window.YO15, window.YO16]) if (Y && Y[k]) return Y[k]; return null; };
+  const data = k => { for (const Y of [window.YO14, window.YO15, window.YO16, window.YO17]) if (Y && Y[k]) return Y[k]; return null; };
   let ok = true; // 무손실 WebP를 못 읽는 브라우저면 원래 그림으로
   const board = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
   /** 요괴 k의 i번째 판. 처음 부를 때 풀기 시작하고, 다 풀릴 때까지는 null */

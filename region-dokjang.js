@@ -3,9 +3,12 @@
 // 자리는 모두 이 지역만의 칸 좌표다: 왼쪽 위가 (0, 0), 크기 146×102. 놀이는 play-dokjang.js, 보스 금돼지는 boss-geumdwaeji.js.
 (() => {
   const T = { GRASS: 0, PATH: 1, DIRT: 2, WATER: 3, TREE: 4, WALL: 5, HOUSE: 6, FENCE: 7, STONE: 8, ROCK: 9, BOARD: 11, WELL: 12, TENT: 13, ROPE: 14 }; // index.html의 TL과 같은 번호
-  const W = 146, H = 102, LAIR = { x0: 102, y0: 8, x1: 126, y1: 27 }, SPLIT = 46, CAVE = 66; // CAVE: 여기부터 동쪽 위는 바위 속 굴
+  const W = 146, H = 102, OLD = { x0: 102, y0: 8, x1: 126, y1: 27 }, SPLIT = 46, CAVE = 66; // CAVE: 여기부터 동쪽 위는 바위 속 굴
+  // 보스 방 (BOSS-ROOM-001): 금돼지 터는 지도 동쪽 끝 너머의 큰 방이다. 옛 자리(OLD)는 문 앞 마당으로 남고, 그 안의 문 바위에 난 문으로 들어간다 (boss-room.js)
+  const { FW, LAIR, ROOM, mv, zoneOf: roomZone } = BROOM_PLAN.plan(W, OLD, { zone: '금돼지 터', gate: '금돼지 터 문', yard: '금돼지 터 어귀', art: 'geumdwaeji-door', y0: 4 });
+  BROOM_PLAN.dress(ROOM, 'geumdwaeji', ['chest', 'jars', 'shoes', 'straps']); ROOM.look = 'geumdwaeji';
   const inR = (R, x, y) => x >= R.x0 && x <= R.x1 && y >= R.y0 && y <= R.y1;
-  const zoneOf = (x, y) => YARD.inside(x, y) ? '도깨비 장' : inR(LAIR, x, y) ? '금돼지 터' : y > SPLIT ? (x < 62 ? '안개 벌' : '메밀밭') : (x < 62 ? '버려진 절' : '황금 굴');
+  const zoneOf = (x, y) => YARD.inside(x, y) ? '도깨비 장' : roomZone(x, y) || (y > SPLIT ? (x < 62 ? '안개 벌' : '메밀밭') : (x < 62 ? '버려진 절' : '황금 굴'));
 
   // 큰길: [x0, y0, x1, y1] 폭 2칸. 서쪽 끝에서 들어와 마을 문 넷에서 네 땅으로 나간다
   const ROADS = [
@@ -83,10 +86,10 @@
 
   const wob = a => 1 + 0.07 * Math.sin(a * 3 + 1) + 0.05 * Math.sin(a * 5 + 2.4);
   const inEll = (x, y, cx, cy, rx, ry) => { const dx = (x - cx) / rx, dy = (y - cy) / ry; return Math.hypot(dx, dy) / wob(Math.atan2(dy, dx)); }; // 1보다 작으면 안쪽
-  const cave = (x, y) => x >= CAVE && y <= SPLIT && !YARD.inside(x, y);
+  const cave = (x, y) => x >= W || (x >= CAVE && y <= SPLIT && !YARD.inside(x, y));
 
   function build(G, hash) { // 칸 지도 G(W×H)를 채운다
-    const set = (x, y, c) => { if (x >= 0 && y >= 0 && x < W && y < H) G[y * W + x] = c; }, get = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? T.TREE : G[y * W + x];
+    const set = (x, y, c) => { if (x >= 0 && y >= 0 && x < FW && y < H) G[y * FW + x] = c; }, get = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? T.TREE : G[y * FW + x];
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       if (cave(x, y) || (y === SPLIT + 1 && x >= CAVE + 9)) set(x, y, T.ROCK);
       else if (x === 0 || y === 0 || x === W - 1 || y === H - 1) set(x, y, T.TREE);
@@ -95,13 +98,14 @@
     for (const [a, b, rx, ry] of HALLS) for (let y = Math.floor(b - ry * 1.3); y <= b + ry * 1.3; y++) for (let x = Math.floor(a - rx * 1.3); x <= a + rx * 1.3; x++) if (cave(x, y) && x < W - 1 && y > 0 && inEll(x + 0.5, y + 0.5, a + 0.5, b + 0.5, rx, ry) < 1) set(x, y, T.GRASS);
     for (const [a, b, c, d] of TUNNELS) for (let y = b - 1; y <= d + 1; y++) for (let x = a - 1; x <= c + 1; x++) if (get(x, y) === T.ROCK) set(x, y, T.GRASS);
     for (const [a, b, rx, ry] of PONDS) for (let y = Math.floor(b - ry * 1.3); y <= b + ry * 1.3; y++) for (let x = Math.floor(a - rx * 1.3); x <= a + rx * 1.3; x++) if (inEll(x + 0.5, y + 0.5, a + 0.5, b + 0.5, rx, ry) < 1) set(x, y, T.WATER);
-    for (let y = LAIR.y0; y <= LAIR.y1; y++) for (let x = LAIR.x0; x <= LAIR.x1; x++) { // 금돼지 터: 모서리가 둥근 바위 방
+    for (let y = OLD.y0; y <= OLD.y1; y++) for (let x = OLD.x0; x <= OLD.x1; x++) { // 금돼지 터: 모서리가 둥근 바위 방
       const dx = (x - 114) / 11.6, dy = (y - 17.5) / 9.1; set(x, y, dx ** 4 + dy ** 4 < 1 ? T.GRASS : T.ROCK); }
     for (const [a, b, c, d] of [...ROADS, ...TUNNELS]) for (let y = b; y <= d; y++) for (let x = a; x <= c; x++) set(x, y, T.PATH);
-    for (let x = 112; x <= 115; x++) set(x, LAIR.y1, x === 113 || x === 114 ? T.ROPE : T.ROCK);
+    for (let x = 112; x <= 115; x++) set(x, OLD.y1, x === 113 || x === 114 ? T.ROPE : T.ROCK);
     for (let y = 18; y <= 35; y++) for (let x = 30; x <= 51; x++) { // 버려진 절: 돌 깐 마당과 군데군데 무너진 담
       const edge = x === 30 || x === 51 || y === 18 || y === 35, gate = (y === 18 && x >= 38 && x <= 41) || (y === 35 && x >= 38 && x <= 42) || ((x === 30 || x === 51) && y >= 25 && y <= 28);
       set(x, y, edge ? (!gate && hash(x + 3, y + 40) < 0.72 ? T.WALL : T.GRASS) : hash(x, y + 60) < 0.86 ? T.STONE : T.GRASS); }
+    BROOM.carve(set, ROOM, H, T); BROOM.rock(set, ROOM, T);
     YARD.place(set);
     for (const h of HOUSES) for (let y = h.y; y < h.y + h.h; y++) for (let x = h.x; x < h.x + h.w; x++) set(x, y, T.HOUSE);
     for (const [x, y] of STALLS) set(x, y, T.TENT);
@@ -239,8 +243,8 @@
     { id: 'goldrun5', title: '무너지는 황금 굴', lv: 29, text: '보물 다섯을 지고 굴이 무너지기 전에 나오세요 (많이 들수록 느려져요)', kind: 'goldrun', n: 5, at: WORK.gold[0], xpF: 0.06, gold: 420, ward: true },
     { id: 'geumdwaeji', title: '금돼지 토벌', lv: 29, text: '금돼지 터의 금돼지 물리치기 (물이 잘 들어요)', kind: 'raid', boss: 'geumdwaeji', n: 1, at: [114, 29], xpF: 0, gold: 0 },
   ];
-  const LAIR_GATES = [[108, 13], [119, 13], [108, 22], [119, 22]];     // 금 무더기 넷
-  const BOSS = { key: 'geumdwaeji', name: '금돼지', type: '불', lv: 29, xpF: 0.08, gold: 1500, at: [113.5, 15], // 움직임은 boss-geumdwaeji.js
+  const LAIR_GATES = [[108, 13], [119, 13], [108, 22], [119, 22]].map(([x, y]) => mv(x, y));     // 금 무더기 넷
+  const BOSS = { key: 'geumdwaeji', name: '금돼지', type: '불', lv: 29, xpF: 0.08, gold: 1500, at: mv(113.5, 15), // 움직임은 boss-geumdwaeji.js
     attacks: [
       { name: '엄니 치받기', from: 1, shape: 'front', r: 150, dur: 0.95, mult: 1.8, when: '대상이 210px 안' },
       { name: '돌진', from: 1, shape: 'line', len: 680, width: 120, dur: 1.2, mult: 1.9, when: '간격마다 대상 쪽으로. 금 무더기에 부딪히면 멍해진다' },
@@ -340,16 +344,16 @@
     const F = state.feast; if (!F) return; F.t -= dt; F.next -= dt; if (F.t <= 0) { state.feast = null; toast('손님들이 저마다 마을로 돌아갔다', '#ffe0a0', 3); return; }
     if (F.next <= 0) { F.next = 0.5 + rng() * 0.6; burst((56 + rng() * 12) * 48, (43 + rng() * 5) * 48, ['#ff7a6a', '#ffe08a', '#8ad8ff', '#b0ffa0', '#e0a0ff'][Math.floor(rng() * 5)], 26, 260); }
   }
-  const region = { id: 'dokjang', town: '도깨비 장', OX: 0, OY: 0, MW: W, MH: H, START: px(START), HOUSES, yard: YARD, BOARD, WELL, TENTS: STALLS, HEALER: px(HEALER), NPCS: NPCS.map(n => ({ ...n, ...px(n.at) })), SIGHTS, HERB_SPOTS: [], BUL_PILES: [], PROPS: [], PACKS, bots: false, view: [61, 52], plain: true, xpCap: 30, drawFind, drawHoard, PAGES, BOSS, LAIR, LAIR_GATES, bossKey: 'geumdwaeji', PLAY: window.PLAY_DOKJANG, shops, tick, feast, drawGuise,
+  const region = { id: 'dokjang', town: '도깨비 장', OX: 0, OY: 0, MW: FW, MH: H, ROOM, START: px(START), HOUSES, yard: YARD, BOARD, WELL, TENTS: STALLS, HEALER: px(HEALER), NPCS: NPCS.map(n => ({ ...n, ...px(n.at) })), SIGHTS, HERB_SPOTS: [], BUL_PILES: [], PROPS: [], PACKS, bots: false, view: [61, 52], plain: true, xpCap: 30, drawFind, drawHoard, PAGES, BOSS, LAIR, LAIR_GATES, bossKey: 'geumdwaeji', PLAY: window.PLAY_DOKJANG, shops, tick, feast, drawGuise,
     healer: { name: '밥상 마루 · 치유', say: '우렁각시의 따뜻한 밥에 기운이 돌아왔다 (동료도 회복, 중급 약재 2개까지 채움)', draw: drawMaru },
     boost: { wisp: [4.4, 2.6, 88], eoduk: [2, 1.4, 92], club: [2.6, 1.4, 92], dokgak: [1.6, 1.1, 96] }, // 저잣거리 요괴를 이 지역에 맞게: [체력 배율, 공격 배율, 경험치]
     lair: { zone: '금돼지 터', open: '금돼지 터의 금줄이 풀렸다', chat: '금돼지 터의 금줄이 풀렸습니다! 황금 굴 안쪽으로 가세요' }, goalAt: { '버려진 절': [40, 31, '버려진 절'], geumdwaeji: [114, 29, '금돼지 터'] },
     finds: { bits: { name: '금빛 털', col: '#ffe080', done: '금빛 털을 다 모았다 · 저승 차사에게 보여 주세요' }, sams: { npc: 'ureong', name: '우렁이 껍데기', col: '#c8d49a', done: '껍데기를 다 주웠다 · 우렁각시에게 돌아가세요' }, pages: { npc: 'chasa', name: '명부 쪽', col: '#efe6cc', done: '명부 쪽을 다 찾았다 · 저승 차사에게 돌아가세요' } },
-    zoneOf, build, paint, scenery, lights, over, use, cave, safe: new Set(['도깨비 장', '금돼지 터']), ropes: [{ x: 114, y: 28 }],
+    zoneOf, build, paint, scenery, lights, over, use, cave, safe: new Set(['도깨비 장', '금돼지 터', '금돼지 터 어귀', '금돼지 터 문']), ropes: [{ x: 114, y: 28 }],
     exits: [{ to: 'sogeum', hit: (x, y) => x < 1.6 && y > 45 && y < 52, at: [139.5, 49.2], how: '안개를 헤치고 나간다', tag: ['소금나루 가는 길', 5, 48.6] },
       { to: 'gureum', hit: (x, y) => x > (skyOpen() ? 144.4 : 142.6) && y > 82 && y < 90, stop: 142.6, east: true, at: [4, 81], how: '구름 속으로 난 고개를 오른다', need: () => skyOpen(), why: '고개가 구름에 묻혀 길이 안 보인다. 깊은 밤의 그믐 금돼지를 물리치고 레벨 70이 되면 오를 수 있다', tag: ['구름재 가는 길', 141.6, 84.6] }],
-    dirt: new Set(['도깨비 장']), pal: { '안개 벌': 'marsh', '메밀밭': 'buck', '버려진 절': 'moss', '황금 굴': 'gold', '금돼지 터': 'gold', '도깨비 장': 'marsh' },
+    dirt: new Set(['도깨비 장']), pal: { '안개 벌': 'marsh', '메밀밭': 'buck', '버려진 절': 'moss', '황금 굴': 'gold', '금돼지 터': 'gold', '금돼지 터 어귀': 'gold', '금돼지 터 문': 'gold', '도깨비 장': 'marsh' },
     kinds: { '안개 벌': [dr, ws, ed], '메밀밭': [gg, dr, bj], '버려진 절': [md, sg], '황금 굴': [gg, cl, dk] }, zoneLv: { '안개 벌': 24, '메밀밭': 25, '버려진 절': 27, '황금 굴': 29 },
-    box: { '도깨비 장': [38, 33, 84, 72], '안개 벌': [0, 45, 63, 102], '메밀밭': [60, 45, 146, 102], '황금 굴': [60, 0, 146, 48], '버려진 절': [0, 0, 63, 48], '금돼지 터': [99, 5, 129, 30] } };
+    box: { '도깨비 장': [38, 33, 84, 72], '안개 벌': [0, 45, 63, 102], '메밀밭': [60, 45, 146, 102], '황금 굴': [60, 0, 146, 48], '버려진 절': [0, 0, 63, 48], '금돼지 터': ROOM.out, '금돼지 터 어귀': [99, 5, 129, 30], '금돼지 터 문': [99, 5, 129, 30] } };
   window.REGION_DOKJANG = { LAMPS, HALLS, region, id: 'dokjang', name: '도깨비 장', lv: [24, 30], w: W, h: H, T, TOWN: YARD.box, LAIR, ROADS: [...ROADS, ...TUNNELS], HOUSES, BOARD, WELL, START, EXIT, NPCS, HEALER, SIGHTS, FIRES: [...LAMPS, ...HALLS.map(h => [h[0], h[1]])], zoneOf, build, YOKAI, EVOLVE, QUESTS, STORY, ERRANDS, BITS, SAMS, PAGES, WORK, BOSS, LAIR_GATES, POSTS: [], LAIR_POSTS: [], SMALLTALK, PACKS };
 })();

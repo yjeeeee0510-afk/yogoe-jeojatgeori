@@ -4,10 +4,13 @@
 // 경험치는 xpF로 적는다: 그 레벨(lv)에서 다음 레벨까지 필요한 경험치의 몇 배인가. 경험치 표가 바뀌어도 그대로 맞는다.
 (() => {
   const T = { GRASS: 0, PATH: 1, DIRT: 2, WATER: 3, TREE: 4, WALL: 5, HOUSE: 6, FENCE: 7, STONE: 8, ROCK: 9, BOARD: 11, WELL: 12, TENT: 13, ROPE: 14 }; // index.html의 TL과 같은 번호
-  const W = 146, H = 102, LAIR = { x0: 100, y0: 27, x1: 124, y1: 47 }; // 울타리와 바위 벽까지 넣은 크기
+  const W = 146, H = 102, OLD = { x0: 100, y0: 27, x1: 124, y1: 47 }; // 옛 지네 굴 자리(울타리와 바위 벽까지): 이제는 문 앞 마당이다
+  // 보스 방 (BOSS-ROOM-001): 지네 굴은 지도 동쪽 끝 너머의 큰 방이다. 옛 자리 가운데의 문 바위를 돌아 남쪽 문으로 들어간다 (boss-room.js)
+  const { FW, LAIR, ROOM, mv, zoneOf: roomZone } = BROOM_PLAN.plan(W, OLD, { zone: '지네 굴', gate: '지네 굴 문', yard: '지네 굴 어귀', art: 'ogong-door', y0: 24, north: true });
+  BROOM_PLAN.dress(ROOM, 'ogong', ['husk', 'bones', 'tools', 'fallen']); ROOM.look = 'ogong';
   const inR = (R, x, y) => x >= R.x0 && x <= R.x1 && y >= R.y0 && y <= R.y1;
 
-  const zoneOf = (x, y) => YARD.inside(x, y) ? '장승골' : inR(LAIR, x, y) ? '지네 굴' : y < 50 ? (x < 76 ? '솔숲' : '옛 광산') : (x < 60 ? '숯가마 골' : '장승 고개');
+  const zoneOf = (x, y) => YARD.inside(x, y) ? '장승골' : roomZone(x, y) || (y < 50 ? (x < 76 ? '솔숲' : '옛 광산') : (x < 60 ? '숯가마 골' : '장승 고개'));
 
   // 큰길: [x0, y0, x1, y1] 폭 2칸. 마을 문 넷에서 나와 네 땅을 고리로 잇는다 (막다른 길로 되돌아오지 않게)
   const ROADS = [
@@ -60,7 +63,7 @@
   const POSTS = [[57, 71], [70, 77], [98, 77], [112, 82], [132, 68], [94, 60], [84, 46], [132, 32], [124, 17], [100, 17], [78, 22], [63, 28], [46, 17], [22, 30], [22, 46], [17, 58], [22, 72], [34, 77], [52, 77]];
   const BITS = [[84, 72], [104, 90], [122, 74]];                       // 이야기 1: 갉아 먹힌 장승 조각 (장승 고개)
   const SAMS = [[12, 14], [30, 32], [42, 8], [66, 10], [8, 44]];       // 심마니 부탁 1: 산삼 (솔숲). 셋만 찾으면 된다
-  const LAIR_POSTS = [[105.5, 32.5], [118.5, 32.5], [105.5, 41.5], [118.5, 41.5]]; // 지네 굴 안의 장승 넷
+  const LAIR_POSTS = [[105.5, 32.5], [118.5, 32.5], [105.5, 41.5], [118.5, 41.5]].map(([x, y]) => mv(x, y)); // 지네 굴 안의 장승 넷
 
   // 장승골에서만 하는 놀이 다섯(kind: raise·lamp·kiln·rock·follow)이 쓰는 자리. 진행은 index.html의 workUpdate
   const WORK = {
@@ -73,17 +76,18 @@
   const WORK_AT = [...WORK.raise.from, ...WORK.raise.to, ...WORK.lamp, ...WORK.kiln.wood, ...WORK.rock, WORK.follow.to].map(p => p.map(Math.floor));
 
   function build(G, hash) { // 칸 지도 G(W×H)를 채운다. hash(x, y)는 게임의 것을 그대로 받는다
-    const set = (x, y, c) => { if (x >= 0 && y >= 0 && x < W && y < H) G[y * W + x] = c; }, get = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? T.TREE : G[y * W + x];
+    const set = (x, y, c) => { if (x >= 0 && y >= 0 && x < FW && y < H) G[y * FW + x] = c; }, get = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? T.TREE : G[y * FW + x];
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       if (x === 0 || y === 0 || x === W - 1 || y === H - 1) set(x, y, T.TREE);
       else if (y < 50 && x === 76) set(x, y, T.ROCK);                    // 솔숲 | 옛 광산
       else if (y === 50) set(x, y, x < 76 ? T.TREE : T.ROCK);            // 북쪽 땅 | 남쪽 땅
       else if (y > 50 && x === 59) set(x, y, T.TREE);                    // 숯가마 골 | 장승 고개
     }
-    for (let y = LAIR.y0; y <= LAIR.y1; y++) for (let x = LAIR.x0; x <= LAIR.x1; x++) { // 지네 굴: 모서리가 둥근 바위 방
+    for (let y = OLD.y0; y <= OLD.y1; y++) for (let x = OLD.x0; x <= OLD.x1; x++) { // 지네 굴 어귀: 모서리가 둥근 바위 마당
       const dx = (x - 112) / 11.6, dy = (y - 37) / 9.6; set(x, y, dx ** 4 + dy ** 4 < 1 ? T.DIRT : T.ROCK); }
     for (const [a, b, c, d] of ROADS) for (let y = b; y <= d; y++) for (let x = a; x <= c; x++) set(x, y, T.PATH);
     for (let x = 111; x <= 112; x++) set(x, 27, T.ROPE);
+    BROOM.carve(set, ROOM, H, T); BROOM.rock(set, ROOM, T);
     YARD.place(set);
     for (const h of HOUSES) for (let y = h.y; y < h.y + h.h; y++) for (let x = h.x; x < h.x + h.w; x++) set(x, y, T.HOUSE);
     set(BOARD[0], BOARD[1], T.BOARD); set(WELL[0], WELL[1], T.WELL);
@@ -125,7 +129,7 @@
     samjok: { name: '불갈기 삼족구', skill: '세 발 덮치기', shape: 'leap', r: 95, at: 'target', mult: 1.3 },
     ...window.VILLAGE_FOES.jangseung.EVOLVE, // foes-villages.js
   };
-  const BOSS = { key: 'ogong', name: '괴오공', type: '나무', lv: 12, xpF: 0.24, gold: 500, at: [112, 34],
+  const BOSS = { key: 'ogong', name: '괴오공', type: '나무', lv: 12, xpF: 0.24, gold: 500, at: mv(112, 34),
     phases: ['', '괴오공이 독을 뿜는다! 웅덩이를 밟지 마세요', '괴오공이 땅속을 헤집는다! 장승 옆으로 꾀어내세요'],
     // from: 몇 단계부터. 모양은 지금 보스들이 쓰는 예고 모양만 쓴다 (front·line·circle)
     attacks: [
@@ -266,10 +270,10 @@
   ];
   // 지역 틀(index.html의 REGIONS)이 바로 쓰는 모양. 사람 자리는 픽셀로 바꾼다
   const px = ([x, y]) => ({ x: x * 48, y: y * 48 });
-  const region = { id: 'jangseung', town: '장승골', OX: 0, OY: 0, MW: W, MH: H, START: px(START), HOUSES, yard: YARD, BOARD, WELL, TENTS: [], HEALER: px(HEALER), NPCS: NPCS.map(n => ({ ...n, ...px(n.at) })), SIGHTS, HERB_SPOTS: [], BUL_PILES: [], PROPS: [], PACKS, bots: false, view: [60, 47], xpCap: 14,
-    zoneOf, build, goalAt: { ogong: [112, 28, '지네 굴'], '옛 광산': [111, 20, '옛 광산'] }, safe: new Set(['장승골', '지네 굴']), ropes: [{ x: 112, y: 28 }],
-    exits: [{ to: 'jeojat', hit: (x, y) => x >= 143.6 && y > 77 && y < 83, at: [-1.5, -8.5], tag: ['저잣거리 가는 길', 142, 77.2] }], dirt: new Set(['장승골', '지네 굴']),
+  const region = { id: 'jangseung', town: '장승골', OX: 0, OY: 0, MW: FW, MH: H, ROOM, cave: (x, y) => x >= W, START: px(START), HOUSES, yard: YARD, BOARD, WELL, TENTS: [], HEALER: px(HEALER), NPCS: NPCS.map(n => ({ ...n, ...px(n.at) })), SIGHTS, HERB_SPOTS: [], BUL_PILES: [], PROPS: [], PACKS, bots: false, view: [60, 47], xpCap: 14,
+    zoneOf, build, goalAt: { ogong: [112, 28, '지네 굴'], '옛 광산': [111, 20, '옛 광산'] }, safe: new Set(['장승골', '지네 굴', '지네 굴 어귀', '지네 굴 문']), ropes: [{ x: 112, y: 28 }],
+    exits: [{ to: 'jeojat', hit: (x, y) => x >= 143.6 && y > 77 && y < 83, at: [-1.5, -8.5], tag: ['저잣거리 가는 길', 142, 77.2] }], dirt: new Set(['장승골', '지네 굴', '지네 굴 어귀', '지네 굴 문']),
     kinds: { '장승 고개': ['inmyeon', 'jang'], '솔숲': ['geuseun', 'dongja'], '숯가마 골': ['samjok', 'duduri'], '옛 광산': ['dokgak', 'geuseun'] }, zoneLv: { '장승 고개': 8, '솔숲': 9, '숯가마 골': 10, '옛 광산': 12 },
-    box: { '장승골': [38, 29, 83, 71], '솔숲': [0, 0, 77, 51], '옛 광산': [75, 0, 146, 51], '지네 굴': [97, 24, 128, 50], '숯가마 골': [0, 49, 61, 102], '장승 고개': [58, 49, 146, 102] } };
+    box: { '장승골': [38, 29, 83, 71], '솔숲': [0, 0, 77, 51], '옛 광산': [75, 0, 146, 51], '지네 굴': ROOM.out, '지네 굴 어귀': [97, 24, 128, 50], '지네 굴 문': [97, 24, 128, 50], '숯가마 골': [0, 49, 61, 102], '장승 고개': [58, 49, 146, 102] } };
   window.REGION_JANGSEUNG = { region, id: 'jangseung', name: '장승골', lv: [8, 14], needs: 'won', w: W, h: H, T, TOWN: YARD.box, LAIR, ROADS, HOUSES, BOARD, WELL, START, EXIT, NPCS, HEALER, SIGHTS, POSTS, BITS, SAMS, LAIR_POSTS, WORK, zoneOf, build, YOKAI, EVOLVE, BOSS, QUESTS, STORY, ERRANDS, SMALLTALK, PACKS };
 })();

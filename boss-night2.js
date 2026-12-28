@@ -125,7 +125,7 @@
       if (d < 210 && f.gore <= 0) { f.gore = cd(tune.geumN_gore_cd); bossTele(f, '엄니 치받기', 'gore', [{ shape: 'front', cx: f.x + dx * 95, cy: f.y + dy * 75, r: 150 }], {}, 0.95); }
     },
     charge(R, dur) { const f = R.boss, t = quarry(); if (!t) return; const [, dx, dy] = toward(f, t); bossTele(f, '돌진', 'rush', [{ shape: 'line', x: f.x, y: f.y, dx, dy, len: 700, w: 120 }], { dx, dy }, dur); },
-    pull(R, dt) { const f = R.boss; for (const x of friends()) { const d = dist(f, x) || 1; if (d < 60 || d > 900 || safe(R, x) || x === state.p && x.roll > 0) continue; const s = tune.geumN_pull * dt; move(x, (f.x - x.x) / d * s, (f.y - x.y) / d * s, 14, 'p'); } },
+    pull(R, dt) { const f = R.boss; for (const x of friends()) { const d = dist(f, x) || 1; if (d < 60 || d > 2400 /* 방 어디서나 끌려간다 (BOSS-ROOM-001: 방이 커져 900에서 늘림) */ || safe(R, x) || x === state.p && x.roll > 0) continue; const s = tune.geumN_pull * dt; move(x, (f.x - x.x) / d * s, (f.y - x.y) / d * s, 14, 'p'); } },
     resolve(R) {
       const f = R.boss, [T, hit] = land(f);
       if (T.kind === 'rush') {

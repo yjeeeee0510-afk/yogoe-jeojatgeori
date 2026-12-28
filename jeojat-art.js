@@ -65,7 +65,7 @@ window.JLOOK = (() => {
     chunks.clear(); busy.clear(); queue = []; gen++; T = null; STAND = []; if (!on()) return;
     JTREE.mix(OBJ.filter(o => o.k === 'tree' && (o.kind === 'snow' || o.kind === 'bamboo')));
     const hex = L => L.map(rgb), x0 = X0 - 4, y0 = Y0 - 4, w = X1 - X0 + 9, h = Y1 - Y0 + 9, P = [], ground = new Uint8Array(w * h), pal = new Uint8Array(w * h), code = new Uint8Array(w * h), shade = [], Y = REGION.yard, num = p => { let i = P.indexOf(p); if (i < 0) i = P.push(p) - 1; return i; };
-    for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) { const tx = x + x0, ty = y + y0, g = groundOf(tx, ty); ground[i] = g === GT.DIRT ? (zoneOfTile(tx, ty) === '쇠부리터' ? 5 : GT.PATH) : g; pal[i] = num(grassPal(tx, ty)); code[i] = tileOf(tx, ty); }
+    for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) { const tx = x + x0, ty = y + y0, g = groundOf(tx, ty); ground[i] = g === GT.DIRT ? (zb(zoneOfTile(tx, ty)) === '쇠부리터' ? 5 : GT.PATH) : g; pal[i] = num(grassPal(tx, ty)); code[i] = tileOf(tx, ty); }
     const ell = (x, y, a, b, k) => shade.push(0, x, y, a, b, k), rct = (x, y, a, b, k) => shade.push(1, x, y, a, b, k), put = (x, y, spr, more) => STAND.push({ x, y, spr, ...more });
     for (const o of OBJ) { const x = o.x / TS, y = o.y / TS; if (o.k === 'tree') ell(x + 0.3, y, 1.05, 0.4, 0.9); if (o.k === 'house') rct(o.h.x + 0.2, o.h.y + o.h.h, o.h.w + 0.5, 0.4, 0.9); if (o.k === 'gate') rct(x - 1.7, y, 3.6, 0.3, 0.9); }
     const ruin = (x, y) => SIGHTS.some(s => s.k === 'ruin' && Math.abs(s.x - x) < 5 && Math.abs(s.y - y) < 5), door = (x, y) => tileOf(x, y) === TL.GATE || !!(Y && Y.gates.get(key(x, y)));

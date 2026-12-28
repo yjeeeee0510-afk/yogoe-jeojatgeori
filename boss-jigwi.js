@@ -76,8 +76,9 @@
     ground(R, t) { if (!R || !R.rings) return; const m = mid(); for (const g of R.rings) if (g.r > 20) { ctx.save(); ctx.globalAlpha = 0.35; ctx.strokeStyle = '#ff7a30'; ctx.lineWidth = 26; ctx.beginPath(); ctx.ellipse(m.x, m.y, g.r, g.r / 1.25, 0, g.a + g.gap, g.a + Math.PI * 2 - g.gap); ctx.stroke(); ctx.restore(); } },
     well(w, t, dry) { if (!dry) return; const q = brush(w.x, w.y); q('#2a2422', -21, -27, 42, 9); for (let i = 0; i < 3; i++) { const k = (t * 0.6 + i / 3) % 1; ctx.globalAlpha = 0.5 * (1 - k); q('#c8c0b8', -12 + i * 9, -30 - Math.round(k * 18) * 3, 9, 9); } ctx.globalAlpha = 1; },
     sprites(L, t, near) {
-      const R = state.raid && state.raid.kind === 'jigwi' ? state.raid : null; if (!R) return; const f = R.boss, m = mid();
-      for (const w of wells()) if (R.dry[w.i] && near(w.x, w.y)) L.push({ y: w.y + 1, d: () => B.well(w, t, true) });
+      const R = state.raid && state.raid.kind === 'jigwi' ? state.raid : null; if (BROOM.spr('jigwi-well-off') && zoneAt(state.p.x, state.p.y) === ZONE) for (const w of wells()) if (near(w.x, w.y)) L.push({ y: w.y + 1, d: () => BROOM.dev('jigwi-well', !!R && !!R.dry[w.i], w.x, w.y + 6, { glow: false }) }); // 우물 새 그림 (BOSS-ROOM-001)
+      if (!R) return; const f = R.boss, m = mid();
+      for (const w of wells()) if (R.dry[w.i] && near(w.x, w.y)) L.push({ y: w.y + 2, d: () => B.well(w, t, true) });
       for (const o of R.fires) L.push({ y: o.y, d: () => REGIONS.palace.water.flame(o.x, o.y, t, tune.jig_fire_time - o.t < 1.2 ? 0.3 : 0.5, o.x) });
       for (const g of R.rings) if (g.r > 20) { const n = Math.ceil(g.r * 5.6 / 46); for (let i = 0; i < n; i++) { const a = g.a + g.gap + (i + 0.5) / n * (Math.PI * 2 - g.gap * 2), x = m.x + Math.cos(a) * g.r, y = m.y + Math.sin(a) * g.r / 1.25; if (near(x, y) && zoneAt(x, y) === ZONE) L.push({ y, d: () => REGIONS.palace.water.flame(x, y, t, 0.62, i) }); } }
       if (!f.dead || state.raidWin) L.push({ y: f.y + 4, d: () => { if (f.dead) ctx.globalAlpha = Math.max(0, state.raidWin / 1.6); B.body(f.x, f.y, f.face, t, { robe: robed(R) && !f.dead, flare: R.flare > 0, act: f.act > 0 || !!f.tele, walk: f.walk, flash: f.hurt > 0 && Math.floor(f.hurt * 24) % 2, heart: f.phase >= 3 && !f.dead, stun: f.stun > 0, calm: f.dead, src: f }); ctx.globalAlpha = 1; } });

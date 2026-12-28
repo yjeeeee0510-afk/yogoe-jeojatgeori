@@ -3,9 +3,12 @@
 // 자리는 모두 이 지역만의 칸 좌표다: 왼쪽 위가 (0, 0), 크기 146×102. 놀이는 play-seolpi.js, 보스 불개는 boss-bulgae.js.
 (() => {
   const T = { GRASS: 0, PATH: 1, DIRT: 2, WATER: 3, TREE: 4, WALL: 5, HOUSE: 6, FENCE: 7, STONE: 8, ROCK: 9, BOARD: 11, WELL: 12, TENT: 13, ROPE: 14 }; // index.html의 TL과 같은 번호
-  const W = 146, H = 102, LAIR = { x0: 21, y0: 8, x1: 45, y1: 27 }, SPLIT = 46; // SPLIT: 북쪽 땅과 남쪽 땅을 가르는 바위 줄
+  const W = 146, H = 102, OLD = { x0: 21, y0: 8, x1: 45, y1: 27 }, SPLIT = 46; // SPLIT: 북쪽 땅과 남쪽 땅을 가르는 바위 줄
+  // 보스 방 (BOSS-ROOM-001): 해 삼킨 터는 지도 동쪽 끝 너머의 큰 방이다. 옛 자리(OLD)는 문 앞 마당으로 남고, 그 안의 문 바위에 난 문으로 들어간다 (boss-room.js)
+  const { FW, LAIR, ROOM, mv, zoneOf: roomZone } = BROOM_PLAN.plan(W, OLD, { zone: '해 삼킨 터', gate: '해 삼킨 터 문', yard: '해 삼킨 터 어귀', art: 'bulgae-door', y0: 5 });
+  BROOM_PLAN.dress(ROOM, 'bulgae', ['stump', 'bones', 'lantern', 'drum']); ROOM.look = 'bulgae';
   const inR = (R, x, y) => x >= R.x0 && x <= R.x1 && y >= R.y0 && y <= R.y1;
-  const zoneOf = (x, y) => YARD.inside(x, y) ? '설피마을' : inR(LAIR, x, y) ? '해 삼킨 터' : y <= SPLIT ? (x < 62 ? '눈보라 봉우리' : '온천 골') : (x < 62 ? '황태 덕장' : '얼음 호수');
+  const zoneOf = (x, y) => YARD.inside(x, y) ? '설피마을' : roomZone(x, y) || (y <= SPLIT ? (x < 62 ? '눈보라 봉우리' : '온천 골') : (x < 62 ? '황태 덕장' : '얼음 호수'));
 
   // 큰길: [x0, y0, x1, y1] 폭 2칸. 남쪽 끝에서 들어와 마을 문 넷에서 네 땅으로 나간다
   const ROADS = [
@@ -71,15 +74,16 @@
   const spring = (x, y, pad = 0) => SPRINGS.some(([a, b, rx, ry]) => inEll(x, y, a + 0.5, b + 0.5, rx + pad, ry + pad) < 1);
 
   function build(G, hash) { // 칸 지도 G(W×H)를 채운다
-    const set = (x, y, c) => { if (x >= 0 && y >= 0 && x < W && y < H) G[y * W + x] = c; }, get = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? T.TREE : G[y * W + x];
+    const set = (x, y, c) => { if (x >= 0 && y >= 0 && x < FW && y < H) G[y * FW + x] = c; }, get = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? T.TREE : G[y * FW + x];
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       if (x === 0 || y === 0 || x === W - 1 || y === H - 1) set(x, y, T.TREE);
       else if (y === SPLIT && hash(x, SPLIT) < 0.85) set(x, y, T.ROCK);
     }
-    for (let y = LAIR.y0; y <= LAIR.y1; y++) for (let x = LAIR.x0; x <= LAIR.x1; x++) { // 해 삼킨 터: 모서리가 둥근 바위 방
+    for (let y = OLD.y0; y <= OLD.y1; y++) for (let x = OLD.x0; x <= OLD.x1; x++) { // 해 삼킨 터: 모서리가 둥근 바위 방
       const dx = (x - 33) / 11.6, dy = (y - 17.5) / 9.1; set(x, y, dx ** 4 + dy ** 4 < 1 ? T.GRASS : T.ROCK); }
     for (const [a, b, c, d] of ROADS) for (let y = b; y <= d; y++) for (let x = a; x <= c; x++) set(x, y, T.PATH);
-    for (let x = 32; x <= 33; x++) set(x, LAIR.y1, T.ROPE);
+    for (let x = 32; x <= 33; x++) set(x, OLD.y1, T.ROPE);
+    BROOM.carve(set, ROOM, H, T); BROOM.rock(set, ROOM, T);
     YARD.place(set);
     for (const h of HOUSES) for (let y = h.y; y < h.y + h.h; y++) for (let x = h.x; x < h.x + h.w; x++) set(x, y, T.HOUSE);
     set(BOARD[0], BOARD[1], T.BOARD); set(WELL[0], WELL[1], T.WELL);
@@ -218,8 +222,8 @@
     { id: 'beacon4', title: '봉화 잇기', lv: 23, text: '횃불이 꺼지기 전에 봉수대 넷에 불을 옮기세요', kind: 'beacon', n: 4, at: WORK.beacon[0], xpF: 0.05, gold: 320, ward: true },
     { id: 'bulgae', title: '불개 토벌', lv: 23, text: '해 삼킨 터의 불개 물리치기 (물이 잘 들어요)', kind: 'raid', boss: 'bulgae', n: 1, at: [33, 29], xpF: 0, gold: 0 },
   ];
-  const LAIR_GATES = [[27, 13], [38, 13], [27, 22], [38, 22]];         // 얼음 기둥 넷
-  const BOSS = { key: 'bulgae', name: '불개', type: '불', lv: 23, xpF: 0.06, gold: 1000, at: [32.5, 15], // 움직임은 boss-bulgae.js
+  const LAIR_GATES = [[27, 13], [38, 13], [27, 22], [38, 22]].map(([x, y]) => mv(x, y));         // 얼음 기둥 넷
+  const BOSS = { key: 'bulgae', name: '불개', type: '불', lv: 23, xpF: 0.06, gold: 1000, at: mv(32.5, 15), // 움직임은 boss-bulgae.js
     attacks: [
       { name: '물어뜯기', from: 1, shape: 'front', r: 150, dur: 0.95, mult: 1.8, when: '대상이 210px 안' },
       { name: '불 뿜기', from: 1, shape: 'line', len: 640, width: 130, dur: 1.35, mult: 1.7, when: '간격마다 대상 쪽으로. 얼음 기둥이 맞으면 녹는다' },
@@ -278,13 +282,13 @@
     if (Math.floor(t * 3 + f.x) % 3 === 0) { q('#ffffff', 18, -33, 3, 9); q('#ffffff', 15, -30, 9, 3); }
   }
   const px = ([x, y]) => ({ x: x * 48, y: y * 48 });
-  const region = { id: 'seolpi', town: '설피마을', OX: 0, OY: 0, MW: W, MH: H, START: px(START), HOUSES, yard: YARD, BOARD, WELL, TENTS: [], HEALER: px(HEALER), NPCS: NPCS.map(n => ({ ...n, ...px(n.at) })), SIGHTS, HERB_SPOTS: [], BUL_PILES: [], PROPS: [], PACKS, bots: false, view: [58, 47], snow: true, dawn: true, xpCap: 24, xpKeep: true, drawFind, drawBeacon, SHOES, THIN, BOSS, LAIR, LAIR_GATES, bossKey: 'bulgae', PLAY: window.PLAY_SEOLPI,
+  const region = { id: 'seolpi', town: '설피마을', OX: 0, OY: 0, MW: FW, MH: H, ROOM, cave: (x, y) => x >= W, START: px(START), HOUSES, yard: YARD, BOARD, WELL, TENTS: [], HEALER: px(HEALER), NPCS: NPCS.map(n => ({ ...n, ...px(n.at) })), SIGHTS, HERB_SPOTS: [], BUL_PILES: [], PROPS: [], PACKS, bots: false, view: [58, 47], snow: true, dawn: true, xpCap: 24, xpKeep: true, drawFind, drawBeacon, SHOES, THIN, BOSS, LAIR, LAIR_GATES, bossKey: 'bulgae', PLAY: window.PLAY_SEOLPI,
     lair: { zone: '해 삼킨 터', open: '해 삼킨 터의 금줄이 풀렸다', chat: '해 삼킨 터의 금줄이 풀렸습니다! 눈보라 봉우리 가운데로 가세요' }, goalAt: { '눈보라 봉우리': [49, 20, '눈보라 봉우리'], bulgae: [33, 29, '해 삼킨 터'] },
     finds: { bits: { name: '그을린 털', col: '#ffb080', done: '그을린 털을 다 모았다 · 덕장 할멈에게 보여 주세요' }, sams: { npc: 'halmeom', name: '황태', col: '#ecc67c', done: '황태를 다 주웠다 · 덕장 할멈에게 돌아가세요' }, shoes: { npc: 'seolpi', name: '신발 한 짝', col: '#e0c888', done: '신발을 다 찾았다 · 설피장이에게 돌아가세요' } },
-    zoneOf, build, paint, scenery, lights, ice, spring, FIRES, safe: new Set(['설피마을', '해 삼킨 터']), calm: new Set(['설피마을', '해 삼킨 터']), ropes: [{ x: 33, y: 28 }],
+    zoneOf, build, paint, scenery, lights, ice, spring, FIRES, safe: new Set(['설피마을', '해 삼킨 터', '해 삼킨 터 어귀', '해 삼킨 터 문']), calm: new Set(['설피마을', '해 삼킨 터', '해 삼킨 터 어귀', '해 삼킨 터 문']), ropes: [{ x: 33, y: 28 }],
     exits: [{ to: 'jeojat', hit: (x, y) => y > 99.6 && x > 58 && x < 66, at: [116.5, -7], how: '설령으로 넘어간다', tag: ['저잣거리 가는 길', 62, 98] }],
-    dirt: new Set(['설피마을']), pal: { '황태 덕장': 'snow', '얼음 호수': 'snow', '온천 골': 'spa', '눈보라 봉우리': 'peak', '해 삼킨 터': 'crag', '설피마을': 'snow' },
+    dirt: new Set(['설피마을']), pal: { '황태 덕장': 'snow', '얼음 호수': 'snow', '온천 골': 'spa', '눈보라 봉우리': 'peak', '해 삼킨 터': 'crag', '해 삼킨 터 어귀': 'crag', '해 삼킨 터 문': 'crag', '설피마을': 'snow' },
     kinds: { '황태 덕장': [yg, sm], '얼음 호수': [dg, yo], '온천 골': [yg, mg, du], '눈보라 봉우리': [pc, sm, du] }, zoneLv: { '황태 덕장': 19, '얼음 호수': 20, '온천 골': 21, '눈보라 봉우리': 23 },
-    box: { '설피마을': [38, 29, 83, 71], '황태 덕장': [0, 45, 63, 102], '얼음 호수': [60, 45, 146, 102], '온천 골': [60, 0, 146, 48], '눈보라 봉우리': [0, 0, 63, 48], '해 삼킨 터': [18, 5, 48, 30] } };
+    box: { '설피마을': [38, 29, 83, 71], '황태 덕장': [0, 45, 63, 102], '얼음 호수': [60, 45, 146, 102], '온천 골': [60, 0, 146, 48], '눈보라 봉우리': [0, 0, 63, 48], '해 삼킨 터': ROOM.out, '해 삼킨 터 어귀': [18, 5, 48, 30], '해 삼킨 터 문': [18, 5, 48, 30] } };
   window.REGION_SEOLPI = { region, id: 'seolpi', name: '설피마을', lv: [19, 24], w: W, h: H, T, TOWN: YARD.box, LAIR, ROADS, HOUSES, BOARD, WELL, START, EXIT, NPCS, HEALER, SIGHTS, FIRES, RACKS, SPRINGS, zoneOf, build, YOKAI, EVOLVE, QUESTS, STORY, ERRANDS, BITS, SAMS, SHOES, WORK, BOSS, LAIR_GATES, POSTS: [], LAIR_POSTS: [], SMALLTALK, PACKS };
 })();

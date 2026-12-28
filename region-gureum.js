@@ -4,9 +4,12 @@
 // 구름 옛길(남서) → 마을(가운데 아래) · 돌계단 비탈(북서) → 구름바다(북) → 하늘못(북동) → 구름 위 빈터, 솔바위 벼랑(동)
 (() => {
   const T = { GRASS: 0, PATH: 1, DIRT: 2, WATER: 3, TREE: 4, WALL: 5, HOUSE: 6, FENCE: 7, STONE: 8, ROCK: 9, BOARD: 11, WELL: 12, TENT: 13, ROPE: 14 }; // index.html의 TL과 같은 번호
-  const W = 146, H = 102, LAIR = { x0: 108, y0: 3, x1: 137, y1: 25 };
+  const W = 146, H = 102, OLD = { x0: 108, y0: 3, x1: 137, y1: 25 };
+  // 보스 방 (BOSS-ROOM-001): 구름 위 빈터는 지도 동쪽 끝 너머의 큰 방이다. 옛 자리(OLD)는 문 앞 마당으로 남고, 그 안의 문 바위에 난 문으로 들어간다 (boss-room.js)
+  const { FW, LAIR, ROOM, mv, zoneOf: roomZone } = BROOM_PLAN.plan(W, OLD, { zone: '구름 위 빈터', gate: '구름 위 빈터 문', yard: '구름 위 빈터 어귀', art: 'geogu-door', y0: 4 });
+  BROOM_PLAN.dress(ROOM, 'geogu', ['stele', 'chime', 'nest', 'broken']); ROOM.look = 'geogu';
   const inR = (R, x, y) => x >= R.x0 && x <= R.x1 && y >= R.y0 && y <= R.y1;
-  const zoneOf = (x, y) => YARD.inside(x, y) ? '구름재' : inR(LAIR, x, y) ? '구름 위 빈터' : y >= 58 && x < 99 ? '구름 옛길' : x < 52 ? '돌계단 비탈' : x < 99 ? '구름바다' : y >= 52 ? '솔바위 벼랑' : '하늘못';
+  const zoneOf = (x, y) => YARD.inside(x, y) ? '구름재' : roomZone(x, y) || (y >= 58 && x < 99 ? '구름 옛길' : x < 52 ? '돌계단 비탈' : x < 99 ? '구름바다' : y >= 52 ? '솔바위 벼랑' : '하늘못');
 
   // 큰길: [x0, y0, x1, y1] 폭 2칸
   const ROADS = [
@@ -69,14 +72,15 @@
   const GAPS = [[22, 56, 27, 57], [8, 56, 11, 57], [44, 56, 47, 57], [51, 28, 52, 33], [51, 9, 52, 12], [51, 45, 52, 48], [70, 57, 75, 58], [90, 57, 93, 58], [98, 28, 99, 33], [98, 76, 99, 81], [98, 44, 99, 47], [98, 64, 99, 67], [119, 51, 124, 52], [104, 51, 107, 52], [138, 51, 141, 52]];
 
   function build(G, hash) { // 칸 지도 G(W×H)를 채운다
-    const set = (x, y, c) => { if (x >= 0 && y >= 0 && x < W && y < H) G[y * W + x] = c; }, get = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? T.TREE : G[y * W + x];
+    const set = (x, y, c) => { if (x >= 0 && y >= 0 && x < FW && y < H) G[y * FW + x] = c; }, get = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? T.TREE : G[y * FW + x];
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (x < 2 || y < 2 || x > W - 3 || y > H - 3) set(x, y, T.TREE);
     for (let y = 32; y < 56; y++) for (let x = 22; x <= 27; x++) if (y % 3) set(x, y, T.STONE);               // 돌계단
     for (let y = LAKE[1] - 7; y <= LAKE[1] + 7; y++) for (let x = LAKE[0] - 11; x <= LAKE[0] + 11; x++) { const d = Math.hypot((x - LAKE[0]) / LAKE[2], (y - LAKE[1]) / LAKE[3]) + (hash(x, y) - 0.5) * 0.14; if (d < 1) set(x, y, T.WATER); else if (d < 1.22) set(x, y, T.STONE); }
     for (const [a, b, c, d] of CLIFFS) for (let y = b; y <= d; y++) for (let x = a; x <= c; x++) if (!GAPS.some(g => x >= g[0] && x <= g[2] && y >= g[1] && y <= g[3])) set(x, y, T.ROCK);
-    for (let y = LAIR.y0; y <= LAIR.y1; y++) for (let x = LAIR.x0; x <= LAIR.x1; x++) { const dx = (x - 122.5) / 14.2, dy = (y - 14) / 10.8; set(x, y, dx ** 4 + dy ** 4 < 0.95 ? T.GRASS : T.ROCK); } // 구름 위 빈터
-    for (const [a, b, c, d] of ROADS) for (let y = b; y <= d; y++) for (let x = a; x <= c; x++) if (!inR(LAIR, x, y)) set(x, y, T.PATH);
+    for (let y = OLD.y0; y <= OLD.y1; y++) for (let x = OLD.x0; x <= OLD.x1; x++) { const dx = (x - 122.5) / 14.2, dy = (y - 14) / 10.8; set(x, y, dx ** 4 + dy ** 4 < 0.95 ? T.GRASS : T.ROCK); } // 구름 위 빈터
+    for (const [a, b, c, d] of ROADS) for (let y = b; y <= d; y++) for (let x = a; x <= c; x++) if (!inR(OLD, x, y)) set(x, y, T.PATH);
     for (let x = 121; x <= 122; x++) { set(x, 25, T.ROPE); set(x, 24, T.GRASS); }
+    BROOM.carve(set, ROOM, H, T); BROOM.rock(set, ROOM, T);
     YARD.place(set);
     for (const h of HOUSES) for (let y = h.y; y < h.y + h.h; y++) for (let x = h.x; x < h.x + h.w; x++) set(x, y, T.HOUSE);
     set(BOARD[0], BOARD[1], T.BOARD); set(WELL[0], WELL[1], T.WELL);
@@ -89,7 +93,7 @@
     for (const [x, y] of [...BELLS, ...REGION_BELLS, TOWNBELL]) { for (let b = -1; b <= 2; b++) for (let a = -1; a <= 1; a++) if (get(x + a, y + b) !== T.PATH && !YARD.inside(x + a, y + b)) set(x + a, y + b, T.STONE); set(x, y, T.HOUSE); } // 종 자리
     const clear = [...PACKS.map(p => [p[4], p[5]]), ...WORK_AT, ...BITS, ...SAMS, ...FEATHERS, ...BELLS, ...SIGHTS.flatMap(S => [[S.x, S.y], [S.x - 3, S.y - 3], [S.x + 3, S.y - 3], [S.x - 3, S.y + 3], [S.x + 3, S.y + 3]])];
     for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) {
-      if (get(x, y) !== T.GRASS || YARD.inside(x, y) || inR(LAIR, x, y)) continue;
+      if (get(x, y) !== T.GRASS || YARD.inside(x, y) || inR(OLD, x, y)) continue;
       if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => [T.PATH, T.HOUSE].includes(get(x + dx, y + dy))) || clear.some(([a, b]) => Math.abs(a - x) <= 2 && Math.abs(b - y) <= 2)) continue;
       const h = hash(x + 900, y + 700), [tree, rock] = { '구름 옛길': [0.16, 0.02], '돌계단 비탈': [0.05, 0.06], '구름바다': [0.035, 0.015], '솔바위 벼랑': [0.07, 0.08], '하늘못': [0.04, 0.03] }[zoneOf(x, y)] || [0, 0];
       if (h < tree) set(x, y, T.TREE); else if (h < tree + rock) set(x, y, T.ROCK);
@@ -238,8 +242,8 @@
           { name: '저잣거리 밭에 뿌린다', desc: '보상: 봉인부 16장, 엽전 2600, 달 뜬 우물물', reply: '무가 산만 하게 자라도 놀라지 마라. 내 흙은 욕심이 많거든.', reward: { seals: 16, gold: 2600, moon: 1, xpF: 0.14 } }] },
     ] },
   };
-  const BOSS = { key: 'geogu', name: '거구귀', type: '나무', lv: 82, xpF: 0.18, gold: 6000, at: [122.5, 12] }; // 움직임은 boss-geogu.js
-  const LAIR_BELLS = [[112, 13], [133, 13], [122, 21]], REGION_BELLS = LAIR_BELLS;
+  const BOSS = { key: 'geogu', name: '거구귀', type: '나무', lv: 82, xpF: 0.18, gold: 6000, at: mv(122.5, 12) }; // 움직임은 boss-geogu.js
+  const LAIR_BELLS = [[112, 13], [133, 13], [122, 21]].map(([x, y]) => mv(x, y)), REGION_BELLS = LAIR_BELLS;
   function drawFind(k, f, t) { // 줍는 것 그림: 달 부스러기, 종줄, 매 깃털
     const q = pen(f.x, f.y); shadowAt(f.x, f.y, 36);
     if (k === 'sams') { q(INK, -24, -24, 48, 24); q('#c8a050', -21, -21, 42, 18); for (let i = 0; i < 5; i++) q('#8a6428', -18 + i * 9, -21, 3, 18); q('#f0d890', -21, -21, 42, 3); q(INK, 18, -39, 9, 21); q('#e0b860', 21, -36, 3, 18); }
@@ -253,16 +257,16 @@
     namu: ['오늘도 두레박은 안 내려왔습니다. 내일은 모르지요.', '도끼는 연못에 빠뜨려도 괜찮습니다. 정직하게만 말하면요.'],
   };
   const withNpc = o => Object.fromEntries(Object.entries(o).filter(([, v]) => !v.npc || ERRANDS[v.npc]));
-  const region = { id: 'gureum', town: '구름재', OX: 0, OY: 0, MW: W, MH: H, START: px(START), HOUSES, yard: YARD, BOARD, WELL, TENTS: [], HEALER: px(HEALER), NPCS: NPCS.map(n => ({ ...n, ...px(n.at) })), SIGHTS, HERB_SPOTS: [], BUL_PILES: [], PROPS: [], PACKS, bots: false, view: [73, 78], xpCap: 83,
-    zoneOf, build, paint, scenery, over, lights, tick, use, hit, shops, drawFind, FEATHERS, WORK, BELLS, LAIR_BELLS, WARPS, cloud: { S, at: cloudy, ring, wayOpen, bell, puff: puffSpr, blobs }, cave: () => false, safe: new Set(['구름재', '구름 옛길', '구름 위 빈터']), ropes: [{ x: 122, y: 26 }], BOSS, LAIR, bossKey: 'geogu', PLAY: window.PLAY_GUREUM || {},
+  const region = { id: 'gureum', town: '구름재', OX: 0, OY: 0, MW: FW, MH: H, ROOM, START: px(START), HOUSES, yard: YARD, BOARD, WELL, TENTS: [], HEALER: px(HEALER), NPCS: NPCS.map(n => ({ ...n, ...px(n.at) })), SIGHTS, HERB_SPOTS: [], BUL_PILES: [], PROPS: [], PACKS, bots: false, view: [73, 78], xpCap: 83,
+    zoneOf, build, paint, scenery, over, lights, tick, use, hit, shops, drawFind, FEATHERS, WORK, BELLS, LAIR_BELLS, WARPS, cloud: { S, at: cloudy, ring, wayOpen, bell, puff: puffSpr, blobs }, cave: (x, y) => x >= W, safe: new Set(['구름재', '구름 옛길', '구름 위 빈터', '구름 위 빈터 어귀', '구름 위 빈터 문']), ropes: [{ x: 122, y: 26 }], BOSS, LAIR, bossKey: 'geogu', PLAY: window.PLAY_GUREUM || {},
     lair: { zone: '구름 위 빈터', open: '구름 위 빈터의 금줄이 풀렸다', chat: '구름 위 빈터의 금줄이 풀렸습니다! 하늘못 북쪽으로 가세요' },
     healer: { name: '솔잎차 솥 · 치유', say: '솔잎차에 숨이 트였다 (동료도 회복, 약재 2개까지 채움)', draw: (x, y, t) => drawKettle(x, y, t, 0) },
     boost: { jangsan: [3.1, 1.75, 155], inmyeon: [3.2, 1.8, 155], samjok: [2.7, 1.7, 160] }, // 낮은 지역 요괴를 이 지역에 맞게: [체력 배율, 공격 배율, 경험치]
     finds: withNpc({ bits: { name: '달 부스러기', col: '#ffe49a', done: '달 부스러기를 다 모았다 · 마고할미에게 보여 주세요' }, sams: { npc: 'jongjigi', name: '종줄', col: '#e0b860', done: '종줄을 다 찾았다 · 종지기 할아버지에게 돌아가세요' }, feathers: { npc: 'mago', name: '매 깃털', col: '#e0a050', done: '매 깃털을 다 찾았다 · 마고할미에게 돌아가세요' } }),
     goalAt: { '돌계단 비탈': [25, 44, '돌계단 비탈'], '구름바다': [73, 36, '구름바다'], '솔바위 벼랑': [116, 79, '솔바위 벼랑'], '하늘못': [118, 42, '하늘못'], geogu: [122, 27, '구름 위 빈터'] },
     exits: [{ to: 'dokjang', hit: (x, y) => x < 1.6 && y > 77 && y < 85, at: [141, 86], how: '구름을 등지고 비탈을 내려간다', tag: ['도깨비 장 가는 길', 3.4, 80] }], dirt: new Set(['구름재']),
-    pal: { '구름 옛길': 'skygrass', '구름재': 'skygrass', '돌계단 비탈': 'skyslope', '구름바다': 'cloudsea', '솔바위 벼랑': 'skycliff', '하늘못': 'skylake', '구름 위 빈터': 'cloudtop' },
+    pal: { '구름 옛길': 'skygrass', '구름재': 'skygrass', '돌계단 비탈': 'skyslope', '구름바다': 'cloudsea', '솔바위 벼랑': 'skycliff', '하늘못': 'skylake', '구름 위 빈터': 'cloudtop', '구름 위 빈터 어귀': 'cloudtop', '구름 위 빈터 문': 'cloudtop' },
     kinds: { '돌계단 비탈': [M, N], '구름바다': [C, R], '솔바위 벼랑': [D, M, N], '하늘못': [C, D, F] }, zoneLv: { '돌계단 비탈': 70, '구름바다': 73, '솔바위 벼랑': 76, '하늘못': 79 },
-    box: { '구름재': [48, 58, 99, 99], '구름 옛길': [0, 56, 101, 102], '돌계단 비탈': [0, 0, 54, 60], '구름바다': [49, 0, 101, 60], '솔바위 벼랑': [96, 49, 146, 102], '하늘못': [96, 0, 146, 54], '구름 위 빈터': [104, 0, 141, 29] } };
+    box: { '구름재': [48, 58, 99, 99], '구름 옛길': [0, 56, 101, 102], '돌계단 비탈': [0, 0, 54, 60], '구름바다': [49, 0, 101, 60], '솔바위 벼랑': [96, 49, 146, 102], '하늘못': [96, 0, 146, 54], '구름 위 빈터': ROOM.out, '구름 위 빈터 어귀': [104, 0, 141, 29], '구름 위 빈터 문': [104, 0, 141, 29] } };
   window.REGION_GUREUM = { region, id: 'gureum', name: '구름재', lv: [70, 82], w: W, h: H, T, TOWN: YARD.box, LAIR, ROADS, HOUSES, BOARD, WELL, START, EXIT, NPCS, HEALER, SIGHTS, zoneOf, build, YOKAI, EVOLVE, QUESTS, STORY, ERRANDS, BITS, SAMS, WORK, BOSS, POSTS: [], LAIR_POSTS: [], SMALLTALK, PACKS };
 })();

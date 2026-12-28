@@ -81,7 +81,7 @@
     /** 3단계: 나머지 셋의 그림자가 가장자리에서 한 번씩 거든다 */
     echoes(R, dt) {
       const f = R.boss, p = state.p, E = R.echo; if (E) { E.t += dt; for (const tl of E.list) tl.t = E.t; if (E.t < E.dur) return; unecho(R); B.fx(E.form, E.kind, E.list); sfx.hit(); for (const x of friends()) if (E.list.some(tl => inTele(tl, x))) hurtFriend(x, f.atk, TYPE[E.form], 1.1); R.echoT = cd(tune.geu_echo_cd); return; }
-      if (f.phase < 3 || (R.echoT -= dt) > 0) return; const form = ['fox', 'bul', 'imugi'][Math.floor(rng() * 3)], side = p.x > 32.5 * TS ? -1 : 1, x = (32.5 + side * 6) * TS, y = Math.max(6 * TS, Math.min(11.5 * TS, p.y)), dur = 1.4;
+      if (f.phase < 3 || (R.echoT -= dt) > 0) return; const form = ['fox', 'bul', 'imugi'][Math.floor(rng() * 3)], L = BROOM.room().lair, mx = (L.x0 + L.x1 + 1) / 2, side = p.x > mx * TS ? -1 : 1, x = (mx + side * 12) * TS, y = Math.max((L.y0 + 5) * TS, Math.min((L.y1 - 2) * TS, p.y)), dur = 1.4;
       const list = (form === 'fox' ? aimed(3, 78) : [{ shape: 'line', x, y, dx: -side, dy: 0, len: 620, w: form === 'bul' ? 100 : 120 }]).map(o => Object.assign(o, { fox: true, t: 0, dur })); R.echo = { form, kind: form === 'fox' ? 'drop' : form === 'bul' ? 'dash' : 'jet', x, y, face: -side, t: 0, dur, list }; state.tele.push(...list); sfx.warn(); pop(x, y - 150, `${NAME[form]}의 그림자`, '#c8a8ff', 18);
     },
     down() { const R = state.raid, f = R.boss, first = BTIER.first('geurimja'); unecho(R); burst(f.x, f.y - 60, '#c8b0ff', 90, 480); if (first) { toast('갇혀 있던 그림자들이 제 주인을 찾아 마을로 흩어졌다', '#d8c8ff', 6); giveGrowth({ ember: 1, moon: 1 }, '제자리로 돌아간 그림자'); } won(R, 'geurimja', '그믐 그림자'); },

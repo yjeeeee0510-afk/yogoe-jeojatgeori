@@ -59,12 +59,12 @@ window.JEOJAT_NIGHT = J => {
   const MORE = [['들판', null, ['club', 'wisp', 'toad'], 2, 23, 3], ['들판', null, ['toad', 'toad', 'club'], 2, 23, 14], ['들판', null, ['club', 'club', 'wisp'], 3, 48, 20], ['들판', null, ['toad', 'wisp', 'club'], 2, 23, 21], ['연못가', null, ['water', 'toad', 'water'], 4, 54, 33], ['연못가', null, ['water', 'water', 'toad'], 4, 57, 3]]; // 낮에는 처음 오는 이를 위해 성긴 두 곳을 밤에는 더 채운다
   const D = { id: 'jeojat', region: Object.fromEntries(Object.keys(J).filter(k => k !== 'xpCap' && k !== 'zoneCap').map(k => [k, J[k]])), PACKS: [...J.PACKS, ...MORE], POSTS: [], LAIR_POSTS: [], name: '저잣거리' }; // xpCap은 읽을 때 계산하는 값이라 옮기지 않는다
   const lvOf = v => v <= 2 ? 82 : v <= 5 ? 83 : v <= 7 ? 84 : v <= 10 ? 85 : v <= 14 ? 86 : v <= 16 ? 87 : 88;
-  const N = NIGHT.make(D, { lv: [82, 88], altar: [37.4, 38], xpCap: 89, open: () => !!state.bossWon.geogu, WORK, PLAY: window.PLAY_JEOJAT, QUESTS, STORY, ERRANDS, bossKey: 'geurimja', BOSS: { key: 'geurimja', name: '그믐 그림자', type: '불', lv: 88, xpF: 0.3, gold: 7000, at: [32.5, 8] }, lair: { zone: '법당', open: '법당 문이 열렸다', chat: '법당 문이 열렸습니다! 마을 북쪽 법당으로 가세요' },
+  const N = NIGHT.make(D, { lv: [82, 88], altar: [37.4, 38], xpCap: 89, open: () => !!state.bossWon.geogu, WORK, PLAY: window.PLAY_JEOJAT, QUESTS, STORY, ERRANDS, bossKey: 'geurimja', BOSS: { key: 'geurimja', name: '그믐 그림자', type: '불', lv: 88, xpF: 0.3, gold: 7000, at: J.ROOMS[0].boss }, lair: { zone: '법당', open: '법당 문이 열렸다', chat: '법당 문이 열렸습니다! 마을 북쪽 법당으로 가세요' },
     goalAt: { '들판': [33, 18, '들판'], '대숲': [20, 60, '대숲'], '연못가': [57, 30, '연못가'], '용소 계곡': [74, 43, '용소 계곡'], '설령': [96, 40, '설령'], geurimja: [32.5, 15, '법당'] },
     lamps: window.JEOJAT_LAMPS, levels: Object.fromEntries(Array.from({ length: 20 }, (_, i) => [i, lvOf(i)])), zoneLv: { '들판': 82, '연못가': 83, '고갯길': 83, '대숲': 85, '용소 계곡': 86, '설령': 87 },
     boost: { wisp: [11, 4.4, 180], water: [7.5, 3.2, 180], jang: [4.5, 2.5, 185], club: [4.8, 2.1, 185], toad: [6.6, 2.6, 180], jangsan: [3.6, 1.9, 190], eoduk: [4.1, 2.1, 190], dokgak: [2.7, 1.6, 190], yeongno: [3.4, 1.7, 195], dueok: [2.2, 1.4, 195], gangcheol: [2.3, 1.35, 195], changgwi: [2.4, 1.5, 195], sammokgu: [2.2, 1.45, 195] },
     SMALLTALK: { hunjangN: ['그림자는 게으른 줄 알았더니 걸음이 빠르더구먼.', '등을 켜고 싸우게. 두 번 싸울 걸 한 번에 끝낸다네.'], seonbiN: ['밤이 길면 시도 길어집니다. 그건 좀 걱정입니다.', '그림자가 없으니 몸이 가볍군요. 허전한 쪽으로요.'], pojolN: ['순찰 중이오. 그림자도 없이 순찰하니 영 폼이 안 나오.', '일어선 그림자는 길가의 등에 약하오. 명심하시오.'] } });
-  N.LAIR_LAMPS = [[26.6, 5.8], [38.4, 5.8], [30, 12.3], [35, 12.3]]; // 법당 마당에 늘 서 있던 석등 넷
+  N.LAIR_LAMPS = J.LAIR_LAMPS; // 법당 방에 서 있는 석등 넷 (BOSS-ROOM-001: 마당의 등을 방으로 옮겼다)
   /** lit: 켜 둔 길가의 등 곁인가. rise: 그 밖에서 쓰러졌으면 그림자로 한 번 일으킨다. 일으켰으면 true */
   const lit = e => NIGHT.posts().some((o, i) => { if (!(NIGHT.S().lit[i] > 0)) return false; const a = NIGHT.lampAt(o); return Math.hypot(a.x - e.x, (a.y - e.y) * 1.1) < tune.night_post_r; });
   const rise = e => {

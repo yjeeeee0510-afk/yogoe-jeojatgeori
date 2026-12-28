@@ -1,9 +1,9 @@
 // PROTOTYPE - NOT FOR PRODUCTION
-// 새 요괴 22종과 보스 다섯(큰 뱀, 거구귀, 지귀, 동방삭)의 걷기·공격 그림 (iteration 116, YOKAI-MOTION-001). 몽달귀와 보스 불개·금돼지는 iteration 117 (yo16.js, yo16s.js).
+// 새 요괴 22종과 보스 다섯(큰 뱀, 거구귀, 지귀, 동방삭)의 걷기·공격 그림 (iteration 116, YOKAI-MOTION-001). 몽달귀와 보스 불개·금돼지는 iteration 117 (yo16.js, yo16s.js). 물귀신·달걀귀·팔척귀·둔갑쥐·걸귀와 보스 역신은 iteration 122 (yo17.js, yo17s.js).
 // 그림은 yo15s.js(절반 크기)와 yo15.js(촘촘한 그림), 만드는 법은 samples/yokai-motion-01/export.py.
 // 임시 그림을 새 그림으로 바꾸기만 한다: 맞는 높이(hitH)와 떠 있는 높이(float)는 임시 그림의 값을 그대로 물려받는다. 그림을 못 풀면 임시 그림이 남는다.
 window.MOTION = (() => {
-  const BOSS = {}, GLIDE = new Set('mongdal sondol singiru yonggari songaksi saette geuseunsae dochaebi myodusa sanmae sammae gaekgwi kkamagwi keunbaem jigwi_robe'.split(' ')); // 발로 걷지 않는 것: 간 거리 대신 시간으로 넘긴다
+  const BOSS = {}, GLIDE = new Set('water dalgyal geolgwi mongdal sondol singiru yonggari songaksi saette geuseunsae dochaebi myodusa sanmae sammae gaekgwi kkamagwi keunbaem jigwi_robe'.split(' ')); // 발로 걷지 않는 것: 간 거리 대신 시간으로 넘긴다
   const PERCH = new Set(['sammae', 'kkamagwi']); // 서 있을 때는 땅에 내려앉는다
   /** 판 하나를 장마다 나눈다 */
   async function cut(k) {
@@ -30,10 +30,10 @@ window.MOTION = (() => {
     return set.walks[Math.floor(o._mw || 0) % set.walks.length];
   }
   /** 공격 장: 예고하는 동안 움츠리기 → 치켜들기, 닿는 순간 내지르기 → 돌아오기. 공격 중이 아니면 null */
-  function strike(o, set) {
+  function strike(o, set) { const T = o.tele ? !o.tele.by || o.tele.by === o ? o.tele : null : o._tele; // 헛것이 손을 뻗을 때(by) 진짜는 움츠리지 않는다 (그믐 역신, 헛것은 _tele)
     if ((o.act || 0) > (o._ma || 0)) o._mm = o.act; o._ma = o.act || 0;
     if (o.act > 0) return set.acts[o.act > (o._mm || o.act) * 0.45 ? 2 : 3];
-    return o.tele ? set.acts[(o.tele.t || 0) / (o.tele.dur || 1) < 0.45 ? 0 : 1] : null;
+    return T ? set.acts[(T.t || 0) / (T.dur || 1) < 0.45 ? 0 : 1] : null;
   }
   const DYED = new Map(); /** 불꽃이나 금빛 털을 다른 빛깔로 바꾼 장 (그믐 보스). name은 색 셋의 이름 */
   const dyed = (sp, name, cols) => { DENSE.RAMP[name] = cols; let by = DYED.get(sp); if (!by) DYED.set(sp, by = {}); return by[name] = by[name] || { ...sp, c: DENSE.ramp(sp.c, cols), hi: sp.hi && { ...sp.hi, col: name } }; };
@@ -42,7 +42,7 @@ window.MOTION = (() => {
   return {
     /** 임시 그림을 새 그림으로 바꾼다. sprites4.js가 임시 그림을 다 만든 뒤에 부른다 */
     async install(SPR) {
-      const keys = Object.keys(window.YO15S || {}).filter(k => !k.endsWith('_a'));
+      const keys = Object.keys(window.YO15S || {}).filter(k => !k.endsWith('_a')); if (window.YO15S && window.YO15S.water && SPR.water) SPR.water.placeholder = true; // 물귀신은 옛 도트를 새 그림으로 바꾼다
       await Promise.all(keys.map(async k => {
         try { const s = await build(k), old = SPR[k]; if (!old) { BOSS[k] = s; return; } if (!old.placeholder) return;
           s.hitH = old.hitH || old.idle.h; if (old.float) s.float = old.float; SPR[k] = s; } catch (e) { console.warn('새 요괴 그림을 못 풀어 임시 그림을 씁니다', k, e); }

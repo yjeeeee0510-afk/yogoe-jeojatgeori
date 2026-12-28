@@ -85,9 +85,9 @@
     },
     // ---- 그림 ----
     ground() {},
-    hole(h, t, glow) { const g = brush(h.x, h.y); g('#14101a', -48, -21, 96, 42); g('#14101a', -39, -30, 78, 60); g('#4a4456', -54, -12, 6, 27); g('#4a4456', 48, -12, 6, 27); g('#5e566c', -39, 27, 78, 6); g('#06040a', -36, -18, 72, 36);
+    hole(h, t, glow) { if (BROOM.dev('keunbaem-hole', glow, h.x, h.y + 30, { glow: [200, 240, 90], sh: 0 })) return; const g = brush(h.x, h.y); g('#14101a', -48, -21, 96, 42); g('#14101a', -39, -30, 78, 60); g('#4a4456', -54, -12, 6, 27); g('#4a4456', 48, -12, 6, 27); g('#5e566c', -39, 27, 78, 6); g('#06040a', -36, -18, 72, 36);
       if (glow) { const on = Math.floor(t * 7) % 5 ? 1 : 0.5; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.8 * on; ctx.drawImage(glowSpr(255, 200, 60), h.x - 105, h.y - 90, 210, 160); ctx.restore(); g('#ffe45a', -24, -9, 15, 12); g('#ffe45a', 9, -9, 15, 12); g('#7a1408', -18, -9, 3, 12); g('#7a1408', 15, -9, 3, 12); } },
-    vent(g0, t, on) { const g = brush(g0.x, g0.y); g('#241e2c', -33, -18, 66, 36); g('#0a0810', -27, -12, 54, 24);
+    vent(g0, t, on) { if (BROOM.dev('keunbaem-vent', on, g0.x, g0.y + 18, { glow: [200, 240, 255], sh: 0 })) return; const g = brush(g0.x, g0.y); g('#241e2c', -33, -18, 66, 36); g('#0a0810', -27, -12, 54, 24);
       if (on) { for (let i = 0; i < 5; i++) { const k = (t * 1.6 + i / 5) % 1; ctx.globalAlpha = 1 - k; g('#e0f8ff', -24 + i * 11, -12 - Math.round(k * 30) * 3, 3, 18); } ctx.globalAlpha = 1; }
       else for (const [a, b, w, h] of [[-30, -21, 27, 21], [-3, -27, 30, 24], [-18, -3, 24, 18], [9, -3, 21, 18]]) { g(INK, a - 3, b - 3, w + 6, h + 6); g('#6e6676', a, b, w, h); g('#948c9c', a, b, w, 6); } },
     sprites(L, t, near) {

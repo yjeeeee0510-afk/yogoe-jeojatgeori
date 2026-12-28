@@ -78,7 +78,7 @@
       for (const c of R.coins) { const q = brush(c.x, c.y - Math.max(0, Math.sin(Math.min(1, c.t * 2) * Math.PI)) * 60), w = Math.floor(t * 6 + c.x) % 2 * 3; shadowAt(c.x, c.y, 24); q(INK, -12, -21, 24, 21); q('#e8b840', -9, -18, 18, 15); q('#fff0a0', -9 + w, -18, 6, 6); q(INK, -3, -12, 6, 6); }
     },
     sprites(L, t, near) {
-      const R = state.raid && state.raid.kind === 'geumdwaeji' ? state.raid : null; for (const g of hoards()) if (near(g.x, g.y)) L.push({ y: g.y + 15, d: () => REGION.drawHoard(g.x, g.y + 15, t, 1) });
+      const R = state.raid && state.raid.kind === 'geumdwaeji' ? state.raid : null; for (const g of hoards()) if (near(g.x, g.y)) L.push({ y: g.y + 15, d: () => { if (!BROOM.dev('geumdwaeji-pile', false, g.x, g.y + 15)) REGION.drawHoard(g.x, g.y + 15, t, 1); } });
       if (!R) return; const f = R.boss; if (!f.dead || state.raidWin) L.push({ y: f.y, d: () => { if (f.dead) ctx.globalAlpha = Math.max(0, state.raidWin / 1.6); B.body(f.x, f.y, f.face, t, { act: f.act > 0 || !!f.tele, flash: f.hurt > 0 && Math.floor(f.hurt * 24) % 2, bare: bare(R), thick: R.thick, dizzy: dizzy(f), walk: f.walk, src: f }); ctx.globalAlpha = 1; } });
     },
     /** 새 그림: 금빛 털이 갑옷이다. 두꺼울수록 금빛이 많이 반짝이고, 벗겨지면 맨살이 된다. o.hue: 그믐 금돼지의 갑옷 빛깔 (NIGHT.HUE) */

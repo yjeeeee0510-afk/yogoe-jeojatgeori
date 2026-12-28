@@ -4,9 +4,12 @@
 // 갈대 여울(남) → 마을(가운데 아래) · 삼도천(가운데 물줄기) 너머 서천꽃밭(북서) → 검은 벌(북) → 저승 문턱(북동) → 명부 마당
 (() => {
   const T = { GRASS: 0, PATH: 1, DIRT: 2, WATER: 3, TREE: 4, WALL: 5, HOUSE: 6, FENCE: 7, STONE: 8, ROCK: 9, BOARD: 11, WELL: 12, TENT: 13, ROPE: 14 }; // index.html의 TL과 같은 번호
-  const W = 146, H = 102, LAIR = { x0: 108, y0: 3, x1: 137, y1: 25 };
+  const W = 146, H = 102, OLD = { x0: 108, y0: 3, x1: 137, y1: 25 };
+  // 보스 방 (BOSS-ROOM-001): 명부 마당는 지도 동쪽 끝 너머의 큰 방이다. 옛 자리(OLD)는 문 앞 마당으로 남고, 그 안의 문 바위에 난 문으로 들어간다 (boss-room.js)
+  const { FW, LAIR, ROOM, mv, zoneOf: roomZone } = BROOM_PLAN.plan(W, OLD, { zone: '명부 마당', gate: '명부 마당 문', yard: '명부 마당 어귀', art: 'dongbang-door', y0: 4 });
+  BROOM_PLAN.dress(ROOM, 'dongbang', ['books', 'peach', 'clock', 'staff']); ROOM.look = 'dongbang';
   const inR = (R, x, y) => x >= R.x0 && x <= R.x1 && y >= R.y0 && y <= R.y1;
-  const zoneOf = (x, y) => YARD.inside(x, y) ? '황천나루' : inR(LAIR, x, y) ? '명부 마당' : y >= 54 ? '갈대 여울' : x < 50 ? '서천꽃밭' : x < 99 ? '검은 벌' : '저승 문턱';
+  const zoneOf = (x, y) => YARD.inside(x, y) ? '황천나루' : roomZone(x, y) || (y >= 54 ? '갈대 여울' : x < 50 ? '서천꽃밭' : x < 99 ? '검은 벌' : '저승 문턱');
 
   // 큰길: [x0, y0, x1, y1] 폭 2칸. 물 위를 지나는 칸은 다리가 된다
   const ROADS = [
@@ -71,14 +74,15 @@
   const HEDGE = [[49, 2, 50, 51]], GAPS = [[49, 28, 50, 33], [49, 10, 50, 13], [49, 44, 50, 47]]; // 꽃밭과 검은 벌 사이의 돌담: [x0, y0, x1, y1]
 
   function build(G, hash) { // 칸 지도 G(W×H)를 채운다
-    const set = (x, y, c) => { if (x >= 0 && y >= 0 && x < W && y < H) G[y * W + x] = c; }, get = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? T.TREE : G[y * W + x];
+    const set = (x, y, c) => { if (x >= 0 && y >= 0 && x < FW && y < H) G[y * FW + x] = c; }, get = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? T.TREE : G[y * FW + x];
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (x < 2 || y < 2 || x > W - 3 || y > H - 3) set(x, y, T.TREE);
     for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) { const a = Math.abs(y - river(x)), b = y < 53 ? Math.abs(x - brook(y)) : 9; if (a < 2.5 || b < 1.7) set(x, y, T.WATER); else if (a < 3.4 || b < 2.5) set(x, y, T.STONE); }
     for (const [a, b, c, d] of HEDGE) for (let y = b; y <= d; y++) for (let x = a; x <= c; x++) if (get(x, y) !== T.WATER && !GAPS.some(g => x >= g[0] && x <= g[2] && y >= g[1] && y <= g[3])) set(x, y, T.ROCK);
     for (let y = 12; y <= 13; y++) for (let x = 96; x <= 102; x++) set(x, y, T.STONE); // 물줄기의 징검돌
-    for (let y = LAIR.y0; y <= LAIR.y1; y++) for (let x = LAIR.x0; x <= LAIR.x1; x++) { const dx = (x - 122.5) / 14.2, dy = (y - 14) / 10.8; set(x, y, dx ** 4 + dy ** 4 < 0.95 ? T.STONE : T.ROCK); } // 명부 마당
-    for (const [a, b, c, d] of ROADS) for (let y = b; y <= d; y++) for (let x = a; x <= c; x++) if (!inR(LAIR, x, y)) set(x, y, T.PATH);
+    for (let y = OLD.y0; y <= OLD.y1; y++) for (let x = OLD.x0; x <= OLD.x1; x++) { const dx = (x - 122.5) / 14.2, dy = (y - 14) / 10.8; set(x, y, dx ** 4 + dy ** 4 < 0.95 ? T.STONE : T.ROCK); } // 명부 마당
+    for (const [a, b, c, d] of ROADS) for (let y = b; y <= d; y++) for (let x = a; x <= c; x++) if (!inR(OLD, x, y)) set(x, y, T.PATH);
     for (let x = 121; x <= 122; x++) { set(x, 25, T.ROPE); set(x, 24, T.STONE); }
+    BROOM.carve(set, ROOM, H, T); BROOM.rock(set, ROOM, T);
     YARD.place(set);
     for (const h of HOUSES) for (let y = h.y; y < h.y + h.h; y++) for (let x = h.x; x < h.x + h.w; x++) set(x, y, T.HOUSE);
     set(BOARD[0], BOARD[1], T.BOARD); set(WELL[0], WELL[1], T.WELL);
@@ -91,7 +95,7 @@
     for (const D of DOCKS) for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (get(D.at[0] + a, D.at[1] + b) !== T.PATH) set(D.at[0] + a, D.at[1] + b, T.STONE); // 나루터
     const clear = [...PACKS.map(p => [p[4], p[5]]), ...WORK_AT, ...BITS, ...SAMS, ...FEATHERS, ...FLOWERS.map(f => [f[1], f[2]]), ...DOCKS.map(d => d.at), ...SIGHTS.flatMap(S => [[S.x, S.y], [S.x - 3, S.y - 3], [S.x + 3, S.y - 3], [S.x - 3, S.y + 3], [S.x + 3, S.y + 3]])];
     for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) {
-      if (get(x, y) !== T.GRASS || YARD.inside(x, y) || inR(LAIR, x, y)) continue;
+      if (get(x, y) !== T.GRASS || YARD.inside(x, y) || inR(OLD, x, y)) continue;
       if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => [T.PATH, T.HOUSE].includes(get(x + dx, y + dy))) || clear.some(([a, b]) => Math.abs(a - x) <= 2 && Math.abs(b - y) <= 2)) continue;
       const h = hash(x + 900, y + 700), [tree, rock] = { '갈대 여울': [0.05, 0.015], '서천꽃밭': [0.035, 0.015], '검은 벌': [0.05, 0.07], '저승 문턱': [0.03, 0.08] }[zoneOf(x, y)] || [0, 0];
       if (h < tree) set(x, y, T.TREE); else if (h < tree + rock) set(x, y, T.ROCK);
@@ -241,8 +245,8 @@
           { name: '꽃밭에 돌려준다', desc: '보상: 좋은 장비 하나, 엽전 3000, 달 뜬 우물물', reply: '내일이면 새 꽃이 피겠지요. 이름은 당신이 지어 주세요.', reward: { gear: 3, gold: 3000, moon: 1, xpF: 0.14 } }] },
     ] },
   };
-  const BOSS = { key: 'dongbang', name: '동방삭', type: '나무', lv: 100, xpF: 0.2, gold: 9000, at: [122.5, 12] }; // 움직임은 boss-dongbang.js
-  const COALS = [[112, 14], [133, 14], [122, 21]]; // 숯을 씻는 물대야
+  const BOSS = { key: 'dongbang', name: '동방삭', type: '나무', lv: 100, xpF: 0.2, gold: 9000, at: mv(122.5, 12) }; // 움직임은 boss-dongbang.js
+  const COALS = [[112, 14], [133, 14], [122, 21]].map(([x, y]) => mv(x, y)); // 숯을 씻는 물대야
   function drawFind(k, f, t) { // 줍는 것 그림: 찢어진 적패지, 짚신, 꽃씨 주머니
     const q = pen(f.x, f.y); shadowAt(f.x, f.y, 36);
     if (k === 'sams') { q(INK, -24, -18, 48, 18); q('#c8a050', -21, -15, 42, 12); q('#8a6428', -9, -15, 24, 6); q('#f0d890', -21, -15, 42, 3); q('#a07838', 12, -21, 6, 9); }
@@ -256,16 +260,16 @@
     baetsagong: ['강이 셋이라 삼도천이라네. 하나로 보이지? 그것도 다들 하는 말이야.', '연등이 켜졌으니 타게. 뱃삯은 산 사람한테 안 받아.'],
   };
   const withNpc = o => Object.fromEntries(Object.entries(o).filter(([, v]) => !v.npc || ERRANDS[v.npc]));
-  const region = { id: 'hwangcheon', town: '황천나루', OX: 0, OY: 0, MW: W, MH: H, START: px(START), HOUSES, yard: YARD, BOARD, WELL, TENTS: [], HEALER: px(HEALER), NPCS: NPCS.map(n => ({ ...n, ...px(n.at) })), SIGHTS, HERB_SPOTS: [], BUL_PILES: [], PROPS: [], PACKS, bots: false, view: [73, 78],
-    zoneOf, build, paint, scenery, over, lights, tick, use, hit, shops, drawFind, FEATHERS, WORK, DOCKS, FLOWERS, COALS, petal: { S, at: flowerAt, pick, wayOpen, KIND }, cave: () => false, safe: new Set(['황천나루', '명부 마당']), ropes: [{ x: 122, y: 26 }], BOSS, LAIR, bossKey: 'dongbang', PLAY: window.PLAY_HWANGCHEON || {},
+  const region = { id: 'hwangcheon', town: '황천나루', OX: 0, OY: 0, MW: FW, MH: H, ROOM, START: px(START), HOUSES, yard: YARD, BOARD, WELL, TENTS: [], HEALER: px(HEALER), NPCS: NPCS.map(n => ({ ...n, ...px(n.at) })), SIGHTS, HERB_SPOTS: [], BUL_PILES: [], PROPS: [], PACKS, bots: false, view: [73, 78],
+    zoneOf, build, paint, scenery, over, lights, tick, use, hit, shops, drawFind, FEATHERS, WORK, DOCKS, FLOWERS, COALS, petal: { S, at: flowerAt, pick, wayOpen, KIND }, cave: (x, y) => x >= W, safe: new Set(['황천나루', '명부 마당', '명부 마당 어귀', '명부 마당 문']), ropes: [{ x: 122, y: 26 }], BOSS, LAIR, bossKey: 'dongbang', PLAY: window.PLAY_HWANGCHEON || {},
     lair: { zone: '명부 마당', open: '명부 마당의 금줄이 풀렸다', chat: '명부 마당의 금줄이 풀렸습니다! 저승 문턱 북쪽으로 가세요' },
     healer: { name: '꽃물 솥 · 치유', say: '따뜻한 꽃물에 기운이 돌아왔다 (동료도 회복, 약재 2개까지 채움)', draw: (x, y, t) => drawKettle(x, y, t, 0) },
     boost: { dueok: [2.4, 1.5, 205], changgwi: [2.6, 1.6, 200], inmyeon: [3.6, 2, 200] }, // 낮은 지역 요괴를 이 지역에 맞게: [체력 배율, 공격 배율, 경험치]
     finds: withNpc({ bits: { name: '찢어진 적패지', col: '#ff9a8a', done: '적패지를 다 모았다 · 꽃감관에게 보여 주세요' }, sams: { npc: 'gangnim', name: '짚신', col: '#e0b860', done: '짚신을 다 찾았다 · 강림차사에게 돌아가세요' }, feathers: { npc: 'kkot', name: '꽃씨 주머니', col: '#c0a8f0', done: '꽃씨를 다 찾았다 · 꽃감관에게 돌아가세요' } }),
     goalAt: { '갈대 여울': [34, 81, '갈대 여울'], '서천꽃밭': [26, 36, '서천꽃밭'], '검은 벌': [73, 36, '검은 벌'], '저승 문턱': [116, 31, '저승 문턱'], dongbang: [122, 27, '명부 마당'] },
     exits: [{ to: 'jeojat', hit: (x, y) => y > 100.2 && x > 69 && x < 77, south: true, at: [57.5, -8.4], how: '물안개를 등지고 이승으로 걷는다', tag: ['저잣거리 가는 길', 72.8, 99] }], dirt: new Set(['황천나루']),
-    pal: { '갈대 여울': 'styxreed', '황천나루': 'styxreed', '서천꽃밭': 'styxflower', '검은 벌': 'styxblack', '저승 문턱': 'styxgate', '명부 마당': 'styxgate' },
+    pal: { '갈대 여울': 'styxreed', '황천나루': 'styxreed', '서천꽃밭': 'styxflower', '검은 벌': 'styxblack', '저승 문턱': 'styxgate', '명부 마당': 'styxgate', '명부 마당 어귀': 'styxgate', '명부 마당 문': 'styxgate' },
     kinds: { '갈대 여울': [G, K], '서천꽃밭': [C, R, G], '검은 벌': [N, D, C], '저승 문턱': [N, C, G] }, zoneLv: { '갈대 여울': 88, '서천꽃밭': 91, '검은 벌': 94, '저승 문턱': 97 },
-    box: { '황천나루': [48, 58, 99, 99], '갈대 여울': [0, 52, 146, 102], '서천꽃밭': [0, 0, 54, 56], '검은 벌': [46, 0, 103, 56], '저승 문턱': [96, 0, 146, 56], '명부 마당': [104, 0, 141, 29] } };
+    box: { '황천나루': [48, 58, 99, 99], '갈대 여울': [0, 52, 146, 102], '서천꽃밭': [0, 0, 54, 56], '검은 벌': [46, 0, 103, 56], '저승 문턱': [96, 0, 146, 56], '명부 마당': ROOM.out, '명부 마당 어귀': [104, 0, 141, 29], '명부 마당 문': [104, 0, 141, 29] } };
   window.REGION_HWANGCHEON = { region, id: 'hwangcheon', name: '황천나루', lv: [88, 100], w: W, h: H, T, TOWN: YARD.box, LAIR, ROADS, HOUSES, BOARD, WELL, START, EXIT, NPCS, HEALER, SIGHTS, zoneOf, build, YOKAI, EVOLVE, QUESTS, STORY, ERRANDS, BITS, SAMS, WORK, BOSS, POSTS: [], LAIR_POSTS: [], SMALLTALK, PACKS };
 })();

@@ -77,7 +77,7 @@
       const R = state.raid && state.raid.kind === 'bulgae' ? state.raid : null; for (const g of posts()) if (near(g.x, g.y)) L.push({ y: g.y + 12, d: () => B.pillar(g, R ? R.ice[g.i] : 0) });
       if (!R) return; const f = R.boss; if (!f.dead || state.raidWin) L.push({ y: f.y, d: () => { if (f.dead) ctx.globalAlpha = Math.max(0, state.raidWin / 1.6); B.body(f.x, f.y, f.face, t, { act: f.act > 0 || !!f.tele, flash: f.hurt > 0 && Math.floor(f.hurt * 24) % 2, cold: cold(f) || f.dead, sun: R.sun > 0, walk: f.walk, src: f }); ctx.globalAlpha = 1; } });
     },
-    pillar(g, ice) { // 얼음 기둥. 녹았으면 밑동만 남고, 다시 얼 무렵 조금씩 자란다
+    pillar(g, ice) { if (BROOM.dev('bulgae-ice', ice > 0, g.x, g.y + 12, { glow: false, sh: ice > 0 ? 0 : null })) { if (ice > 0 && ice < 4) BROOM.dev('bulgae-ice', false, g.x, g.y + 12, { a: (4 - ice) / 4 * 0.8, sh: 0 }); return; } // 새 그림 (BOSS-ROOM-001). 아래는 옛 그림: 얼음 기둥. 녹았으면 밑동만 남고, 다시 얼 무렵 조금씩 자란다
       const q = brush(g.x, g.y + 12), h = ice > 0 ? (ice < 4 ? Math.round((4 - ice) * 7) * 3 : 0) + 15 : 144; shadowAt(g.x, g.y + 12, 78); q(INK, -33, -h - 3, 66, h + 3); q('#7ab4dc', -30, -h, 60, h); q('#b8e0f4', -30, -h, 18, h); q('#5688b4', 15, -h, 15, h);
       if (h > 100) { q(INK, -18, -h - 27, 36, 27); q('#cfeaf8', -15, -h - 24, 27, 24); q('#f4fcff', -15, -h - 24, 9, 21); q('#f4fcff', -24, -h + 12, 6, 54); q('#e2f4fc', 0, -h + 30, 3, 60); q('#e2f4fc', -9, -h + 78, 6, 33); q('#3a6490', 21, -60, 3, 36); } q('#f8fcff', -36, -9, 72, 9); },
     /** 새 그림에서 입이 있는 자리 [가로, 세로]. 문 해와 달, 어둠 속의 눈이 장마다 따라간다 */

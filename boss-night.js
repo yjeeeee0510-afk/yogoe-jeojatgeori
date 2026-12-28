@@ -115,11 +115,11 @@
       return { label: '처용 얼굴 앞에 불 켜기', fn: () => {
         const f = R.boss, near = k => Math.hypot(k.x - g.x, k.y - g.y) < tune.yeoksinN_see; R.fire[g.i] = tune.yeoksinN_fire; R.rest[g.i] = tune.yeoksinN_rest; sfx.fire(); state.shake = 6; burst(g.x, g.y - 90, '#ffb060', 34, 320); state.fx.push({ k: 'ring', x: g.x, y: g.y - 40, r: tune.yeoksinN_see, col: [255, 180, 100], t: 0, life: 0.8 });
         if (!(R.fog > 0)) { toast('불이 켜졌다 · 안개가 끼면 꺼진다', '#ffd890', 2); return; }
-        const gone = R.fakes.filter(near); for (const k of gone) { burst(k.x, k.y - 60, '#9ad08a', 24, 260); pop(k.x, k.y - base.top - 20, '헛것이었다!', UI.dim, 22); } R.fakes = R.fakes.filter(k => !gone.includes(k));
-        if (near(f)) { if (f.tele) { state.tele = state.tele.filter(tl => !f.tele.list.includes(tl)); f.tele = null; } f.stun = tune.yeoksinN_found; sfx.strong(); pop(f.x, f.y - base.top - 40, '그림자가 드러났다!', UI.gold, 28); Y2.clear(R); } else toast(R.fakes.length ? '불빛이 닿지 않은 것이 남았다 · 가까이 꾀어 보세요' : '남은 하나가 진짜다!', '#ffd890', 2.5);
+        const gone = R.fakes.filter(near); for (const k of gone) { burst(k.x, k.y - 60, '#9ad08a', 24, 260); pop(k.x, k.y - base.headTop - 20, '헛것이었다!', UI.dim, 22); } R.fakes = R.fakes.filter(k => !gone.includes(k));
+        if (near(f)) { if (f.tele) { state.tele = state.tele.filter(tl => !f.tele.list.includes(tl)); f.tele = null; } f.stun = tune.yeoksinN_found; sfx.strong(); pop(f.x, f.y - base.headTop - 40, '그림자가 드러났다!', UI.gold, 28); Y2.clear(R); } else toast(R.fakes.length ? '불빛이 닿지 않은 것이 남았다 · 가까이 꾀어 보세요' : '남은 하나가 진짜다!', '#ffd890', 2.5);
       } };
     },
-    hit(e, att) { const R = state.raid; if (e.fake) { if (att === state.p && !(e.say > state.t)) { e.say = state.t + 0.8; pop(e.x, e.y - base.top, '그림자가 없다', UI.dim, 18); } return 0; } return R.boss.stun > 0 ? tune.yeoksinN_weak : 1; },
+    hit(e, att) { const R = state.raid; if (e.fake) { if (att === state.p && !(e.say > state.t)) { e.say = state.t + 0.8; pop(e.x, e.y - base.headTop, '그림자가 없다', UI.dim, 18); } return 0; } return R.boss.stun > 0 ? tune.yeoksinN_weak : 1; },
     veil(R) { // 안개가 등불을 삼키고, 헛것이 섞인다
       const f = R.boss, p = state.p, n = f.phase === 1 ? 2 : 3, a0 = rng() * TAU, spots = []; R.fire = [0, 0, 0, 0]; R.fog = tune.yeoksinN_fog; R.turn = 1.6;
       for (let i = 0; i <= n; i++) { let x = p.x, y = p.y; for (let r = 250; r > 40; r -= 30) { x = p.x + Math.cos(a0 + i / (n + 1) * TAU) * r; y = p.y + Math.sin(a0 + i / (n + 1) * TAU) * r * 0.8; if (!blocked(x, y, 24, 'yeoksinN')) break; } spots.push([x, y]); }
@@ -159,8 +159,8 @@
     sprites(L, t, near) {
       const R = state.raid && state.raid.kind === 'yeoksinN' ? state.raid : null;
       for (const g of gates()) if (near(g.x, g.y)) L.push({ y: g.y, d: () => { const on = R && R.fire[g.i] > 0; base.gate(g, t, R && { mask: on ? 1 : 0, maskAt: g.i, rest: R.rest }); NIGHT.drawFire(g.x, g.y + 14, on ? 999 : 0, t, false, true); } });
-      if (!R) return; for (const k of R.fakes) L.push({ y: k.y, d: () => base.body(k.x, k.y, k.face, t + k.t, { act: k.act > 0 || !!R.boss.tele && R.boss.tele.by === k, bare: true }) });
-      const f = R.boss; if (!f.dead || state.raidWin) L.push({ y: f.y, d: () => { if (f.dead) ctx.globalAlpha = Math.max(0, state.raidWin / 1.6); if (R.fog > 0) { ctx.fillStyle = 'rgba(6,6,16,0.6)'; ctx.beginPath(); ctx.ellipse(f.x, f.y + 4, 62, 22, 0, 0, TAU); ctx.fill(); } base.body(f.x, f.y, f.face, t, { act: R.fog > 0 ? f.act > 0 || !!f.tele && f.tele.by === f : f.act > 0 || !!f.tele, flash: f.hurt > 0 && Math.floor(f.hurt * 24) % 2, weak: f.stun > 0 }); ctx.globalAlpha = 1; } });
+      if (!R) return; for (const k of R.fakes) L.push({ y: k.y, d: () => base.body(k.x, k.y, k.face, t + k.t, { act: k.act > 0 || !!R.boss.tele && R.boss.tele.by === k, bare: true, src: Object.assign(k, { _tele: R.boss.tele && R.boss.tele.by === k ? R.boss.tele : null }) }) });
+      const f = R.boss; if (!f.dead || state.raidWin) L.push({ y: f.y, d: () => { if (f.dead) ctx.globalAlpha = Math.max(0, state.raidWin / 1.6); if (R.fog > 0) { ctx.fillStyle = 'rgba(6,6,16,0.6)'; ctx.beginPath(); ctx.ellipse(f.x, f.y + 4, 62, 22, 0, 0, TAU); ctx.fill(); } base.body(f.x, f.y, f.face, t, { act: R.fog > 0 ? f.act > 0 || !!f.tele && f.tele.by === f : f.act > 0 || !!f.tele, flash: f.hurt > 0 && Math.floor(f.hurt * 24) % 2, weak: f.stun > 0, stunned: f.stun > 0, src: f }); ctx.globalAlpha = 1; } });
     },
     over(R, t) { if (R.fogK < 0.02) return; const A2 = REGION.LAIR; ctx.save(); for (let i = 0; i < 20; i++) { const x = A2.x0 * TS + ((i * 211 + t * (14 + i % 5 * 5)) % ((A2.x1 - A2.x0 + 1) * TS)), y = (A2.y0 + 1) * TS + (i * 137) % ((A2.y1 - A2.y0) * TS), r = 120 + i % 4 * 34; ctx.globalAlpha = R.fogK * 0.2; ctx.drawImage(glowSpr(110, 140, 130), x - r, y - r * 0.6, r * 2, r * 1.2); } ctx.restore(); },
     hud(R) {

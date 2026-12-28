@@ -25,7 +25,7 @@ window.MAPART = (() => {
     sogeum: {
       trees: { '솔밭 모래': [['tree-seapine', 0.6], ['tree-seapine-wind', 0.4]], '염전': [['tree-driftwood', 0.6], ['tree-seapine-wind', 0.4]], '갯바위': [['tree-seapine-wind', 1]], '갯벌': [['tree-driftwood', 1]] },
       low: new Set(), walls: () => false,
-      rocks: { '갯바위': ['rock-shore'], '갯벌': ['rock-mud'], '솔밭 모래': ['rock-sand'], '염전': ['rock-sand'] }, keepRock: [93, 55, 124, 80], // 검은 바위 터는 예전 그대로
+      rocks: { '갯바위': ['rock-shore'], '갯벌': ['rock-mud'], '솔밭 모래': ['rock-sand'], '염전': ['rock-sand'] }, keepRock: [93, 55, 124, 80], // 검은 바위 터 어귀의 바위는 예전 그대로
       plants: { '염전': 0.03, '솔밭 모래': 0.05, '갯벌': 0.035, '갯바위': 0.02 },
       plantKinds: { '염전': ['plant-saltwort', 'plant-reed'], '솔밭 모래': ['plant-beachgrass'], '갯벌': ['plant-saltwort', 'plant-reed'], '갯바위': ['plant-beachgrass'] },
       noPlant: (x, y) => (window.REGION_SOGEUM.PANS || []).some(([a, b, w, h]) => x >= a - 1 && y >= b - 1 && x <= a + w && y <= b + h), // 소금판에는 풀이 없다
@@ -34,19 +34,32 @@ window.MAPART = (() => {
       extra: { '소금 굽는 벗집': [['salt-heap', -8.2, 1.4], ['salt-sacks', 8.2, 1.4]], '무너진 소금 창고': [['salt-sacks', 4.6, 2.2]], '뻘에 박힌 배': [['anchor-rope', 3.6, 1.2]], '물고기 가두던 돌살': [['clam-baskets', 3.6, 0.6]], '해신당 터': [['net-poles', -5.0, 2.2], ['fish-rack', 5.2, 2.2]], '거북 바위': [['jars-jeotgal', -3.8, 0.4]] },
       posts: [],
     },
+    seolpi: { // 눈 고장: 황태 덕장 · 얼음 호수 · 온천 골 · 눈보라 봉우리
+      trees: { '황태 덕장': [['tree-snowpine', 0.6], ['tree-birch-winter', 0.4]], '얼음 호수': [['tree-birch-winter', 0.6], ['tree-snowfir', 0.4]], '온천 골': [['tree-birch-winter', 0.5], ['tree-snowfir', 0.5]], '눈보라 봉우리': [['tree-snowfir', 0.5], ['tree-snowpine', 0.25], ['tree-snow-dead', 0.25]], '설피마을': [['tree-snowfir', 0.55], ['tree-snowpine', 0.45]], '해 삼킨 터': [['tree-snowfir', 0.6], ['tree-snow-dead', 0.4]] },
+      grove: true, // 마을 둘레에 섞이던 층층 전나무(towns-art.js) 대신 눈 덮인 나무를 쓴다
+      low: new Set(), walls: () => false,
+      rocks: { '얼음 호수': (x, y) => window.REGION_SEOLPI.region.ice(x + 0.5, y + 0.5) ? ['rock-ice'] : ['rock-snow'], '온천 골': (x, y) => window.REGION_SEOLPI.region.spring(x + 0.5, y + 0.5, 4) ? ['rock-steam'] : ['rock-snow'], '*': ['rock-snow'] }, keepRock: [20, 7, 46, 28], // 해 삼킨 터는 예전 그대로
+      plants: { '황태 덕장': 0.04, '얼음 호수': 0.035, '온천 골': 0.04, '눈보라 봉우리': 0.035 },
+      plantKinds: { '황태 덕장': ['plant-snowbush', 'plant-wintergrass'], '얼음 호수': ['plant-wintergrass', 'plant-snowbush'], '온천 골': ['plant-wintergrass', 'plant-snowbush'], '눈보라 봉우리': ['plant-snowbush', 'plant-wintergrass'] },
+      noPlant: (x, y) => { const R = window.REGION_SEOLPI.region; return R.ice(x + 0.5, y + 0.5) || R.spring(x + 0.5, y + 0.5, 1.4); }, // 얼음과 온천에는 풀이 없다
+      sights: { '바람막이 돌담': ['sight-windwall', 0, 2.0], '덕장 서낭 돌탑': ['sight-rack-cairn', 0, -2.0], '얼음에 갇힌 배': ['sight-ice-boat', 0, 0.9], '김 서린 돌탑': ['sight-steam-cairn', 0, -2.0], '얼어붙은 산막 터': ['sight-sanmak', 0, 2.0] },
+      extra: { '얼음 낚시터': [['sight-ice-fishing', -3.4, 0.6], ['ice-saw', 3.4, 1.0]], '너럭바위 온천': [['sight-hotspring-set', -6.2, 1.0], ['snow-jars', 6.0, 1.6]], '바람막이 돌담': [['hwangtae-bundles', 4.8, 2.2]], '덕장 서낭 돌탑': [['sled-wood', 3.6, 0.8]], '얼어붙은 산막 터': [['snowshoe-rack', 4.6, 2.2]] },
+      posts: [],
+    },
   };
   const land = () => (window.MAP_PARTS_OFF ? null : LANDS[landId()]) || null, on = () => !!land();
   function get(n) { // 이름 → { c 그림 판, w, h, px }
     if (n in made) return made[n]; const d = D[n]; if (!d) return made[n] = null;
     const [w, pal, s] = d, h = s.length / w, P = pal.split(' ').map(c => [1, 3, 5].map(i => parseInt(c.substr(i - 1, 2), 16))), c = document.createElement('canvas'); c.width = w; c.height = h;
     const g = c.getContext('2d'), I = g.createImageData(w, h); for (let i = 0; i < s.length; i++) { const k = C.indexOf(s[i]); if (k < 0) continue; I.data.set([P[k][0], P[k][1], P[k][2], 255], i * 4); }
-    g.putImageData(I, 0, 0); return made[n] = { c, w, h, px: S, still: /stump|dead|driftwood/.test(n) };
+    g.putImageData(I, 0, 0); return made[n] = { c, w, h, px: S, still: /stump|dead|driftwood|birch-winter/.test(n) };
   }
   const pick = (list, r) => { let a = 0; for (const [n, p] of list) { a += p; if (r < a) return n; } return list[list.length - 1][0]; };
   function treeKind(z, tx, ty) { const M = land(), L = M && M.trees[z]; if (!L) return null; let n = pick(L, hash(tx * 7 + 3, ty * 11 + 5)); if (M.low.has(n) && M.walls(tx, ty)) n = L[0][0]; return get(n + '-a') ? n : null; }
+  const grove = () => { const M = land(); return !!(M && M.grove); };
   const isTree = k => typeof k === 'string' && k.startsWith('tree-') && !!get(k + '-a'), tree = (k, v) => get(k + '-' + V[v % 3]) || get(k + '-a');
   const inBox = (B, x, y) => B && x >= B[0] && x <= B[2] && y >= B[1] && y <= B[3];
-  function rock(z, tx, ty) { const M = land(); if (!M || inBox(M.keepRock, tx, ty)) return null; const L = M.rocks[z] || M.rocks['*']; if (!L) return null; const b = L[Math.floor(hash(tx + 31, ty + 77) * L.length)], n = b + '-' + V[Math.floor(hash(tx * 3 + 9, ty + 4) * 3)], s = get(n) || get(b + '-a'); if (!s) return null;
+  function rock(z, tx, ty) { const M = land(); if (!M || inBox(M.keepRock, tx, ty) || (REGION.ROOM && tx >= REGION.ROOM.landW)) return null; /* 보스 방 둘레는 굴 벽으로 그린다 (BOSS-ROOM-001) */ let L = M.rocks[z] || M.rocks['*']; if (typeof L === 'function') L = L(tx, ty); if (!L) return null; const b = L[Math.floor(hash(tx + 31, ty + 77) * L.length)], n = b + '-' + V[Math.floor(hash(tx * 3 + 9, ty + 4) * 3)], s = get(n) || get(b + '-a'); if (!s) return null;
     return { k: 'mpart', spr: s, x: (tx + 0.5 + (hash(tx, ty + 8) - 0.5) * 0.16) * TS, y: (ty + 0.96) * TS, sh: s.w * 1.7 }; }
   let keep = null, keepFor = null; // 퀘스트 물건·놀이 자리 둘레에는 풀을 두지 않는다
   function plant(z, tx, ty) { const M = land(), p = M && M.plants[z]; if (!p || hash(tx * 5 + 2, ty * 3 + 71) >= p || (M.noPlant && M.noPlant(tx, ty))) return null;
@@ -69,5 +82,5 @@ window.MAPART = (() => {
     if (hidFor !== REGION) { hidFor = REGION; hid = new Set(); for (const Q of REGION.SIGHTS || []) if (has(Q.n) && (Q.k === 'ruin' || Q.k === 'cairn')) for (let y = Q.y - 3; y <= Q.y + 3; y++) for (let x = Q.x - 3; x <= Q.x + 3; x++) { const dx = x - Q.x, dy = y - Q.y; if (Q.k === 'ruin' ? Math.abs(dy) <= 2 : Math.hypot(dx, dy * 1.2) < 1.6) hid.add(x + ',' + y); } }
     return hid.has(tx + ',' + ty); }
   const has = n => { const M = land(); return !!(M && M.sights[n] && get(M.sights[n][0])); }; // 그 명소를 새 그림으로 그리는가
-  return { S, on, get, has, hide, treeKind, isTree, tree, rock, plant, put, draw, post, kiln, sights, LANDS };
+  return { S, on, get, has, hide, grove, treeKind, isTree, tree, rock, plant, put, draw, post, kiln, sights, LANDS };
 })();

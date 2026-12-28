@@ -81,7 +81,8 @@ const BTIER = (() => {
     /** 창을 닫은 채 싸움터에 서 있으면 다시 열 수 있다 */
     use() { const h = !state.raid && state.tierNo && state.tierNo === state.zone && bossHere(state.zone); return h ? { label: '보스와 다시 겨루기', fn: () => T.open(h[0], h[1]) } : null; },
     start(k, go, t, lock) {
-      const had = T.won(k, 1), old = state.enemies.slice(); going = t; try { go(); } finally { going = 1; } const R = state.raid, f = R && R.boss; if (!f) return; if (lock) T.close(R, old); R.tier = t; R.had = had; R.lv = T.level(k, t); if (t === 1) return;
+      const had = T.won(k, 1), old = state.enemies.slice(); going = t; BROOM.into(RAID_ZONE[k]); // 보스 방이 있으면 그 안으로 (BOSS-ROOM-001)
+      try { go(); } finally { going = 1; } const R = state.raid, f = R && R.boss; if (!f) return; if (lock) T.close(R, old); R.tier = t; R.had = had; R.lv = T.level(k, t); if (t === 1) return;
       const b = baseLv(k), fit = n => window.CONFIG[n + k] ? tune[n + k] : 1, h = ref(R.lv, 1) / ref(b, 1) * tune[`tier${t}_hp`] * fit('tier_fit_'), a = ref(R.lv, 2) / ref(b, 2) * tune[`tier${t}_atk`] * fit('tier_fita_');
       f.hp = f.hpMax = f.ghost = Math.round(f.hpMax * h); f.atk *= a; R.hardCd = tune.tier_hard_first; toast(`${NAME[t]} · 레벨 ${R.lv}`, COL[t], 3);
     },

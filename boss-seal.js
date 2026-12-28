@@ -28,7 +28,7 @@ window.BSEAL = (() => {
   const matId = k => (KB[day(k)] || {}).mat, matName = i => bossMatName(i), live = () => state.raid && state.raid.boss && !state.raid.boss.dead && KB[day(state.raid.kind)] ? state.raid : null;
   const open = R => !(R.boss.under > 0) && !R.men && foes().includes(R.boss); // 숨거나 나뉜 보스는 다시 나올 때까지 기다린다
   const owned = k => [...state.party, ...state.box].some(m => m.kind === id(day(k)));
-  const PIC = { bulgae: 'bulgae', geumdwaeji: 'geumdwaeji', keunbaem: 'keunbaem', jigwi: 'jigwi_robe', geogu: 'geogu', dongbang: 'dong1' };
+  const PIC = { yeoksin: 'yeoksin', bulgae: 'bulgae', geumdwaeji: 'geumdwaeji', keunbaem: 'keunbaem', jigwi: 'jigwi_robe', geogu: 'geogu', dongbang: 'dong1' };
   const D = {
     KB, is: m => !!of(m.kind), kind: k => !!of(k), owned,
     /** 그 보스를 봉인하는 데 모자란 것들 */

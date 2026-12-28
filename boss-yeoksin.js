@@ -1,18 +1,18 @@
 // PROTOTYPE - NOT FOR PRODUCTION
-// 소금나루의 보스 역신: 바다를 건너온 병 귀신 (MAP-REGION-001, 소금나루 4단계). 그림은 임시로 코드로 그린다.
+// 소금나루의 보스 역신: 바다를 건너온 병 귀신 (MAP-REGION-001, 소금나루 4단계). 그림은 yo17.js(iteration 122), 못 풀면 코드로 그린 옛 그림.
 // 처용 설화: 처용이 춤으로 역신을 물러나게 한 뒤, 역신은 처용의 얼굴이 걸린 문에 들지 못한다.
 // 싸움터의 문 넷에서 '확인'을 누르면 처용의 얼굴이 펼쳐져 독 안개가 걷히고 역신이 약해진다.
 //   1단계 독 안개 · 2단계 가짜 셋(얼굴을 피하는 것이 진짜) · 3단계 밀물(싸움터가 좁아지고 빨라진다)
 // index.html이 BOSSX.yeoksin의 start·update·hit·down과 그림 함수들을 부른다. state·tune 같은 것은 모두 index.html의 것이다.
 (() => {
-  const ZONE = '검은 바위 터', TOP = 144, D = () => REGION.BOSS, LAIR = () => REGION.LAIR;
+  const ZONE = '검은 바위 터', TOP0 = 144, TOP = () => MOTION.has('yeoksin') ? MOTION.set('yeoksin').tall * 2 : TOP0, D = () => REGION.BOSS, LAIR = () => REGION.LAIR;
   const gates = () => REGION.LAIR_GATES.map(([x, y], i) => ({ i, x: (x + 0.5) * TS, y: (y + 0.5) * TS }));
   const open = R => R && R.mask > 0;
   const waterY = R => { const L = LAIR(); return (L.y1 + 1 - (L.y1 + 1 - L.y0) * tune.yeok_tide_part * R.water) * TS; };
   const brush = (x, y, flip) => { x = Math.round(x / 3) * 3; y = Math.round(y / 3) * 3; return (c, a, b, w, h) => { ctx.fillStyle = c; ctx.fillRect(x + (flip ? -a - w : a), y + b, w, h); }; };
 
   const B = {
-    zone: ZONE, music: 'raidWater', top: TOP, sealH: 190,
+    zone: ZONE, music: 'raidWater', top: TOP0, get headTop() { return TOP(); }, sealH: 190,
     phases: ['', '역신이 넷으로 갈라진다! 문에서 처용의 얼굴을 펼쳐 진짜를 찾으세요', '바닷물이 밀려든다! 역신이 빨라진다'],
     canStart: () => REGION.id === 'sogeum' && !!prog().lair,
     start() {
@@ -38,10 +38,10 @@
     hit(e, att) {
       const R = state.raid, f = R.boss;
       if (R.split > 0) { if (att !== state.p) return 0; if (e.fake) { B.pop(R, e); return 0; }
-        B.unsplit(R); f.stun = tune.yeok_found; f.act = 0.5; sfx.strong(); state.shake = 10; pop(f.x, f.y - TOP - 40, '진짜를 찾았다!', UI.gold, 28); }
+        B.unsplit(R); f.stun = tune.yeok_found; f.act = 0.5; sfx.strong(); state.shake = 10; pop(f.x, f.y - TOP() - 40, '진짜를 찾았다!', UI.gold, 28); }
       return (R.mask > 0 ? tune.yeok_weak : 1) * (f.stun > 0 ? tune.yeok_weak : 1);
     },
-    pop(R, k) { k.hp = 0; k.dead = true; R.fakes = R.fakes.filter(x => x !== k); sfx.hit(); burst(k.x, k.y - 60, '#9ad08a', 24, 260); pop(k.x, k.y - TOP - 20, '가짜!', UI.dim, 22);
+    pop(R, k) { k.hp = 0; k.dead = true; R.fakes = R.fakes.filter(x => x !== k); sfx.hit(); burst(k.x, k.y - 60, '#9ad08a', 24, 260); pop(k.x, k.y - TOP() - 20, '가짜!', UI.dim, 22);
       bossTele(R.boss, '터지는 병', 'burst', [{ shape: 'circle', cx: k.x, cy: k.y, r: 120 }], {}, 0.8); },
     unsplit(R) { for (const k of R.fakes) burst(k.x, k.y - 60, '#9ad08a', 10, 160); R.fakes = []; R.split = 0; R.splitCd = tune.yeok_split_cd; },
     split(R) {
@@ -97,15 +97,24 @@
     },
     sprites(L, t, near) { const R = state.raid && state.raid.kind === 'yeoksin' ? state.raid : null; for (const g of gates()) if (near(g.x, g.y)) L.push({ y: g.y, d: () => B.gate(g, t, R) });
       if (!R) return; for (const k of R.fakes) L.push({ y: k.y, d: () => B.body(k.x, k.y, k.face, t + k.t, { act: false }) });
-      const f = R.boss; if (!f.dead || state.raidWin) L.push({ y: f.y, d: () => { if (f.dead) ctx.globalAlpha = Math.max(0, state.raidWin / 1.6); const shy = R.split > 0 && open(R); B.body(f.x + (shy ? Math.floor(t * 14) % 2 * 3 : 0), f.y, f.face, t, { act: !(R.split > 0) && (f.act > 0 || !!f.tele), flash: f.hurt > 0 && Math.floor(f.hurt * 24) % 2, weak: open(R) || f.stun > 0, shy }); ctx.globalAlpha = 1; } }); },
+      const f = R.boss; if (!f.dead || state.raidWin) L.push({ y: f.y, d: () => { if (f.dead) ctx.globalAlpha = Math.max(0, state.raidWin / 1.6); const shy = R.split > 0 && open(R); B.body(f.x + (shy ? Math.floor(t * 14) % 2 * 3 : 0), f.y, f.face, t, { act: !(R.split > 0) && (f.act > 0 || !!f.tele), flash: f.hurt > 0 && Math.floor(f.hurt * 24) % 2, weak: open(R) || f.stun > 0, shy, stunned: f.stun > 0 && !(R.split > 0), src: R.split > 0 ? null : f }); ctx.globalAlpha = 1; } }); },
     gate(g, t, R) { // 옛사람이 세운 돌문. 얼굴이 펼쳐지면 붉게 빛난다
-      const on = R && R.mask > 0 && R.maskAt === g.i, rest = R && R.rest[g.i] > 0 && !on, f = brush(g.x, g.y); shadowAt(g.x, g.y, 120);
+      const on = R && R.mask > 0 && R.maskAt === g.i, rest = R && R.rest[g.i] > 0 && !on, f = brush(g.x, g.y), art = BROOM.spr(on ? 'yeoksin-gate-on' : 'yeoksin-gate-off');
+      if (art) { // 코덱스 그림에서 온 돌문 (BOSS-ROOM-001): 접힌 붉은 천이 펼쳐지면 처용의 얼굴이 드러난다
+        if (on) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.5 + 0.15 * Math.sin(t * 8); ctx.drawImage(glowSpr(255, 110, 80), g.x - 170, g.y - 230, 340, 290); ctx.restore(); }
+        MAPART.put(art, g.x, g.y + 6, rest ? 0.55 : null, 120); if (rest) textO(`${Math.ceil(R.rest[g.i])}`, g.x, g.y - 72, 18, UI.dim, 'center', true); return; }
+      shadowAt(g.x, g.y, 120);
       for (const s of [-54, 33]) { f(INK, s - 3, -120, 27, 123); f('#5a5e6a', s, -117, 21, 117); f('#7e8492', s, -117, 6, 117); f('#3c404c', s + 15, -117, 6, 117); }
       f(INK, -72, -141, 144, 30); f('#6a6e7c', -69, -138, 138, 24); f('#949aa8', -69, -138, 138, 6); f('#3c404c', -69, -120, 138, 6);
       if (on) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.6 + 0.15 * Math.sin(t * 8); ctx.drawImage(glowSpr(255, 110, 80), g.x - 150, g.y - 210, 300, 260); ctx.restore(); }
       ctx.save(); if (rest) ctx.globalAlpha = 0.35; PLAY_SOGEUM.mask.face(g.x, g.y - 72, on ? 3 : 1, on ? 1 : 0.7); ctx.restore();
       if (rest) textO(`${Math.ceil(R.rest[g.i])}`, g.x, g.y - 72, 18, UI.dim, 'center', true); },
-    body(x, y, face, t, o) { // 역신: 병을 싼 보따리를 진 키 큰 나그네. 너덜너덜한 옷자락 아래 발이 없다
+    pic(x, y, face, t, o) { // 새 그림 (yo17.js). 얼굴을 피할 때는 소매로 가린다. o.src가 없으면(넷으로 갈라졌을 때) 진짜와 가짜가 똑같이 서 있다
+      const S = MOTION.set('yeoksin_shy').idles, sp = o.shy ? S[2 + Math.floor(t * 5) % 2] : o.stunned ? S[Math.floor(t * 2) % 2] : MOTION.pose('yeoksin', o.src, t, o.act);
+      MOTION.boss('yeoksin', x, y, face, t, { sp, flash: o.flash, bareFoot: o.bare });
+      if (o.weak) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.22 + 0.1 * Math.sin(t * 9); ctx.drawImage(glowSpr(255, 110, 90), x - 120, y - 210, 240, 230); ctx.restore(); }
+    },
+    body(x, y, face, t, o) { if (MOTION.has('yeoksin')) { B.pic(x, y, face, t, o); return; } // 역신: 병을 싼 보따리를 진 키 큰 나그네. 너덜너덜한 옷자락 아래 발이 없다
       const by = Math.round(Math.sin(t * 2.4) * 2) * 3, sw = i => Math.round(Math.sin(t * 3 + i) * 1.5) * 3; if (!o.bare) shadowAt(x, y, 90); /* 헛것은 그림자가 없다 (boss-night.js) */ y += by - 9; const f = brush(x, y, face < 0);
       for (let i = 0; i < 5; i++) { f(INK, -33 + i * 13 + sw(i), -24, 15, 24 + (i % 2) * 6); f(i % 2 ? '#3a4a4e' : '#4a5c5e', -30 + i * 13 + sw(i), -24, 9, 21 + (i % 2) * 6); }
       f(INK, -36, -93, 72, 75); f('#55696a', -33, -90, 66, 69); f('#6e8684', -33, -90, 18, 69); f('#3a4a4e', 18, -90, 15, 69); f('#2c383c', -33, -51, 66, 9); f('#8a5a3a', -33, -48, 66, 3);
@@ -118,7 +127,7 @@
       if (o.weak) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.22 + 0.1 * Math.sin(t * 9); ctx.drawImage(glowSpr(255, 110, 90), x - 90, y - 150, 180, 170); ctx.restore(); } },
     over(R, t) { // 독 안개와 표시 (빛 위에)
       if (R.fogK > 0.02) { const L = LAIR(); ctx.save(); for (let i = 0; i < 26; i++) { const x = L.x0 * TS + ((i * 211 + t * (14 + i % 5 * 5)) % ((L.x1 - L.x0 + 1) * TS)), y = (L.y0 + 1) * TS + (i * 137) % ((L.y1 - L.y0) * TS), r = 130 + i % 4 * 36; ctx.globalAlpha = R.fogK * (0.42 + 0.06 * Math.sin(t + i)); ctx.drawImage(glowSpr(96, 150, 80), x - r, y - r * 0.6, r * 2, r * 1.2); } ctx.restore(); }
-      if (R.split > 0 && open(R)) textO('얼굴을 피한다!', R.boss.x, R.boss.y - TOP - 36, 20, UI.gold, 'center', true); },
+      if (R.split > 0 && open(R)) textO('얼굴을 피한다!', R.boss.x, R.boss.y - TOP() - 36, 20, UI.gold, 'center', true); },
     hud(R) { const f = R.boss, s = f.stun > 0 ? ' · 진짜를 찾았다! 지금 때리세요' : R.split > 0 ? (open(R) ? ' · 돌아선 것이 진짜다!' : ' · 넷 가운데 하나가 진짜') : R.mask > 0 ? ` · 약해졌다 ${Math.ceil(R.mask)}초` : R.fog > 0 ? ' · 독 안개! 문으로 가세요' : R.water > 0.4 ? ' · 밀물! 북쪽으로' : f.phase >= 2 ? ' · 성났다' : '';
       textO(`역신${s}`, 516, 594, 17, f.stun > 0 || R.mask > 0 ? UI.gold : R.fog > 0 ? '#c8f0b0' : '#ffb0a0', 'left', true); text('약점: 나무', 1048, 594, 13, TYPE_COL['나무'], 'right'); },
     pose(x, y, t) { B.body(x, y, -1, t, { act: Math.floor(t) % 2 }); },
