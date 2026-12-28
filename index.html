@@ -142,6 +142,8 @@
 <script src="settings.js"></script>
 <script src="pointer.js"></script>
 <script src="help.js"></script>
+<script src="map-parts-data.js"></script>
+<script src="map-parts.js"></script>
 <script>
 'use strict';
 // 요괴 저잣거리: 봇으로 북적이는 조선 장터에서 퀘스트를 받아 들판의 요괴를 실시간으로 싸워
@@ -773,13 +775,14 @@ function renderMap() {
       const jx = (hash(tx, ty + 91) - 0.5) * 7, jy = (hash(tx + 13, ty) - 0.5) * 4;
       const lx = tx * LP + 8 + jx, ly = ty * LP + 13 + jy;
       const grove = REGION.yard && REGION.yard.art && REGION.yard.plan.grove, mix = grove && hash(tx + 41, ty + 17) > (townEdge(tx - OX, ty - OY) - 2) / 12; // 마을에 가까울수록 새로 그린 나무가 많다
-      OBJ.push({ k: 'tree', kind: mix ? grove[Math.floor(hash(tx, ty + 57) * grove.length)] : kind, v: Math.floor(hash(tx + 7, ty + 3) * 3), lx: lx - OX * LP, ly: ly - OY * LP, x: (lx - OX * LP) * PX, y: (ly - OY * LP) * PX, ph: hash(tx, ty) * 6.28 });
+      OBJ.push({ k: 'tree', kind: mix ? grove[Math.floor(hash(tx, ty + 57) * grove.length)] : MAPART.treeKind(z, tx - OX, ty - OY) || kind, v: Math.floor(hash(tx + 7, ty + 3) * 3), lx: lx - OX * LP, ly: ly - OY * LP, x: (lx - OX * LP) * PX, y: (ly - OY * LP) * PX, ph: hash(tx, ty) * 6.28 });
       ell(lx + 5, ly + 1, 13, 5, 0.9);
     } else if (inTown(tx - OX, ty - OY)) continue;
-    else if (code === TL.ROCK && !inCave(tx - OX, ty - OY)) ell(tx * LP + 11, ty * LP + 14, 9, 3.5, 0.8);
+    else if (code === TL.ROCK && !inCave(tx - OX, ty - OY)) { const r = MAPART.rock(zoneOfTile(tx - OX, ty - OY), tx - OX, ty - OY); if (r) OBJ.push(r); else ell(tx * LP + 11, ty * LP + 14, 9, 3.5, 0.8); } // 새 바위 그림은 제 그림자를 따로 그린다
     else if (YARD_KIT.fam(code)) YARD_KIT.wallShade(rct, tileAt2, tx, ty, LP);
     else if (code === TL.FENCE) rct(tx * LP + 2, ty * LP + 13, 14, 2, 0.6);
     else if (code === TL.BOARD || code === TL.WELL || code === TL.TENT) ell(tx * LP + 10, ty * LP + 15, 10, 3, 0.75);
+    else if (code === TL.GRASS && MAPART.on()) { const r = MAPART.plant(zoneOfTile(tx - OX, ty - OY), tx - OX, ty - OY); if (r) OBJ.push(r); } // 덤불과 고사리: 밟고 지나간다
   }
   HOUSES.forEach((h, i) => {
     const X = h.x * LP, Yb = (h.y + h.h) * LP;
@@ -1089,6 +1092,7 @@ function makeBamboo(v) { // 대나무 덤불: 마디가 있는 줄기 서너 대
   return TREE_SPR['bamboo' + v] = { c: inkOutline(c), w, h };
 }
 function makeTree(kind, v) {
+  if (MAPART.isTree(kind)) return MAPART.tree(kind, v);
   if (JLOOK.on()) { const t = JLOOK.tree(kind, v); if (t) return t; }
   if (TOWN_ART.isTree(kind)) return TOWN_ART.tree(kind, v);
   const key = kind + v; if (TREE_SPR[key]) return TREE_SPR[key];
@@ -3896,7 +3900,7 @@ function drawWorkGround(t) { // 바닥에 깔리는 것: 구덩이, 등불 빛, 
   const seen = o => o.x > cx - 260 && o.x < cx + W0 + 260 && o.y > cy - 260 && o.y < cy + H0 + 260;
   if (k === 'raise') D.raise.to.map(workAt).forEach((o, i) => { if (!seen(o) || Object.values(prog().qh || {}).includes(i)) return; ctx.fillStyle = INK; ctx.beginPath(); ctx.ellipse(o.x, o.y, 36, 21, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#3a2418'; ctx.beginPath(); ctx.ellipse(o.x, o.y + 3, 30, 15, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#8a6440'; for (const [a, b] of [[-45, -9], [39, 0], [-30, 15], [27, -21]]) ctx.fillRect(o.x + a, o.y + b, 12, 9); });
   for (const o of litLamps()) if (seen(o)) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.85 + 0.08 * Math.sin(t * 6 + o.x); const r = tune.lamp_r * 1.15; ctx.drawImage(glowSpr(255, 190, 90), o.x - r, o.y - r * 0.85, r * 2, r * 1.7); ctx.restore(); ringDots(o.x, o.y, tune.lamp_r, tune.lamp_r, '#ffd070', true); }
-  if (k === 'kiln') for (const w of D.kiln.wood) { const o = workAt(w); shadowAt(o.x, o.y, 60); for (const [a, b] of [[-27, -15], [3, -15], [-12, -33]]) { const x = Math.round(o.x / 3) * 3 + a, y = Math.round(o.y / 3) * 3 + b; ctx.fillStyle = INK; ctx.fillRect(x - 3, y - 3, 30, 21); ctx.fillStyle = '#8a5a30'; ctx.fillRect(x, y, 24, 15); ctx.fillStyle = '#d8a868'; ctx.fillRect(x + 3, y + 3, 9, 9); ctx.fillStyle = '#8a5a30'; ctx.fillRect(x + 6, y + 6, 3, 3); } }
+  if (k === 'kiln') for (const w of D.kiln.wood) { const o = workAt(w); if (MAPART.draw('woodpile', o.x, o.y + 12, null, 60)) continue; shadowAt(o.x, o.y, 60); for (const [a, b] of [[-27, -15], [3, -15], [-12, -33]]) { const x = Math.round(o.x / 3) * 3 + a, y = Math.round(o.y / 3) * 3 + b; ctx.fillStyle = INK; ctx.fillRect(x - 3, y - 3, 30, 21); ctx.fillStyle = '#8a5a30'; ctx.fillRect(x, y, 24, 15); ctx.fillStyle = '#d8a868'; ctx.fillRect(x + 3, y + 3, 9, 9); ctx.fillStyle = '#8a5a30'; ctx.fillRect(x + 6, y + 6, 3, 3); } }
 }
 function workSprites(L, t, near) { // 세워 그리는 것: 장승, 등불, 바위, 걸어가는 장승
   if (!REGION.WORK) return; if (REGION.PLAY) { const X = PLAY(workKind()); if (X && X.sprites && state.work && state.work.kind === workKind()) X.sprites(state.work, L, t, near); for (const n in REGION.PLAY) if (REGION.PLAY[n].after && (passed(n) || (quest().kind === n && prog().qState === 'done'))) REGION.PLAY[n].after(L, t, near); return; }
@@ -3905,9 +3909,9 @@ function workSprites(L, t, near) { // 세워 그리는 것: 장승, 등불, 바�
   if (k === 'raise' && W && W.kind === k) W.lay.forEach((o, i) => { if (!P.qd[i] && W.carry !== i && near(o.x, o.y)) L.push({ y: o.y, d: () => { shadowAt(o.x, o.y, 100); drawLaid(o.x, o.y, i); } }); });
   if (carrying()) L.push({ y: state.p.y + 1, d: () => drawLaid(state.p.x, state.p.y - 78, W.carry) });
   if (k === 'lamp' || passed('lamp') || (q === 'lamp' && P.qState === 'done')) { const lit = litLamps(); D.lamp.map(workAt).forEach(o => { if (!near(o.x, o.y)) return; const on = lit.some(l => l.x === o.x && l.y === o.y); L.push({ y: o.y, d: () => {
-    const x = Math.round(o.x / 3) * 3, y = Math.round(o.y / 3) * 3, f = (c, a, b, w, h) => { ctx.fillStyle = c; ctx.fillRect(x + a, y + b, w, h); }; shadowAt(x, y, 36); f(INK, -9, -60, 18, 60); f('#6e6a72', -6, -57, 12, 54); f('#928e98', -6, -57, 3, 54); f(INK, -21, -93, 42, 36); f('#5e5a64', -18, -90, 36, 30); f(on ? '#ffd870' : '#2a2430', -12, -84, 24, 18); if (on) f('#fff6d0', -6, -81, 12, 9); f(INK, -27, -105, 54, 15); f('#7a7680', -24, -102, 48, 9); f(INK, -9, -114, 18, 12); f('#928e98', -6, -111, 12, 6); } }); }); }
-  if (k === 'rock') D.rock.map(workAt).forEach((o, i) => { if (P.qd[i] || !near(o.x, o.y)) return; L.push({ y: o.y + 12, d: () => { const x = Math.round(o.x / 3) * 3, y = Math.round(o.y / 3) * 3 + 15, f = (c, a, b, w, h) => { ctx.fillStyle = c; ctx.fillRect(x + a, y + b, w, h); }; shadowAt(x, y, 120);
-    f(INK, -57, -57, 114, 57); f(INK, -42, -84, 87, 84); f('#6a6672', -54, -54, 108, 48); f('#6a6672', -39, -81, 81, 75); f('#8e8a96', -39, -81, 54, 18); f('#8e8a96', -54, -54, 30, 12); f('#4a4652', -54, -18, 108, 12); f('#4a4652', 24, -66, 18, 48);
+    const x = Math.round(o.x / 3) * 3, y = Math.round(o.y / 3) * 3, f = (c, a, b, w, h) => { ctx.fillStyle = c; ctx.fillRect(x + a, y + b, w, h); }; if (MAPART.draw('lamp-forest-b', x, y, null, 36)) { if (on) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; light(x + 12, y - 78, 34, [255, 216, 112], 0.9); ctx.restore(); ctx.globalAlpha = 1; } return; } shadowAt(x, y, 36); f(INK, -9, -60, 18, 60); f('#6e6a72', -6, -57, 12, 54); f('#928e98', -6, -57, 3, 54); f(INK, -21, -93, 42, 36); f('#5e5a64', -18, -90, 36, 30); f(on ? '#ffd870' : '#2a2430', -12, -84, 24, 18); if (on) f('#fff6d0', -6, -81, 12, 9); f(INK, -27, -105, 54, 15); f('#7a7680', -24, -102, 48, 9); f(INK, -9, -114, 18, 12); f('#928e98', -6, -111, 12, 6); } }); }); }
+  if (k === 'rock') D.rock.map(workAt).forEach((o, i) => { if (P.qd[i] || !near(o.x, o.y)) return; L.push({ y: o.y + 12, d: () => { const x = Math.round(o.x / 3) * 3, y = Math.round(o.y / 3) * 3 + 15, f = (c, a, b, w, h) => { ctx.fillStyle = c; ctx.fillRect(x + a, y + b, w, h); }; shadowAt(x, y, 120); if (!MAPART.draw('boulder-block', x, y, null, 0)) {
+    f(INK, -57, -57, 114, 57); f(INK, -42, -84, 87, 84); f('#6a6672', -54, -54, 108, 48); f('#6a6672', -39, -81, 81, 75); f('#8e8a96', -39, -81, 54, 18); f('#8e8a96', -54, -54, 30, 12); f('#4a4652', -54, -18, 108, 12); f('#4a4652', 24, -66, 18, 48); }
     if (W && W.hits && W.hits[i]) for (const [a, b, w, h] of [[-6, -78, 6, 24], [0, -57, 6, 18], [-12, -42, 15, 6], [-18, -42, 6, 27], [6, -45, 21, 6]]) f(INK, a, b, w, h); } }); });
   if (k === 'follow') { const o = W && W.path ? W : workAt(D.follow.from), hop = W && W.walk ? Math.abs(Math.sin(t * 7)) * 12 : 0; if (near(o.x, o.y)) L.push({ y: o.y, d: () => { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.3; ctx.drawImage(glowSpr(140, 160, 255), o.x - 60, o.y - 130, 120, 140); ctx.restore(); drawPost(o.x + (W && W.walk ? Math.round(Math.sin(t * 7)) * 3 : 0), o.y - hop, 1); } }); }
   if (passed('follow') && !state.lairOpen) { const o = workAt(D.follow.to); if (near(o.x, o.y)) L.push({ y: o.y, d: () => drawPost(o.x, o.y, 1) }); }
@@ -4055,6 +4059,8 @@ function sceneryList(cx, cy, t) {
     } else if (o.k === 'house') {
       const s = o.spr, ww = s.width * o.px, hh = s.height * o.px;
       L.push({ y: o.y, box: [o.x - ww / 2, o.x + ww / 2, o.y - hh, o.y - 4], d: a => { ctx.globalAlpha = a; ctx.imageSmoothingEnabled = false; ctx.drawImage(s, Math.round(o.x - ww / 2), Math.round(o.y - hh + 2), ww, hh); ctx.globalAlpha = 1; (JLOOK.on() ? JLOOK.smoke : houseExtras)(o, t, a); } });
+    } else if (o.k === 'mpart') { // 코덱스 그림에서 온 바위·덤불·고사리 (map-parts.js)
+      const s = o.spr, ww = s.w * s.px, hh = s.h * s.px; L.push({ y: o.flat ? -1e6 : o.y, box: o.flat || hh < 60 ? null : [o.x - ww * 0.4, o.x + ww * 0.4, o.y - hh, o.y - 10], d: a => MAPART.put(s, o.x, o.y, o.flat ? null : a, o.sh) });
     } else if (o.k === 'cave') {
       L.push({ y: o.y, d: () => drawCave(o, t) });
     } else if (o.k === 'rope') {
@@ -4081,6 +4087,7 @@ function sceneryList(cx, cy, t) {
     (REGION.LAIR_POSTS || []).forEach(([x, y], i) => put(x * TS + (state.raid && state.raid.kind === 'ogong' && state.raid.boss.stuck > 0 && state.raid.boss.post === i ? (Math.floor(t * 20) % 2) * 6 - 3 : 0), y * TS, i % 3));
     if (REGION.scenery) REGION.scenery(L, t, near); NIGHT.scenery(L, t, near);
     workSprites(L, t, near); if (BOSSX[REGION.bossKey]) BOSSX[REGION.bossKey].sprites(L, t, near); if (bossX() && state.raid.kind !== REGION.bossKey) bossX().sprites(L, t, near);
+    MAPART.sights(L, near);
     for (const S of SIGHTS) { const x = (S.x + 0.5) * TS, y = (S.y + 0.5) * TS;
       if (S.k === 'posts') for (const dx of [-2, 0, 2]) put(x + dx * TS, y + 12, (dx + 2) / 2);
       if (S.k === 'kettle') for (const [kx, ky] of REGION.KETTLES) { const X = (kx + 0.5) * TS, Yk = (ky + 0.9) * TS; if (near(X, Yk)) L.push({ y: Yk, d: () => drawKettle(X, Yk, t, state.work && state.work.kind === 'salt' && state.work.on ? state.work.foam[REGION.KETTLES.findIndex(o => o[0] === kx)] : 0) }); }
@@ -4108,7 +4115,7 @@ function drawTree(o, tr, t, a) {
   ctx.imageSmoothingEnabled = false; ctx.globalAlpha = a;
   const k = tr.px || PX, ww = tr.w * k, x0 = Math.round(o.x - ww / 2), y0 = Math.round(o.y - tr.h * k);
   const band = JLOOK.on() ? 12 : 8, nb = Math.ceil(tr.h / band), gust = REGION.lean ? REGION.lean() * 0.32 : 0; // 섬에서는 바람 부는 쪽으로 눕는다
-  const E = tr.ext || (tr.ext = treeExtent(tr)), sway = Math.sin(t * 1.3 + o.ph) * 0.28 + gust;
+  const E = tr.ext || (tr.ext = treeExtent(tr)), sway = tr.still ? 0 : Math.sin(t * 1.3 + o.ph) * 0.28 + gust;
   for (let b = 0; b < nb;) { // 같은 만큼 흔들리는 띠는 한 번에, 빈 가장자리는 빼고 그린다
     const off = Math.round(sway * (nb - 1 - b)), sy = b * band; let l = tr.w, r = 0, e = b;
     for (; e < nb && Math.round(sway * (nb - 1 - e)) === off; e++);
@@ -4453,6 +4460,7 @@ function drawBoat(x, y, t, wreck) { // 나룻배. wreck: 뻘에 기울어 박힌
   if (wreck) { q('#1c1418', -30, -27, 24, 15); q('#1c1418', 33, -21, 15, 9); q(INK, -9, -90, 12, 63); q('#7a5630', -6, -87, 6, 60); q('#574d42', -w, 0, w * 2, 9); q('#6e6352', -w + 12, -3, w * 2 - 30, 3); }
 }
 function drawPost(x, y, v) { // 장승: v 0 천하대장군(붉은 얼굴) · 1 지하여장군(푸른 얼굴) · 2 벙거지 장승
+  if (MAPART.post(x, y, v)) return;
   x = Math.round(x / 3) * 3; y = Math.round(y / 3) * 3; shadowAt(x, y, 48);
   const f = (c, a, b, w, h) => { ctx.fillStyle = c; ctx.fillRect(x + a, y + b, w, h); }, face = ['#b8583a', '#5a8a7a', '#c08a50'][v], lit = ['#d87a50', '#78aa94', '#dcaa6c'][v];
   f(INK, -21, -108, 42, 108); f('#6a4428', -18, -57, 36, 54); f('#8e5e38', -18, -57, 12, 54); f(face, -18, -105, 36, 48); f(lit, -18, -105, 12, 48);
@@ -4463,6 +4471,7 @@ function drawPost(x, y, v) { // 장승: v 0 천하대장군(붉은 얼굴) · 1 
   else { f(INK, -27, -120, 54, 15); f('#2e2838', -24, -117, 48, 9); f(INK, -12, -132, 24, 15); f('#3e3650', -9, -129, 18, 12); }
 }
 function drawKiln(x, y, t) { // 큰 숯가마: 황토를 쌓은 둥근 가마, 벌건 아궁이와 연기
+  if (MAPART.kiln(x, y, t)) return;
   x = Math.round(x / 3) * 3; y = Math.round(y / 3) * 3; shadowAt(x, y, 170);
   const f = (c, a, b, w, h) => { ctx.fillStyle = c; ctx.fillRect(x + a, y + b, w, h); };
   for (let k = 0; k < 11; k++) { const w = Math.round(78 * Math.sqrt(1 - (k / 11.5) ** 2) / 3) * 3, yy = -12 - k * 12; f(INK, -w - 3, yy - 3, w * 2 + 6, 15); f(k % 2 ? '#8a5c3c' : '#7c5236', -w, yy, w * 2, 12); f('#a87650', -w, yy, Math.round(w * 0.6 / 3) * 3, 3); f('#5e3c28', w - 15, yy, 15, 12); }

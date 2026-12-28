@@ -1,0 +1,56 @@
+// PROTOTYPE - NOT FOR PRODUCTION
+// 코덱스로 받은 맵 요소(나무·바위·풀·명소·길가)를 지역에 놓는다 (MAP-PARTS-001). 첫 지역은 장승골.
+// 그림 자료는 map-parts-data.js (samples/map-parts-01/pixel.py가 만든다). 점 하나가 화면 2칸이고, 발밑은 맨 아랫줄 가운데다.
+// 칸 지도(막힌 자리)·사람·요괴·퀘스트 자리는 건드리지 않는다. 그림만 바꿔 놓고, 자리의 무작위는 모두 칸 좌표의 해시라 언제나 같다.
+//   MAPART.on()                      지금 땅에 새 요소를 놓는가 (밤 지역도 낮과 같은 땅이다)
+//   MAPART.treeKind(구역, tx, ty)    그 칸의 나무 이름 (없으면 null → 예전 나무)
+//   MAPART.isTree(kind) · tree(kind, v)
+//   MAPART.rock(구역, tx, ty) · plant(구역, tx, ty)   그 칸에 세울 것 { k: 'mpart', ... } 또는 null
+//   MAPART.post(x, y, v) · kiln(x, y, t) · draw(이름, x, y, a)   그렸으면 true (아니면 예전 그림을 그린다)
+//   MAPART.sights(L, near)           명소 그림을 그리기 목록 L에 더한다
+window.MAPART = (() => {
+  const D = window.MAP_PARTS_DATA || {}, S = 2, C = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ', made = {}, V = ['a', 'b', 'c'];
+  // 지역마다: 구역의 나무 [이름, 몫], 바위, 풀이 돋는 정도, 명소 이름 → [그림, 옆으로, 아래로 옮길 칸, 바닥에 깔리나]
+  const LANDS = {
+    jangseung: {
+      trees: { '솔숲': [['tree-pine-straight', 0.55], ['tree-pine-bent', 0.45]], '옛 광산': [['tree-dead', 0.7], ['tree-pine-bent', 0.3]],
+        '숯가마 골': [['tree-oak', 0.5], ['tree-stump', 0.3], ['tree-pine-straight', 0.2]], '장승 고개': [['tree-pine-bent', 0.5], ['tree-oak', 0.25], ['tree-pine-straight', 0.25]] },
+      low: new Set(['tree-stump']), walls: (x, y) => x <= 0 || y <= 0 || x >= 145 || y >= 101 || y === 50 || x === 59 || x === 76, // 구역을 가르는 줄에는 낮은 그루터기를 세우지 않는다
+      rocks: { '옛 광산': ['rock-ore', 'rock-moss'], '*': ['rock-moss'] }, keepRock: [97, 24, 128, 50], // 지네 굴의 바위 방은 예전 그대로
+      plants: { '솔숲': 0.05, '옛 광산': 0.02, '숯가마 골': 0.04, '장승 고개': 0.04 }, skip: ['장승골', '지네 굴'],
+      sights: { '고개 돌무더기': ['sight-cairn', 0, -2.0], '늙은 소나무 샘': ['sight-pine-spring', -2.8, -0.7], '산신각 터': ['sight-sansingak', 0, -1.5], '숯막 자리': ['sight-hut', 0, -1.2], '무너진 갱도': ['sight-mine', 0, -1.8], '녹물 웅덩이': ['sight-rust-pool', 0, 2.1, true] },
+      extra: { '큰 숯가마': [['charcoal-heap', 3.1, 1.2]], '무너진 갱도': [['minecart', 2.6, 1.2]] },
+      posts: ['post-jangseung-a', 'post-jangseung-b', 'post-jangseung-c'],
+    },
+  };
+  const land = () => (window.MAP_PARTS_OFF ? null : LANDS[landId()]) || null, on = () => !!land();
+  function get(n) { // 이름 → { c 그림 판, w, h, px }
+    if (n in made) return made[n]; const d = D[n]; if (!d) return made[n] = null;
+    const [w, pal, s] = d, h = s.length / w, P = pal.split(' ').map(c => [1, 3, 5].map(i => parseInt(c.substr(i - 1, 2), 16))), c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d'), I = g.createImageData(w, h); for (let i = 0; i < s.length; i++) { const k = C.indexOf(s[i]); if (k < 0) continue; I.data.set([P[k][0], P[k][1], P[k][2], 255], i * 4); }
+    g.putImageData(I, 0, 0); return made[n] = { c, w, h, px: S, still: /stump|dead/.test(n) };
+  }
+  const pick = (list, r) => { let a = 0; for (const [n, p] of list) { a += p; if (r < a) return n; } return list[list.length - 1][0]; };
+  function treeKind(z, tx, ty) { const M = land(), L = M && M.trees[z]; if (!L) return null; let n = pick(L, hash(tx * 7 + 3, ty * 11 + 5)); if (M.low.has(n) && M.walls(tx, ty)) n = L[0][0]; return get(n + '-a') ? n : null; }
+  const isTree = k => typeof k === 'string' && k.startsWith('tree-') && !!get(k + '-a'), tree = (k, v) => get(k + '-' + V[v % 3]) || get(k + '-a');
+  const inBox = (B, x, y) => B && x >= B[0] && x <= B[2] && y >= B[1] && y <= B[3];
+  function rock(z, tx, ty) { const M = land(); if (!M || inBox(M.keepRock, tx, ty)) return null; const L = M.rocks[z] || M.rocks['*'], b = L[Math.floor(hash(tx + 31, ty + 77) * L.length)], n = b + '-' + V[Math.floor(hash(tx * 3 + 9, ty + 4) * 3)], s = get(n) || get(b + '-a'); if (!s) return null;
+    return { k: 'mpart', spr: s, x: (tx + 0.5 + (hash(tx, ty + 8) - 0.5) * 0.16) * TS, y: (ty + 0.96) * TS, sh: s.w * 1.7 }; }
+  let keep = null, keepFor = null; // 퀘스트 물건·놀이 자리 둘레에는 풀을 두지 않는다
+  function plant(z, tx, ty) { const M = land(), p = M && M.plants[z]; if (!p || hash(tx * 5 + 2, ty * 3 + 71) >= p) return null;
+    if (keepFor !== REGION) { keepFor = REGION; const W = REGION.WORK || {}; keep = [...(REGION.SAMS || []), ...(REGION.BITS || []), ...(REGION.POSTS || []), ...(W.lamp || []), ...(W.rock || []), ...((W.raise || {}).from || []), ...((W.raise || {}).to || []), ...((W.kiln || {}).wood || []), ...(REGION.SIGHTS || []).map(q => [q.x, q.y])]; }
+    if (keep.some(([a, b]) => Math.abs(a - tx) <= 3 && Math.abs(b - ty) <= 3)) return null;
+    const fern = hash(tx + 17, ty * 9) < 0.55, n = (fern ? 'plant-fern-' : 'plant-bush-') + V[Math.floor(hash(tx, ty * 2 + 1) * 2)], s = get(n); if (!s) return null;
+    return { k: 'mpart', spr: s, x: (tx + 0.5 + (hash(tx + 5, ty) - 0.5) * 0.5) * TS, y: (ty + 0.5 + hash(tx, ty + 5) * 0.4) * TS, flat: fern, sh: fern ? 0 : s.w * 1.5 }; }
+  function put(s, x, y, a, sh) { if (sh) shadowAt(x, y, sh); ctx.imageSmoothingEnabled = false; if (a != null) ctx.globalAlpha = a; ctx.drawImage(s.c, Math.round(x) - Math.round(s.w / 2) * S, Math.round(y) - s.h * S + S, s.w * S, s.h * S); if (a != null) ctx.globalAlpha = 1; }
+  function draw(n, x, y, a, sh) { const s = on() && get(n); if (!s) return false; put(s, x, y, a, sh == null ? s.w * 1.6 : sh); return true; }
+  function post(x, y, v) { const M = land(), s = M && get(M.posts[v % M.posts.length]); if (!s) return false; shadowAt(x, y, 48); const a = ctx.globalAlpha; put(s, x, y); ctx.globalAlpha = a; return true; } // 부르는 쪽이 정한 비침을 그대로 쓴다
+  function kiln(x, y, t) { const s = on() && get('sight-kiln'); if (!s) return false; put(s, x, y, null, 170); const mx = x - s.w * 0.52, my = y - s.h * 0.42, g = 0.75 + 0.25 * Math.sin(t * 6); // 아궁이의 불빛과 굴뚝 연기는 예전처럼 움직인다
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; light(mx, my, 80, [255, 130, 50], 0.42 * g); ctx.restore(); ctx.globalAlpha = 1;
+    for (let k = 0; k < 4; k++) { const u = (t * 0.25 + k / 4) % 1, r = 8 + Math.round(u * 5) * 2; ctx.fillStyle = `rgba(190,184,180,${0.4 * (1 - u)})`; ctx.fillRect(x - r / 2 + Math.round(Math.sin(u * 5 + k) * 4) * 2, y - s.h * S - Math.round(u * 34) * 2, r, r); } return true; }
+  function sights(L, near) { const M = land(); if (!M) return;
+    for (const Q of REGION.SIGHTS || []) { const list = [...(M.sights[Q.n] ? [M.sights[Q.n]] : []), ...(M.extra[Q.n] || [])];
+      for (const [n, dx, dy, flat] of list) { const s = get(n), x = (Q.x + 0.5 + dx) * TS, y = (Q.y + 0.5 + dy) * TS; if (!s || !near(x, y - (flat ? s.h * S : 0))) continue;
+        L.push({ y: flat ? -1e6 : y, box: flat ? null : [x - s.w * S * 0.4, x + s.w * S * 0.4, y - s.h * S, y - 14], d: a => put(s, x, y, flat ? null : a, flat ? 0 : s.w * 1.7) }); } } }
+  return { S, on, get, treeKind, isTree, tree, rock, plant, put, draw, post, kiln, sights, LANDS };
+})();
