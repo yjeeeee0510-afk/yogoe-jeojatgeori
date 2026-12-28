@@ -34,9 +34,9 @@
   const BOARD = [77, 81], WELL = [66, 77], START = [72.5, 90], EXIT = { at: [72.8, 99], to: '저잣거리' };
   // kind는 새 그림이 오기 전까지 세워 둘 임시 그림이다
   const NPCS = [
-    { id: 'gangnim', name: '강림차사', kind: 'pojol', at: [67.6, 80.4], face: 1 },
-    { id: 'kkot', polite: true, name: '꽃감관 할락궁이', kind: 'mudang', at: [61.6, 89], face: 1 },
-    { id: 'baetsagong', name: '뱃사공', kind: 'hunjang', at: [76.2, 66.8], face: -1 },
+    { id: 'gangnim', name: '강림차사', kind: 'gangnim', at: [67.6, 80.4], face: 1 },
+    { id: 'kkot', polite: true, name: '꽃감관 할락궁이', kind: 'hallakgungi', at: [61.6, 89], face: 1 },
+    { id: 'baetsagong', name: '뱃사공', kind: 'hwangsagong', at: [76.2, 66.8], face: -1 },
     { id: 'smith', name: '대장장이', kind: 'smith', at: [84.4, 71], face: -1 },
     { id: 'post', name: '역참 포졸', kind: 'pojol', at: [84.6, 89], face: -1 },
   ];

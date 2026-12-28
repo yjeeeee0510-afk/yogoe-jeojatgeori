@@ -34,9 +34,9 @@
   const BOARD = [77, 81], WELL = [66, 77], START = [72.5, 83], EXIT = { at: [2, 80.6], to: '도깨비 장' };
   // kind는 새 그림이 오기 전까지 세워 둘 임시 그림이다
   const NPCS = [
-    { id: 'jongjigi', name: '종지기 할아버지', kind: 'hunjang', at: [66.2, 80.2], face: 1 },
-    { id: 'mago', name: '마고할미', kind: 'mudang', at: [61.6, 89], face: 1 },
-    { id: 'namu', polite: true, name: '나무꾼', kind: 'peddler', at: [76.2, 66.8], face: -1 },
+    { id: 'jongjigi', name: '종지기 할아버지', kind: 'jongjigi', at: [66.2, 80.2], face: 1 },
+    { id: 'mago', name: '마고할미', kind: 'mago', at: [61.6, 89], face: 1 },
+    { id: 'namu', polite: true, name: '나무꾼', kind: 'namukkun', at: [76.2, 66.8], face: -1 },
     { id: 'smith', name: '대장장이', kind: 'smith', at: [84.4, 71], face: -1 },
     { id: 'post', name: '역참 포졸', kind: 'pojol', at: [84.6, 89], face: -1 },
   ];

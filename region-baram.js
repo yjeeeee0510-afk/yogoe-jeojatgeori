@@ -36,10 +36,10 @@
   const BOARD = [77, 54], WELL = [69, 48], START = [74, 54.6], EXIT = { at: [25, 95], to: '소금나루' };
   // kind는 새 그림이 오기 전까지 세워 둘 임시 그림이다 (해녀 삼춘·돌챙이·낯선 할머니·섬 뱃사공)
   const NPCS = [
-    { id: 'samchun', polite: true, name: '해녀 삼춘', kind: 'jumo', at: [62.6, 47.6], face: 1 },
-    { id: 'dolchaengi', name: '돌챙이 할아버지', kind: 'smith', at: [84.2, 46.6], face: -1 },
-    { id: 'halmang', name: '낯선 할머니', kind: 'mudang', at: [62, 61], face: 1 },
-    { id: 'seomsagong', name: '섬 뱃사공', kind: 'hunjang', at: [21.8, 95.4], face: 1 },
+    { id: 'samchun', polite: true, name: '해녀 삼춘', kind: 'samchun', at: [62.6, 47.6], face: 1 },
+    { id: 'dolchaengi', name: '돌챙이 할아버지', kind: 'dolchaengi', at: [84.2, 46.6], face: -1 },
+    { id: 'halmang', name: '낯선 할머니', kind: 'halmang', at: [62, 61], face: 1 },
+    { id: 'seomsagong', name: '섬 뱃사공', kind: 'seomsagong', at: [21.8, 95.4], face: 1 },
     { id: 'post', name: '역참 포졸', kind: 'pojol', at: [82.6, 60.2], face: -1 },
   ];
   const HEALER = [77.4, 49.2];
@@ -333,9 +333,9 @@
   // ---- 바람 보내는 날: 짚배가 바다로 나가고, 그 뒤로 섬에 유채꽃이 핀다 ----
   const calmDown = () => prog().st >= STORY.length;
   const GUESTS = [
-    [{ name: '해녀 삼춘', kind: 'jumo' }, ['배에 쌀이랑 전복을 조금 실었어요. 가는 길에 드시라고요.']],
-    [{ name: '돌챙이 할아버지', kind: 'smith' }, ['내년에도 오시라고 전해 주게. 보말은 남겨 두겠다고.']],
-    [{ name: '영등할망', kind: 'mudang' }, ['센 바람은 배에 실어 보낸단다. 순한 바람은 두고 가마, 빨래는 말라야지.', '나? 나는 보말을 조금만 더 까먹고 따라가려고. 자, 보거라. 섬이 노랗게 피는구나.']],
+    [{ name: '해녀 삼춘', kind: 'samchun' }, ['배에 쌀이랑 전복을 조금 실었어요. 가는 길에 드시라고요.']],
+    [{ name: '돌챙이 할아버지', kind: 'dolchaengi' }, ['내년에도 오시라고 전해 주게. 보말은 남겨 두겠다고.']],
+    [{ name: '영등할망', kind: 'halmang' }, ['센 바람은 배에 실어 보낸단다. 순한 바람은 두고 가마, 빨래는 말라야지.', '나? 나는 보말을 조금만 더 까먹고 따라가려고. 자, 보거라. 섬이 노랗게 피는구나.']],
   ];
   function feast() {
     const p = state.p; state.feast = { t: tune.feast_time, sail: 0 }; p.x = 27.5 * 48; p.y = 94.7 * 48; p.face = 1; for (const a of state.allies) { a.x = p.x - 50; a.y = p.y + 16; } sfx.victory();

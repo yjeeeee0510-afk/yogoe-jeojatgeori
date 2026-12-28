@@ -84,7 +84,7 @@
     /** 새 그림: 금빛 털이 갑옷이다. 두꺼울수록 금빛이 많이 반짝이고, 벗겨지면 맨살이 된다. o.hue: 그믐 금돼지의 갑옷 빛깔 (NIGHT.HUE) */
     pic(x, y, face, t, o) {
       const f = o.src, q = brush(x, y, face < 0), N = MOTION.set(o.bare ? 'geumdwaeji_bare' : 'geumdwaeji_dizzy').idles, mv = f && walking(f); let sp, dy = 0;
-      if (o.bare) { sp = f && f.act > 0 ? N[3] : f && f.tele ? N[2] : o.dizzy ? N[Math.floor(t * 1.5) % 2] : mv ? N[3] : N[Math.floor(t * 1.5) % 4]; if (mv && !(f.act > 0)) dy = -Math.abs(Math.round(Math.sin((o.walk || 0) * 1.6) * 3)) * 2; } // 벗겨진 채 걷는 그림은 없어서 들썩인다
+      if (o.bare) { sp = f && f.act > 0 ? N[3] : f && f.tele ? N[2] : o.dizzy ? N[Math.floor(t * 1.5) % 2] : mv ? MOTION.pose('geumdwaeji_bare', f, t) : N[Math.floor(t * 1.5) % 4]; }
       else sp = o.dizzy ? N[Math.floor(t * 3) % 4] : MOTION.pose('geumdwaeji', f, t, o.act);
       if (o.hue && !o.bare) sp = MOTION.dyed(sp, o.hue.n, o.hue.c);
       MOTION.boss('geumdwaeji', x, y, face, t, { sp, dy, flash: o.flash });

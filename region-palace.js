@@ -39,9 +39,9 @@
   const BOARD = [31, 77], WELL = [26, 74], START = [26.5, 78], EXIT = { at: [2, 76.6], to: '저잣거리' };
   // kind는 새 그림이 오기 전까지 세워 둘 임시 그림이다
   const NPCS = [
-    { id: 'umulji', name: '우물지기 할아버지', kind: 'hunjang', at: [23.4, 75.4], face: 1 },
-    { id: 'sanggung', polite: true, name: '늙은 상궁', kind: 'mudang', at: [14.6, 87], face: 1 },
-    { id: 'napal', polite: true, name: '나팔수 총각', kind: 'peddler', at: [30, 64.4], face: -1 },
+    { id: 'umulji', name: '우물지기 할아버지', kind: 'umulji', at: [23.4, 75.4], face: 1 },
+    { id: 'sanggung', polite: true, name: '늙은 상궁', kind: 'sanggung', at: [14.6, 87], face: 1 },
+    { id: 'napal', polite: true, name: '나팔수 총각', kind: 'napal', at: [30, 64.4], face: -1 },
     { id: 'smith', name: '대장장이', kind: 'smith', at: [36.4, 69], face: -1 },
     { id: 'post', name: '역참 포졸', kind: 'pojol', at: [36.6, 87], face: -1 },
   ];
@@ -283,9 +283,9 @@
   }
   // ---- 등 띄우는 밤: 이야기가 끝나면 우물가에서 등을 하늘로 띄운다 ----
   const GUESTS = [
-    [{ name: '우물지기 할아버지', kind: 'hunjang' }, ['우는 소리가 그쳤어. 물 떨어지는 소리가 이렇게 큰 줄 몰랐구먼.']],
-    [{ name: '나팔수 총각', kind: 'peddler' }, ['할아버지가 못 분 나팔, 오늘은 제가 불겠습니다. 놀라지 마세요. 크게 붑니다.']],
-    [{ name: '늙은 상궁', kind: 'mudang' }, ['이름을 하나씩 적었습니다. 나인들 이름, 그이 이름, 그리고 이 등에는 사냥꾼님 이름을 적었어요.', '자, 놓으세요. 손을 펴야 올라갑니다.']],
+    [{ name: '우물지기 할아버지', kind: 'umulji' }, ['우는 소리가 그쳤어. 물 떨어지는 소리가 이렇게 큰 줄 몰랐구먼.']],
+    [{ name: '나팔수 총각', kind: 'napal' }, ['할아버지가 못 분 나팔, 오늘은 제가 불겠습니다. 놀라지 마세요. 크게 붑니다.']],
+    [{ name: '늙은 상궁', kind: 'sanggung' }, ['이름을 하나씩 적었습니다. 나인들 이름, 그이 이름, 그리고 이 등에는 사냥꾼님 이름을 적었어요.', '자, 놓으세요. 손을 펴야 올라갑니다.']],
   ];
   function feast() {
     const p = state.p; state.feast = { t: tune.feast_time, sail: 0 }; p.x = 27.4 * 48; p.y = 77.6 * 48; p.face = 1; for (const a of state.allies) { a.x = p.x - 50; a.y = p.y + 16; } sfx.victory();
