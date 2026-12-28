@@ -1,6 +1,9 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 // 보스 난이도 초급·중급·고급 (BOSS-TIER-001, 대표님 선택: C안). 초급은 예전 그대로이고, 한 번 이긴 보스의 싸움터에 들어서면 난이도를 고른다.
 //   중급은 내 레벨, 고급은 내 레벨 +3에 맞춰 세지고 재료를 더 준다. 고급에서는 보스마다 새 공격 하나를 더 쓴다. 숫자는 config.js의 tier_* 줄들.
+// 들어가는 방식 (BOSS-GATE-001, 대표님 "만들어보자"·"이기면 문앞에 있고 쓰러지면 마을로 가는걸로하자" 2026-12-28): 싸움터에 들어서면 처음 만난 보스라도 창이 뜬다. 고르면 문이 닫혀 싸움터 밖으로 나가지 못하고,
+//   바깥 요괴는 싸움이 끝날 때까지 치워 둔다. 들어가지 않으면 문 앞(들어서기 바로 전 자리)으로 돌아가고, 이기거나 멈춤 창에서 포기해도 문 앞에 선다. 쓰러지면 예전처럼 마을 치유소 앞에서 깨어난다.
+//   시작 함수를 바로 부른 싸움(점검, 비친 나)은 문이 닫히지 않고 예전의 leave_time 규칙을 따른다.
 // 새 보스는 BOSSX에 넣고 REGION.BOSS에 lv를 적으면 저절로 난이도가 붙는다. 더 적을 수 있는 것: BOSSX[이름].mat(보스 재료 이름), BOSSX[이름].hard(고급 공격, 아래 HARD와 같은 꼴).
 // 첫 승리인지는 state.bossWon 대신 BTIER.first(이름)로 묻는다. index.html이 부를 때 그쪽의 state·tune을 쓴다.
 /** 세트가 아직 없는 보스 재료 */
@@ -14,6 +17,7 @@ const BTIER = (() => {
   // 이제까지 맞춰 둔 보스들의 [레벨, 체력, 공격]. 다른 레벨로 옮길 때 이 줄을 따라 는다
   const REF = [[8, 12000, 20], [12, 21000, 32], [17, 45000, 42], [23, 50000, 56], [29, 70000, 72], [41, 190000, 190], [50, 290000, 275], [62, 450000, 330], [70, 560000, 370]];
   let going = 1; // 지금 시작하는 싸움의 난이도
+  const OLD_GATE = new URLSearchParams(location.search).get('gate') === '0'; // 점검만 쓴다: 처음 만난 보스는 창 없이 바로 싸운다 (문이 생기기 전에 쓴 점검들의 흐름). 플레이어는 볼 수 없다
   /** 레벨 lv의 기준 체력(1)·공격(2). 사이는 비율로 잇고, 끝 너머는 마지막 두 점의 기울기로 */
   const ref = (lv, i) => { let k = REF.findIndex(r => r[0] >= lv); if (k < 0) k = REF.length - 1; k = Math.max(1, k); const a = REF[k - 1], b = REF[k]; return a[i] * Math.pow(b[i] / a[i], Math.log(lv / a[0]) / Math.log(b[0] / a[0])); };
   const tiers = () => (state.stats.tiers = state.stats.tiers || {}); // 보스마다 이긴 가장 높은 난이도 (중급부터 적는다)
@@ -41,26 +45,56 @@ const BTIER = (() => {
       const t = T.now(), had = t === 1 ? state.raid.had : T.won(k, t); if (t > 1) tiers()[k] = Math.max(tiers()[k] || 0, t);
       if (!had && t < 3) toast(`${NAME[t + 1]}이 열렸다! 싸움터에 다시 들어서면 고를 수 있다`, COL[t + 1], 5);
     },
-    /** 싸움터에 들어섰다. 처음이면 바로 싸우고, 이긴 적이 있으면 난이도를 고른다 */
-    enter(k, go) { if (!T.won(k, 1)) return T.start(k, go, 1); if (state.tierNo === state.zone) return; T.open(k, go); },
+    /** 싸움터에 들어섰다. 처음 만난 보스라도 들어갈지와 난이도를 고른다 */
+    enter(k, go) { if (OLD_GATE && !T.won(k, 1)) return T.start(k, go, 1); if (state.tierNo === state.zone) return; T.open(k, go); },
+    // ---- 문 ----
+    /** 싸움터 밖에 서 있는 동안 그 자리를 적는다: 문 앞 */
+    mark(p) { const d = state.door || (state.door = {}); d.x = p.x; d.y = p.y; d.reg = REGION.id; },
+    /** 문 앞으로 내보낸다. R을 주면 그 싸움이 문으로 들어간 것일 때만. 문 앞을 모르면 false */
+    out(R) {
+      const d = R ? R.lock && R.door : state.door, p = state.p; if (!d || d.reg !== REGION.id) return false;
+      p.x = d.x; p.y = d.y; state.allies.forEach(a => { a.x = p.x - 40; a.y = p.y + 20; a.target = null; }); state.gateFade = tune.gate_fade; return true;
+    },
+    /** 문이 닫힌 보스전이 흐르는 중인가 */
+    shut: () => !!(state.raid && state.raid.lock && !state.raid.boss.dead),
+    /** 문을 닫는다: 그때 들판에 있던 요괴(old)를 치워 두고 날아오던 것도 지운다 */
+    close(R, old) {
+      const d = state.door; R.lock = true; R.door = d && d.reg === REGION.id ? { x: d.x, y: d.y, reg: d.reg } : null; R.stash = old.filter(e => !e.dead && !e.minion);
+      for (const e of R.stash) { e.tele = null; e.target = null; } const S = new Set(R.stash); state.enemies = state.enemies.filter(e => !S.has(e)); state.shots = state.shots.filter(s => s.side !== 'e'); state.gateFade = tune.gate_fade;
+      const p = state.p; if (zoneAt(p.x, p.y) === RAID_ZONE[R.kind]) { R.inX = p.x; R.inY = p.y; } // 들어선 그 걸음에 도로 나가지 못하게
+    },
+    /** 싸움이 끝났다 (endRaid): 치워 둔 요괴를 제자리에 돌려놓는다 */
+    back(R) { if (R && R.stash) { state.enemies.push(...R.stash.filter(e => !state.enemies.includes(e))); R.stash = null; } },
+    /** 문이 닫힌 싸움터: 안에 있으면 그 자리를 적고, 밖으로 나가면 도로 들여놓는다. 문으로 들어간 싸움이 아니면 false */
+    held(R, z) {
+      const p = state.p; if (!R.lock) return false; if (z === RAID_ZONE[R.kind]) { R.inX = p.x; R.inY = p.y; return true; }
+      if (R.inX == null) return false; p.x = R.inX; p.y = R.inY; return true;
+    },
+    /** 멈춤 창의 '보스전 포기': 두 번 눌러야 문 앞으로 나간다 */
+    quitAsk() {
+      if (!state.askQuit) { state.askQuit = true; sfx.ok(); return; } const R = state.raid; state.askQuit = false; scene = 'play'; if (!T.out(R)) wakeAt(50); endRaid(false);
+      toast(R.door ? '싸움을 그만두고 문 앞으로 나왔다' : '싸움을 그만두고 마을로 돌아왔다', UI.dim, 3); sfx.broke();
+    },
+    /** 문을 드나들 때 화면이 어두웠다 밝아진다 */
+    veil() { const a = state.gateFade / tune.gate_fade; if (a > 0) { ctx.fillStyle = `rgba(6,6,12,${Math.min(1, a)})`; ctx.fillRect(0, 0, W, H); } },
     open(k, go) { let i = 0; for (let t = 2; t <= 3; t++) if (T.won(k, t - 1) && T.won(k, t)) i = t - 1; state.tierWin = { k, go, i, t: 0 }; state.mode = 'tier'; down.clear(); hit.clear(); sfx.ok(); },
     /** 창을 닫은 채 싸움터에 서 있으면 다시 열 수 있다 */
     use() { const h = !state.raid && state.tierNo && state.tierNo === state.zone && bossHere(state.zone); return h ? { label: '보스와 다시 겨루기', fn: () => T.open(h[0], h[1]) } : null; },
-    start(k, go, t) {
-      const had = T.won(k, 1); going = t; try { go(); } finally { going = 1; } const R = state.raid, f = R && R.boss; if (!f) return; R.tier = t; R.had = had; R.lv = T.level(k, t); if (t === 1) return;
+    start(k, go, t, lock) {
+      const had = T.won(k, 1), old = state.enemies.slice(); going = t; try { go(); } finally { going = 1; } const R = state.raid, f = R && R.boss; if (!f) return; if (lock) T.close(R, old); R.tier = t; R.had = had; R.lv = T.level(k, t); if (t === 1) return;
       const b = baseLv(k), fit = n => window.CONFIG[n + k] ? tune[n + k] : 1, h = ref(R.lv, 1) / ref(b, 1) * tune[`tier${t}_hp`] * fit('tier_fit_'), a = ref(R.lv, 2) / ref(b, 2) * tune[`tier${t}_atk`] * fit('tier_fita_');
       f.hp = f.hpMax = f.ghost = Math.round(f.hpMax * h); f.atk *= a; R.hardCd = tune.tier_hard_first; toast(`${NAME[t]} · 레벨 ${R.lv}`, COL[t], 3);
     },
     // ---- 고르는 창 ----
-    pick(i) { const w = state.tierWin, t = i + 1; if (t > 1 && !T.won(w.k, t - 1)) { toast(`${NAME[t - 1]}을 먼저 이겨야 열린다`, UI.dim, 2); sfx.broke(); return; } state.tierWin = null; state.mode = 'world'; down.clear(); T.start(w.k, w.go, t); },
+    pick(i) { const w = state.tierWin, t = i + 1; if (t > 1 && !T.won(w.k, t - 1)) { toast(`${NAME[t - 1]}을 먼저 이겨야 열린다`, UI.dim, 2); sfx.broke(); return; } state.tierWin = null; state.mode = 'world'; down.clear(); T.start(w.k, w.go, t, true); },
     update(dt) {
-      const w = state.tierWin; w.t += dt; if (pressed('Escape') || pressed('Tab')) { state.tierNo = state.zone; state.tierWin = null; state.mode = 'world'; sfx.ok(); return; }
+      const w = state.tierWin; w.t += dt; if (pressed('Escape') || pressed('Tab')) { if (!T.out()) state.tierNo = state.zone; state.tierWin = null; state.mode = 'world'; sfx.ok(); return; }
       if (navKey('ArrowUp')) { w.i = (w.i + 2) % 3; sfx.ok(); } if (navKey('ArrowDown')) { w.i = (w.i + 1) % 3; sfx.ok(); }
       if (w.t > 0.5 && ['Enter', 'Space', 'KeyZ'].some(pressed)) T.pick(w.i); // 걸어 들어오며 누르던 키로 바로 골라지지 않게
     },
     draw() {
       const w = state.tierWin, k = w.k, x = 310, y = 118, wd = 660, name = OLD[k] ? OLD[k][2] : k === 'ogong' ? '괴오공' : REGION.BOSS.name, id = MAT[k] || (BOSSX[k] || {}).mat || (OLD[k] ? k : setOfBoss(k)), B = state.stats.best || {}, H3 = T.hard(k);
-      hotClear(); ctx.fillStyle = 'rgba(11,12,22,0.6)'; ctx.fillRect(0, 0, W, H); box(x, y, wd, 484); winClose(x + wd, y); textO(name, x + wd / 2, y + 40, 28, UI.gold, 'center', true); text('난이도를 고르세요', x + wd / 2, y + 72, 15, UI.dim, 'center');
+      hotClear(); ctx.fillStyle = 'rgba(11,12,22,0.6)'; ctx.fillRect(0, 0, W, H); box(x, y, wd, 484); winClose(x + wd, y); textO(name, x + wd / 2, y + 40, 28, UI.gold, 'center', true); text('들어가면 싸움이 끝날 때까지 문이 닫힌다 · 난이도를 고르세요', x + wd / 2, y + 72, 15, UI.dim, 'center');
       for (let t = 1; t <= 3; t++) {
         const i = t - 1, ry = y + 94 + i * 118, on = w.i === i, open = t === 1 || T.won(k, t - 1), rec = B[T.key(k, t)], first = !T.won(k, t), L = open ? COL[t] : UI.dim; box(x + 24, ry, wd - 48, 108, on);
         textO(NAME[t], x + 48, ry + 32, 24, L, 'left', true); text(`보스 레벨 ${T.level(k, t)}`, x + 116, ry + 33, 16, open ? UI.text : UI.dim, 'left', true);
@@ -69,7 +103,7 @@ const BTIER = (() => {
         if (id) { ctx.save(); if (!open) ctx.globalAlpha = 0.4; matPic(id, x + wd - 148, ry + 40, 60); ctx.restore(); textO(`${T.matN(t, first)}개`, x + wd - 108, ry + 42, 22, open ? UI.text : UI.dim, 'left', true); if (first && open) text('첫 승리', x + wd - 48, ry + 84, 14, UI.gold, 'right', true); }
         hotRow(x + 24, ry, wd - 48, 108, i, () => w.i, n => { w.i = n; });
       }
-      text(isTouchUI() ? '고른 칸을 한 번 더 누르면 시작' : `위아래로 고르고 ${KJ('act', '으로/로')} 시작 · ${KJ('c', '으로/로')} 닫기`, x + wd / 2, y + 462, 14, UI.dim, 'center');
+      text(isTouchUI() ? '고른 칸을 한 번 더 누르면 들어간다' : `위아래로 고르고 ${KJ('act', '으로/로')} 들어가기 · ${KJ('c', '으로/로')} 들어가지 않기`, x + wd / 2, y + 462, 14, UI.dim, 'center');
     },
     /** 싸우는 동안 체력 창 위의 작은 글 */
     hud(R) { if (R.tier > 1) textO(`${NAME[R.tier]} · 레벨 ${R.lv}`, 500, 558, 16, COL[R.tier], 'left', true); },

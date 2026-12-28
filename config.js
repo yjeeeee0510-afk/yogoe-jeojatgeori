@@ -177,6 +177,7 @@ window.CONFIG = {
   chain_gap: { value: 0.4, min: 0, max: 2, step: 0.05 },        // 3단계 연속 공격 사이의 틈, 초
   chain_tele: { value: 0.75, min: 0.3, max: 1.5, step: 0.05 },  // 연속 공격 두 번째부터의 예고 시간 배율
   leave_time: { value: 5, min: 0, max: 20, step: 0.5 },         // 싸움터를 벗어나도 이 안에 돌아오면 이어진다, 초
+  gate_fade: { value: 0.6, min: 0.1, max: 2, step: 0.05 },      // 보스 문을 드나들 때 화면이 어두웠다 밝아지는 시간, 초 (BOSS-GATE-001)
 
   // ---- 들판 우두머리 ----
   leader_hp: { value: 1.5, min: 1, max: 5, step: 0.1 },         // 들판 무리 우두머리 체력 배율 (수배·도깨비 굴에는 안 씀)
