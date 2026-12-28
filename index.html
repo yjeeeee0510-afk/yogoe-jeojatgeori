@@ -715,7 +715,7 @@ function groundOf(tx, ty) {
   if (c === TL.WATER) return GT.WATER;
   if (c === TL.PATH || c === TL.ROPE2 || c === TL.ROPE3) return GT.PATH;
   if (REGION.yard && REGION.yard.dirtAt(tx, ty)) return REGION.yard.grassAt(tx, ty) ? GT.GRASS : GT.DIRT;
-  if (c === TL.STONE || c === TL.GATE || c === TL.WALL || (c === TL.HOUSE && ty <= 13 && landId() === 'jeojat')) return GT.STONE;
+  if ((c === TL.STONE || c === TL.GATE || c === TL.WALL || (c === TL.HOUSE && ty <= 13 && landId() === 'jeojat')) && !MAPART.hide(tx, ty)) return GT.STONE; // 새 그림을 놓은 명소는 옛 돌바닥을 그리지 않는다
   if (REGION.dirt.has(zoneOfTile(tx, ty))) return GT.DIRT;
   return GT.GRASS;
 }
@@ -779,7 +779,7 @@ function renderMap() {
       ell(lx + 5, ly + 1, 13, 5, 0.9);
     } else if (inTown(tx - OX, ty - OY)) continue;
     else if (code === TL.ROCK && !inCave(tx - OX, ty - OY)) { const r = MAPART.rock(zoneOfTile(tx - OX, ty - OY), tx - OX, ty - OY); if (r) OBJ.push(r); else ell(tx * LP + 11, ty * LP + 14, 9, 3.5, 0.8); } // 새 바위 그림은 제 그림자를 따로 그린다
-    else if (YARD_KIT.fam(code)) YARD_KIT.wallShade(rct, tileAt2, tx, ty, LP);
+    else if (YARD_KIT.fam(code)) { if (!MAPART.hide(tx - OX, ty - OY)) YARD_KIT.wallShade(rct, tileAt2, tx, ty, LP); }
     else if (code === TL.FENCE) rct(tx * LP + 2, ty * LP + 13, 14, 2, 0.6);
     else if (code === TL.BOARD || code === TL.WELL || code === TL.TENT) ell(tx * LP + 10, ty * LP + 15, 10, 3, 0.75);
     else if (code === TL.GRASS && MAPART.on()) { const r = MAPART.plant(zoneOfTile(tx - OX, ty - OY), tx - OX, ty - OY); if (r) OBJ.push(r); } // 덤불과 고사리: 밟고 지나간다
@@ -888,7 +888,7 @@ function renderMap() {
   for (let ty = 0; ty < MH; ty++) for (let tx = 0; tx < MW; tx++) {
     const X = tx * LP, Yy = ty * LP, code = G[ty * MW + tx]; if (inTown(tx - OX, ty - OY)) continue;
     if (gateAt(tx, ty)) pen.gate(...gateAt(tx, ty), X, Yy);
-    if (YARD_KIT.fam(code)) { if (!REGION.tallWalls) pen.wall(tx, ty); } // tallWalls: 마을 밖 돌담도 세워서 그린다 (townSprites)
+    if (YARD_KIT.fam(code)) { if (!REGION.tallWalls && !MAPART.hide(tx - OX, ty - OY)) pen.wall(tx, ty); } // tallWalls: 마을 밖 돌담도 세워서 그린다 (townSprites)
     else if (code === TL.FENCE) {
       const vert = tileAt2(tx, ty - 1) === TL.FENCE || tileAt2(tx, ty + 1) === TL.FENCE;
       const horiz = tileAt2(tx - 1, ty) === TL.FENCE || tileAt2(tx + 1, ty) === TL.FENCE || tileAt2(tx - 1, ty) === TL.PATH || tileAt2(tx + 1, ty) === TL.PATH;
@@ -4093,7 +4093,7 @@ function sceneryList(cx, cy, t) {
     for (const S of SIGHTS) { const x = (S.x + 0.5) * TS, y = (S.y + 0.5) * TS;
       if (S.k === 'posts') for (const dx of [-2, 0, 2]) put(x + dx * TS, y + 12, (dx + 2) / 2);
       if (S.k === 'kettle') for (const [kx, ky] of REGION.KETTLES) { const X = (kx + 0.5) * TS, Yk = (ky + 0.9) * TS; if (near(X, Yk)) L.push({ y: Yk, d: () => drawKettle(X, Yk, t, state.work && state.work.kind === 'salt' && state.work.on ? state.work.foam[REGION.KETTLES.findIndex(o => o[0] === kx)] : 0) }); }
-      if (S.k === 'wreck' && near(x, y)) L.push({ y: y + 18, d: () => drawBoat(x, y + 18, t, true) });
+      if (S.k === 'wreck' && near(x, y) && !MAPART.has(S.n)) L.push({ y: y + 18, d: () => drawBoat(x, y + 18, t, true) });
       if (S.k === 'kiln' && near(x, y)) L.push({ y: y + 1.4 * TS, d: () => drawKiln(x, y + 1.4 * TS, t) }); }
   }
   return L;
