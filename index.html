@@ -135,10 +135,12 @@
 <script src="yo15s.js"></script>
 <script src="yo16s.js"></script>
 <script src="yo17s.js"></script>
+<script src="yo18s.js"></script>
 <script src="motion.js"></script>
 <script src="yo15.js" async></script>
 <script src="yo16.js" async></script>
 <script src="yo17.js" async></script>
+<script src="yo18.js" async></script>
 <script src="sprites4.js"></script>
 <script src="endless-cave.js"></script>
 <script src="quest.js"></script>
@@ -3327,8 +3329,8 @@ function drawImugi(f, t) {
   let sp;
   if (f.rise > 0 && set.dives) sp = set.dives[Math.min(3, Math.floor((0.6 - f.rise) / 0.15))];   // 솟구치기
   else if ((f.act > 0 || f.tele) && set.acts) sp = set.acts[Math.floor(t * 8) % 4];
-  else sp = set.idles ? set.idles[Math.floor(t * 5) % 4] : set.idle;
-  if (!f.dead) shadowAt(f.x, f.y, sp.w * 2 * 0.6);
+  else sp = MOTION.gait(f, set, f.x, f.y, 2, walking(f)) || (set.idles ? set.idles[Math.floor(t * 5) % 4] : set.idle);
+  if (!f.dead) shadowAt(f.x, f.y, set.idle.w * 2 * 0.6);
   const flash = f.hurt > 0 && Math.floor(f.hurt * 24) % 2 === 1;
   spr(sp, f.x, f.y, 2, f.face, flash, fade);
   if (f.phase >= 2 && !f.dead) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.18 + 0.1 * Math.sin(t * 8); spr(tinted(sp, '#5ca8ff'), f.x, f.y, 2, f.face); ctx.restore(); }
@@ -3423,8 +3425,8 @@ function drawOgong(f, t) {
   const fade = f.dead ? Math.max(0, state.raidWin / 1.6) : 1;
   if (f.under > 0) { const at = f.tele && f.tele.at; if (!at) return; for (let k = 0; k < 7; k++) { const a = k / 7 * TAU + t * 3, r = 26 + (Math.floor(t * 12 + k) % 4) * 12, x = Math.round((at.x + Math.cos(a) * r) / 3) * 3, y = Math.round((at.y + Math.sin(a) * r * 0.6) / 3) * 3; ctx.fillStyle = INK; ctx.fillRect(x - 9, y - 12, 18, 12); ctx.fillStyle = k % 2 ? '#8a6438' : '#b08a54'; ctx.fillRect(x - 6, y - 9, 12, 6); } return; }
   const S = A.SPR.ogong; if (S) { // 새 그림 (yo13.js): 몸을 서린 지네 한 마리. 솟구치기 4장, 공격 4장
-    const sp = f.rise > 0 ? S.dives[Math.min(3, Math.floor((0.5 - f.rise) / 0.125))] : f.act > 0 || f.run ? S.acts[2] : f.tele ? S.acts[Math.floor(t * 4) % 2] : S.idles[Math.floor(t * 5) % 4], x = f.x + (f.stuck > 0 ? (Math.floor(t * 16) % 2) * 6 - 3 : 0);
-    if (!f.dead) shadowAt(f.x, f.y, sp.w * 3 * 0.6); spr(sp, x, f.y, 3, f.face, f.hurt > 0 && Math.floor(f.hurt * 24) % 2 === 1, f.dead ? fade : null);
+    const sp = f.rise > 0 ? S.dives[Math.min(3, Math.floor((0.5 - f.rise) / 0.125))] : f.act > 0 || f.run ? S.acts[2] : f.tele ? S.acts[Math.floor(t * 4) % 2] : MOTION.gait(f, S, f.x, f.y, 3, walking(f)) || S.idles[Math.floor(t * 5) % 4], x = f.x + (f.stuck > 0 ? (Math.floor(t * 16) % 2) * 6 - 3 : 0);
+    if (!f.dead) shadowAt(f.x, f.y, S.idle.w * 3 * 0.6); spr(sp, x, f.y, 3, f.face, f.hurt > 0 && Math.floor(f.hurt * 24) % 2 === 1, f.dead ? fade : null);
     if (f.stuck > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.25 + 0.15 * Math.sin(t * 10); ctx.drawImage(glowSpr(255, 210, 90), f.x - 170, f.y - 300, 340, 320); ctx.restore(); } return; }
   ctx.save(); ctx.globalAlpha = fade; const jig = f.stuck > 0 ? (Math.floor(t * 16) % 2) * 6 - 3 : 0, segs = [];
   for (let k = OGONG_SEG; k >= 1; k--) { const q = f.trail[Math.min(f.trail.length - 1, Math.round(k * OGONG_GAP / 4))]; if (q) segs.push([q, k]); }
@@ -3534,9 +3536,10 @@ function drawSangun(f, t) {
   else if (f.roaring > 0 && set.roars) sp = set.roars[Math.min(3, Math.floor(t * 8) % 4)];
   else if (f.tele && f.tele.kind === 'pounce') sp = set.acts[1];                     // 웅크림
   else if ((f.act > 0 || f.tele) && set.acts) sp = set.acts[Math.floor(t * 8) % 4];
+  else if (set.gait) sp = MOTION.gait(f, set, f.x, f.y, 2, walking(f)) || set.idles[Math.floor(t * 5) % 4];
   else if (f.walk > 0 && f.hurt <= 0 && Math.floor(f.walk) % 2) sp = set.acts[3];
   else sp = set.idles ? set.idles[Math.floor(t * 5) % 4] : set.idle;
-  if (!f.dead) shadowAt(f.x, f.y, sp.w * 2 * 0.55 * (1 - (f.lift || 0) / 300));
+  if (!f.dead) shadowAt(f.x, f.y, set.idle.w * 2 * 0.55 * (1 - (f.lift || 0) / 300));
   const flash = f.hurt > 0 && Math.floor(f.hurt * 24) % 2 === 1;
   spr(sp, f.x, f.y - (f.lift || 0), 2, f.face, flash, fade);
   if (f.phase >= 2 && !f.dead) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.14 + 0.08 * Math.sin(t * 8); spr(tinted(sp, '#9cd0ff'), f.x, f.y - (f.lift || 0), 2, f.face); ctx.restore(); }
@@ -4051,21 +4054,23 @@ function drawActor(o, kind, x, y, px, col, extra = {}) {
   if (set.dirs) return drawActor6(o, set, x, y, px, extra, moving);
   let sp = set.idles ? set.idles[(Math.floor(state.t * 5 + x * 0.013) % 4 + 4) % 4] : set.idle; // 애니풍 그림은 숨쉬기 4장
   const M = set.mot ? MOTION.actor(o, set, x, y, px, moving) : null; // 걷기·공격이 따로 있는 새 요괴 (motion.js)
+  const G = M ? null : MOTION.gait(o, set, x, y, px, moving); // 걷기만 따로 있는 요괴
   if (M) sp = M.sp;
   else if (o.act > 0 && set.act) sp = set.acts ? set.acts[1 + Math.floor(state.t * 10) % 3] : set.act;
+  else if (G) sp = G;
   else if (moving && set.walk && Math.floor(o.walk / 2.2) % 2) sp = set.walk;
   else if (set.idle2 && Math.floor(state.t * 6) % 2) sp = set.idle2;
   let dy = 0;
   if (set.float) dy -= px * (set.float + Math.round(Math.sin(state.t * 3 + x * 0.01) * 1.5)) * (M ? M.lift : 1);
-  else if (M) dy = 0;
+  else if (M || G) dy = 0;
   else if (moving && Math.floor(o.walk / 2.2) % 2) dy -= px;
   else if (!moving && !set.idles && Math.floor(state.t * 1.6 + x * 0.003) % 2) dy -= px;
   let dx = 0; if (o.hurt > 0) dx = (Math.floor(o.hurt * 30) % 2 ? 1 : -1) * px;
   if (extra.shakeX) dx += extra.shakeX;
-  if (!extra.noShadow) shadowAt(x, y, (M ? set.foot : sp.w) * px * 0.85);
+  if (!extra.noShadow) shadowAt(x, y, (M ? set.foot : set.gait ? set.idle.w : sp.w) * px * 0.85);
   const flash = o.hurt > 0 && Math.floor(o.hurt * 24) % 2 === 1;
   spr(sp, x + dx, y + dy, px, o.face || 1, flash, extra.alpha);
-  return (set.tall || sp.h) * px;
+  return (set.tall || (set.gait ? set.idle.h : sp.h)) * px;
 }
 // 네 방향 사람 그림: 움직인 쪽(위아래가 더 크면 앞·뒤, 아니면 옆)을 보고, 멈추면 그 방향을 지킨다. 제자리에서 몸을 돌리면(face) 옆을 본다
 function faceDir(o, x, y, moving) {
@@ -5088,15 +5093,16 @@ function starterUpdate() {
 function drawStarter() { hotClear();
   ctx.fillStyle = 'rgba(11,12,22,0.6)'; ctx.fillRect(0, 0, W, H);
   box(170, 90, 940, 520);
-  spr(A.SPR.mudang.idle, 250, 220, 2, 1);
-  textO('무녀', 250, 240, 18, UI.green, 'center', true);
-  text('"요괴를 잡는 사냥꾼이 되려면 먼저 함께할 요괴가 있어야지요.', 300, 150, 20, UI.text, 'left');
-  text(' 셋 중 하나를 고르세요."', 300, 182, 20, UI.text, 'left');
+  spr(A.SPR.mudang.idle, 256, 268, 2, 1); // 창 위쪽 테 안에 머리가 들어오는 자리
+  textO('무녀', 256, 288, 18, UI.green, 'center', true);
+  text('"요괴를 잡는 사냥꾼이 되려면 먼저 함께할 요괴가 있어야지요.', 346, 150, 20, UI.text, 'left');
+  text(' 셋 중 하나를 고르세요."', 346, 182, 20, UI.text, 'left');
   window.STARTERS.forEach((k, i) => {
-    const x = 330 + i * 250, y = 230, on = i === state.pick, b = Y[k]; hotRow(x, y, 230, 300, i, () => state.pick, v => { state.pick = v; });
+    const x = 350 + i * 250, y = 230, on = i === state.pick, b = Y[k]; hotRow(x, y, 230, 300, i, () => state.pick, v => { state.pick = v; });
     box(x, y, 230, 300, on);
     if (on) { ctx.fillStyle = UI.gold; ctx.fillRect(x - 4, y - 4, 238, 4); ctx.fillRect(x - 4, y + 300, 238, 4); ctx.fillRect(x - 4, y, 4, 300); ctx.fillRect(x + 230, y, 4, 300); }
-    const sp = A.SPR[k].idle; spr(sp, x + 115, y + 170 - (on ? (Math.floor(state.t * 4) % 2) * 4 : 0), 3, 1);
+    const sp = A.SPR[k].idle, px = [3, 2].find(n => sp.w * n <= 206 && sp.h * n <= 164) || 1; // 카드 안쪽(글 위)에 들어가는 가장 큰 배율
+    spr(sp, x + 115, y + 178 - (on ? (Math.floor(state.t * 4) % 2) * 4 : 0), px, 1);
     textO(b.name, x + 115, y + 198, 22, UI.text, 'center', true);
     textO(b.type, x + 115, y + 226, 18, TYPE_COL[b.type], 'center', true);
     text(STARTER_DESC[k][0], x + 115, y + 254, 14, UI.text);
