@@ -46,13 +46,23 @@ window.MAPART = (() => {
       extra: { '얼음 낚시터': [['sight-ice-fishing', -3.4, 0.6], ['ice-saw', 3.4, 1.0]], '너럭바위 온천': [['sight-hotspring-set', -6.2, 1.0], ['snow-jars', 6.0, 1.6]], '바람막이 돌담': [['hwangtae-bundles', 4.8, 2.2]], '덕장 서낭 돌탑': [['sled-wood', 3.6, 0.8]], '얼어붙은 산막 터': [['snowshoe-rack', 4.6, 2.2]] },
       posts: [],
     },
+    dokjang: { // 해 질 녘 도깨비 장터: 안개 벌 · 메밀밭 · 버려진 절 · 황금 굴
+      trees: { '안개 벌': [['tree-willow-mist', 0.6], ['tree-marsh-snag', 0.4]], '메밀밭': [['tree-persimmon', 0.55], ['tree-maple-red', 0.45]], '버려진 절': [['tree-ginkgo-old', 0.4], ['tree-maple-red', 0.3], ['tree-pine-bent', 0.3]], '황금 굴': [['tree-dead', 1]] },
+      low: new Set(), walls: () => false,
+      rocks: { '안개 벌': ['rock-marsh'], '메밀밭': ['rock-field'], '버려진 절': ['rock-temple'], '황금 굴': ['rock-gold'] }, keepRock: [101, 7, 127, 28], // 금돼지 터 어귀는 예전 그대로
+      plants: { '안개 벌': 0.02, '메밀밭': 0.03, '버려진 절': 0.04 },
+      plantKinds: { '안개 벌': ['plant-reed'], '메밀밭': ['plant-buckwheat'], '버려진 절': ['plant-fern', 'plant-goblin-mushroom'], '황금 굴': ['plant-goblin-mushroom'] },
+      sights: { '메밀 연자방아': ['sight-stone-mill', 0, 0.4], '무너진 메밀 곳간': ['sight-buck-barn', 0, 2.0], '무너진 탑': ['sight-broken-pagoda', 0.3, 0.4], '이끼 낀 돌부처': ['sight-moss-buddha', 0, 0.4], '금빛 우물': ['sight-gold-well', 0, 0.4], '보물 무덤': ['sight-treasure-mound', 0, 0.4] },
+      extra: { '안개 못': [['pond-stakes', -4.4, 1.2]], '메밀 연자방아': [['buck-sheaves', 3.6, 0.9], ['scarecrow', -4.2, 1.0]], '무너진 메밀 곳간': [['buck-sheaves', 4.8, 2.2]], '무너진 탑': [['stone-lantern', -3.2, 0.9]], '이끼 낀 돌부처': [['stone-lantern', 2.6, 0.8]], '금빛 우물': [['gold-chest', -3.2, 0.8]], '보물 무덤': [['gold-chest', 3.6, 0.8]] },
+      posts: [],
+    },
   };
   const land = () => (window.MAP_PARTS_OFF ? null : LANDS[landId()]) || null, on = () => !!land();
   function get(n) { // 이름 → { c 그림 판, w, h, px }
     if (n in made) return made[n]; const d = D[n]; if (!d) return made[n] = null;
     const [w, pal, s] = d, h = s.length / w, P = pal.split(' ').map(c => [1, 3, 5].map(i => parseInt(c.substr(i - 1, 2), 16))), c = document.createElement('canvas'); c.width = w; c.height = h;
     const g = c.getContext('2d'), I = g.createImageData(w, h); for (let i = 0; i < s.length; i++) { const k = C.indexOf(s[i]); if (k < 0) continue; I.data.set([P[k][0], P[k][1], P[k][2], 255], i * 4); }
-    g.putImageData(I, 0, 0); return made[n] = { c, w, h, px: S, still: /stump|dead|driftwood|birch-winter/.test(n) };
+    g.putImageData(I, 0, 0); return made[n] = { c, w, h, px: S, still: /stump|dead|driftwood|birch-winter|snag/.test(n) };
   }
   const pick = (list, r) => { let a = 0; for (const [n, p] of list) { a += p; if (r < a) return n; } return list[list.length - 1][0]; };
   function treeKind(z, tx, ty) { const M = land(), L = M && M.trees[z]; if (!L) return null; let n = pick(L, hash(tx * 7 + 3, ty * 11 + 5)); if (M.low.has(n) && M.walls(tx, ty)) n = L[0][0]; return get(n + '-a') ? n : null; }

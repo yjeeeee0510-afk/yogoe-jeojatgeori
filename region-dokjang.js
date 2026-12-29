@@ -177,7 +177,7 @@
   function scenery(L, t, near) {
     if (!REGION.night) LAMPS.forEach((P, i) => { const [x, y] = lampAt(P); if (near(x, y)) L.push({ y, d: () => drawLamp(x, y, t, i) }); });
     for (const S of SIGHTS) { const x = (S.x + 0.5) * 48, y = (S.y + 0.9) * 48; if (!near(x, y)) continue;
-      const d = { tower: drawTower, buddha: drawBuddha, mill: drawMill, gold: drawHoard }[S.k]; if (d) L.push({ y, d: () => d(x, y, t) });
+      const d = { tower: drawTower, buddha: drawBuddha, mill: drawMill, gold: drawHoard }[S.k]; if (d && !MAPART.has(S.n)) L.push({ y, d: () => d(x, y, t) }); // 새 그림을 놓은 명소는 옛 그림을 그리지 않는다 (map-parts.js)
       if (S.k === 'lamps') [[0, 0], [-2, -1], [2, -1], [-1, 1.4], [1.4, 1.2]].forEach(([a, b], i) => L.push({ y: y + b * 48, d: () => drawLamp(x + a * 48, y + b * 48, t, i + 40) })); }
     if (!REGION.night) for (const V of TRAVELERS) { const x = V.at[0] * 48, y = V.at[1] * 48; if (near(x, y)) L.push({ y, d: () => { const h = drawActor(V.o = V.o || { walk: 0, face: V.face }, 'peddler', x, y, CPX); nameTag('장꾼', x, y - h - 12, '#d8d0c0'); } }); }
     if (state.bossWon.geumdwaeji && near(61.5 * 48, 54 * 48)) for (const [a, b] of [[54.4, 52.8], [68.6, 52.8], [58, 61.6], [65, 61.6]]) L.push({ y: b * 48, d: () => drawLamp(a * 48, b * 48, t, a) }); // 다시 선 장에는 등불이 더 걸린다
