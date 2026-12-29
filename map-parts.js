@@ -56,6 +56,63 @@ window.MAPART = (() => {
       extra: { '안개 못': [['pond-stakes', -4.4, 1.2]], '메밀 연자방아': [['buck-sheaves', 3.6, 0.9], ['scarecrow', -4.2, 1.0]], '무너진 메밀 곳간': [['buck-sheaves', 4.8, 2.2]], '무너진 탑': [['stone-lantern', -3.2, 0.9]], '이끼 낀 돌부처': [['stone-lantern', 2.6, 0.8]], '금빛 우물': [['gold-chest', -3.2, 0.8]], '보물 무덤': [['gold-chest', 3.6, 0.8]] },
       posts: [],
     },
+    baram: { // 바람 센 화산섬: 검은 바당 · 억새 오름 · 돌담밭 · 곶자왈
+      trees: { '억새 오름': [['tree-wind-hackberry', 1]], '돌담밭': [['tree-tangerine', 0.6], ['tree-camellia', 0.4]], '곶자왈': [['tree-gotjawal', 0.65], ['tree-camellia', 0.35]] },
+      low: new Set(), walls: () => false,
+      rocks: { '곶자왈': ['rock-basalt-moss'], '*': ['rock-basalt'] }, keepRock: [103, 9, 128, 31], // 큰 뱀의 굴 어귀는 예전 그대로
+      plants: { '돌담밭': 0.03, '검은 바당': 0.02, '억새 오름': 0.012, '곶자왈': 0.04 },
+      plantKinds: { '돌담밭': ['plant-canola'], '검은 바당': ['plant-sea-aster'], '억새 오름': ['plant-sea-aster'], '곶자왈': ['plant-fern'] },
+      sights: { '용머리 바위': ['sight-dragon-rock', 0, 1.0], '바닷가 돌그물': ['sight-stone-weir', 0, 1.2], '갈림길 돌탑': ['sight-bangsatap-a', 0, 0.9], '오름 꼭대기 돌탑': ['sight-bangsatap-b', 0, 0.9], '억새밭 들머리 돌탑': ['sight-bangsatap-a', 0, 0.9], '바람 우는 바위': ['sight-wind-rock', 0, 0.9],
+        '밭 가운데 돌탑': ['sight-bangsatap-b', 0, 0.9], '연자매 터': ['sight-basalt-mill', 0, 1.0], '이끼 낀 돌탑': ['sight-bangsatap-moss', 0, 0.9], '돌담 두른 옛 무덤': ['tomb-mound', 0, 1.4], '버려진 돌집': ['stone-house-ruin', 0, 1.4], '덩굴에 덮인 돌집': ['stone-house-vine', 0, 1.4] },
+      extra: { '물 고인 바위 웅덩이': [['haenyeo-gear', -3.8, 1.0]], '갈림길 돌탑': [['dol-guardian-a', 3.6, 1.0]], '밭 가운데 돌탑': [['dol-guardian-b', -3.6, 1.0]], '연자매 터': [['jeongnang', 4.2, 1.2]], '버려진 돌집': [['water-jar-basket', 4.8, 2.4]] },
+      posts: [],
+    },
+    palace: { // 불타고 버려진 옛 궁궐 (우물골): 무너진 궐문 · 옛 궁길 · 연못 뜰 · 빈 전각 · 바위 뜰 · 그을린 뒤뜰
+      trees: { '무너진 궐문': [['tree-palace-pine', 0.6], ['tree-zelkova', 0.4]], '옛 궁길': [['tree-palace-pine', 0.8], ['tree-zelkova', 0.2]], '연못 뜰': [['tree-plum-old', 0.5], ['tree-willow-mist', 0.5]], '빈 전각': [['tree-zelkova', 0.7], ['tree-plum-old', 0.3]], '바위 뜰': [['tree-burnt', 0.5], ['tree-palace-pine', 0.5]], '그을린 뒤뜰': [['tree-burnt', 1]] },
+      low: new Set(), walls: () => false,
+      rocks: { '바위 뜰': ['rock-garden', 'rock-palace-stone'], '그을린 뒤뜰': ['rock-charred'], '*': ['rock-palace-stone'] }, keepRock: [107, 2, 138, 27], // 불탄 탑 터 어귀는 예전 그대로
+      plants: { '무너진 궐문': 0.03, '옛 궁길': 0.02, '연못 뜰': 0.03, '빈 전각': 0.03, '바위 뜰': 0.02 },
+      plantKinds: { '무너진 궐문': ['plant-ruin-weed'], '옛 궁길': ['plant-fern'], '연못 뜰': ['plant-white-wildflower'], '빈 전각': ['plant-ruin-weed', 'plant-white-wildflower'], '바위 뜰': ['plant-ruin-weed'] },
+      sights: { '부러진 깃대 자리': ['sight-broken-flagpole', 0, 0.9], '내려앉은 문루': ['sight-gate-pavilion', 0, 1.5], '말에서 내리던 돌': ['sight-hama-stone', 0, 0.9], '군졸 숙직방 터': ['sight-guard-room', 0, 1.5], '연꽃 보던 돌난간': ['sight-stone-railing', 0, 0.9], '배 대던 돌계단': ['sight-boat-steps', 0, 1.0],
+        '기와 무덤': ['sight-tile-heap', 0, 0.9], '버려진 가마 터': ['sight-palanquin', 0, 0.9], '텅 빈 수라간': ['sight-royal-kitchen', 0, 1.4], '범 닮은 바위': ['sight-tiger-rock', 0, 1.0], '굴뚝만 남은 집': ['sight-chimney-only', 0, 1.4], '재가 된 담장': ['sight-ash-wall', 0, 1.4], '녹아내린 종': ['sight-melted-bell', 0, 0.9] },
+      extra: { '빨래하던 물확': [['laundry-stone', -3.8, 1.0]], '돌 틈의 찬 샘': [['spring-gourd', 3.6, 0.8]] },
+      posts: [],
+    },
+    gureum: { // 구름 위 높은 고개 (구름재): 구름 옛길 · 돌계단 비탈 · 구름바다 · 솔바위 벼랑 · 하늘못
+      trees: { '구름 옛길': [['tree-cliff-pine', 0.45], ['tree-azalea', 0.3], ['tree-ridge-oak', 0.25]], '돌계단 비탈': [['tree-ridge-oak', 0.6], ['tree-cliff-pine', 0.4]], '구름바다': [['tree-juniper-old', 0.5], ['tree-ridge-oak', 0.5]], '솔바위 벼랑': [['tree-cliff-pine', 1]], '하늘못': [['tree-azalea', 0.6], ['tree-juniper-old', 0.4]], '구름재': [['tree-cliff-pine', 0.6], ['tree-azalea', 0.4]] },
+      grove: true, // 마을 둘레에 섞이던 층층 전나무(towns-art.js) 대신 새 나무를 쓴다
+      low: new Set(), walls: () => false,
+      rocks: { '구름바다': ['rock-mist'], '하늘못': ['rock-mist', 'rock-granite'], '*': ['rock-granite'] }, keepRock: [107, 2, 138, 26], // 구름 위 빈터 어귀는 예전 그대로
+      plants: { '구름 옛길': 0.03, '돌계단 비탈': 0.03, '솔바위 벼랑': 0.03, '하늘못': 0.03 },
+      plantKinds: { '구름 옛길': ['plant-alpine-grass', 'plant-edelweiss'], '돌계단 비탈': ['plant-alpine-grass'], '솔바위 벼랑': ['plant-edelweiss'], '하늘못': ['plant-edelweiss', 'plant-alpine-grass'] },
+      sights: { '세 번 쉬는 바위': ['sight-rest-rock', 0, 0.9], '짚신 갈아 신던 자리': ['sight-straw-shoes', 0, 0.9], '옛 산신당 터': ['sight-sansindang', 0, 1.4], '천 개째 계단': ['sight-thousand-step', 0, 0.9], '무너진 산문': ['sight-mountain-gate', 0, 1.4], '장사가 던진 바위': ['sight-thrown-boulder', 0, 1.0],
+        '배 매던 구름 나루': ['sight-cloud-dock', 0, 1.0], '하늘 사다리 터': ['sight-sky-ladder', 0, 1.4], '구름 짜던 베틀 돌': ['sight-loom-stone', 0, 0.9], '범이 앉던 솔바위': ['sight-pine-rock', 0, 1.0], '매 둥지 아래': ['sight-hawk-nest', 0, 0.9], '약초꾼 움막 터': ['sight-herb-hut', 0, 1.4],
+        '날개옷 걸던 바위': ['sight-robe-rock', 0, 0.9], '물 마시러 온 용의 발자국': ['sight-dragon-footprint', 0, 1.0], '못가의 빈 정자': ['sight-empty-pavilion', 0, 1.5] },
+      extra: { '나그네 샘': [['gourd-dipper-spring', -3.8, 1.0]], '바위 틈 옹달샘': [['gourd-dipper-spring', 3.8, 1.0]] },
+      posts: [],
+    },
+    hwangcheon: { // 저승 가는 나루 (황천나루): 갈대 여울 · 서천꽃밭 · 검은 벌 · 저승 문턱
+      trees: { '갈대 여울': [['tree-pale-willow', 0.65], ['tree-ash-pine', 0.35]], '서천꽃밭': [['tree-spirit-blossom', 1]], '검은 벌': [['tree-black-dead', 1]], '저승 문턱': [['tree-black-dead', 0.6], ['tree-ash-pine', 0.4]], '황천나루': [['tree-pale-willow', 0.6], ['tree-ash-pine', 0.4]] },
+      grove: true, // 마을 둘레에 섞이던 층층 전나무(towns-art.js) 대신 새 나무를 쓴다
+      low: new Set(), walls: () => false,
+      rocks: { '검은 벌': ['rock-black-shard'], '저승 문턱': ['rock-gate-block', 'rock-black-shard'], '*': ['rock-river-grey'] }, keepRock: [107, 2, 138, 26], // 명부 마당 어귀는 예전 그대로
+      plants: { '갈대 여울': 0.03, '서천꽃밭': 0.04, '검은 벌': 0.015, '저승 문턱': 0.02 },
+      plantKinds: { '갈대 여울': ['plant-reed', 'plant-spider-lily'], '서천꽃밭': ['plant-pale-flower', 'plant-spider-lily'], '검은 벌': ['plant-spider-lily'], '저승 문턱': ['plant-spider-lily'] },
+      sights: { '짐 내려놓는 바위': ['sight-bundle-rock', 0, 0.9], '돌아보는 언덕': ['sight-lookback-stone', 0, 0.9], '빈 배 매던 자리': ['sight-empty-ferry', 0, 1.4], '노잣돈 돌무지': ['sight-coin-cairn', 0, 0.9], '옛 주막 터': ['sight-jumak-ruin', 0, 1.5], '등불 걸던 버드나무': ['sight-lantern-willow', 0, 1.0],
+        '꽃 심던 오두막 터': ['sight-flower-hut', 0, 1.4], '세 갈래 꽃길 돌': ['sight-three-way-stone', 0, 0.9], '울음꽃 언덕': ['sight-weeping-flowers', 0, 0.9], '이름 없는 돌탑': ['sight-nameless-cairn', 0, 0.9], '마른 우물 터': ['sight-dry-well', 0, 1.3], '까마귀 앉던 바위': ['sight-crow-rock', 0, 0.9],
+        '열 번 묻는 문': ['sight-question-gate', 0, 1.5], '저울 놓던 돌': ['sight-scale-stone', 0, 0.9] },
+      extra: { '이름 적힌 갈대': [['reed-ribbons', -3.8, 1.0]], '흰 강아지 샘': [['white-dog-stone', 3.8, 1.0]], '아기 물 주던 샘': [['baby-water-jar', -3.8, 1.0]], '거울 못': [['bronze-mirror-stand', -3.8, 1.0]] },
+      posts: [],
+    },
+    jeojat: { // 저잣거리 둘레 들판: 고갯길 · 연못가 · 대숲 · 용소 계곡 · 설령 (마을 안과 들판 나무·바위는 저잣거리 새 배경 그대로)
+      trees: {}, // 나무는 저잣거리 새 배경 그대로 (towns-art.js · jeojat-art.js)
+      low: new Set(), walls: () => false,
+      rocks: {}, // 바위는 저잣거리 땅에 함께 구워져 있다 (jeojat-art.js)
+      plants: {},
+      sights: { '서낭당 고개': ['sight-seonangdang', 0, 1.0], '옛 성터': ['sight-fortress-ruin', 0, 1.5], '돌탑 무리': ['sight-cairn-group', 0, 1.0], '범 발자국 바위': ['sight-tiger-print-rock', 0, 1.0] },
+      extra: { '버들 못': [['pond-stakes', -4.0, 1.0]] },
+      posts: [],
+    },
   };
   const land = () => (window.MAP_PARTS_OFF ? null : LANDS[landId()]) || null, on = () => !!land();
   function get(n) { // 이름 → { c 그림 판, w, h, px }

@@ -27,7 +27,7 @@
   const ICE = ['#2c6494', '#3f7cab', '#5a97c0', '#7cb3d3', '#a3cfe4', '#c9e6f1', '#eaf7fb'].map(hex), SEA = ['#132e60', '#1a3c74', '#224c88', '#2c5e9c', '#3a74b0', '#5290c2', '#74aed2', '#9cc8de'].map(hex);
   const CODE = { PATH: 1, DIRT: 2, WATER: 3, ROCK: 9, STONE: 19 };
 
-  function bake(T, { src, LP, OX = 0, OY = 0, tile }) { // src: 낮은 해상도로 구운 사냥터 땅, LP: 그 한 칸의 점
+  function bake(T, { src, LP, OX = 0, OY = 0, tile, clear }) { // clear: 밑의 사냥터 땅과 섞지 않고 비치게 둔다 (사냥터 땅을 따로 새로 굽는 지역) // src: 낮은 해상도로 구운 사냥터 땅, LP: 그 한 칸의 점
     const Pn = T.plan, plan = Pn, C = LAND[Pn.land], [bx, by, ex, ey] = Pn.box, X0 = bx - PAD, Y0 = by - PAD, tw = ex - bx + 1 + PAD * 2, th = ey - by + 1 + PAD * 2, W = tw * U, Ht = th * U, N = W * Ht, snow = Pn.land === 'snow';
     const c = document.createElement('canvas'); c.width = W; c.height = Ht; const g = c.getContext('2d'), I = g.createImageData(W, Ht), D = I.data;
     const B = src.getContext('2d').getImageData((X0 + OX) * LP, (Y0 + OY) * LP, tw * LP, th * LP), bd = B.data, bw = B.width;
@@ -60,6 +60,7 @@
       else if (d < 0.1) q = C.rim;
       else { const s = hat(x + 1, y + 1) - hat(x - 2, y - 2); q = at(C.G, C.mid + (snow ? s * C.bump : -s * C.bump * 0.55 + (vn(x + 20, y, 26) - 0.5) * 0.3) + (vn(x, y * 2, 120) - 0.5) * 0.28 + dt * (snow ? 0.07 : 0.14)); }
       let [r, gg, b] = q; if (dark[i] > (dt + 0.5) * 0.9) { if (snow) { r *= 0.66; gg *= 0.72; b = b * 0.86 + 8; } else { r *= 0.58; gg *= 0.64; b = b * 0.74 + 12; } }
+      if (clear) { D[i * 4] = r; D[i * 4 + 1] = gg; D[i * 4 + 2] = b; D[i * 4 + 3] = Math.round(255 * k); continue; }
       D[i * 4] = bd[j] + (r - bd[j]) * k; D[i * 4 + 1] = bd[j + 1] + (gg - bd[j + 1]) * k; D[i * 4 + 2] = bd[j + 2] + (b - bd[j + 2]) * k; D[i * 4 + 3] = 255; }
     g.putImageData(I, 0, 0);
     // 그 위에 얹는 잔 그림: 풀포기, 자갈, 꽃, 낙엽, 얼음 금, 소금밭, 나루

@@ -875,12 +875,13 @@ function renderMap() {
   }
   const c = document.createElement('canvas'); c.width = Wp; c.height = Hp;
   const g = c.getContext('2d'); g.putImageData(img, 0, 0);
-  const f = (col, x, y, w, h) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
-  const hx = (c3) => `rgb(${c3[0]},${c3[1]},${c3[2]})`;
+  const NEWG = JLOOK.wide(), c2 = NEWG ? document.createElement('canvas') : null, g2 = c2 && (c2.width = Wp, c2.height = Hp, c2.getContext('2d'));
+  const f = (col, x, y, w, h) => { g.fillStyle = col; g.fillRect(x, y, w, h); if (g2) { g2.fillStyle = col; g2.fillRect(x, y, w, h); } };
+  const hx = (c3) => `rgb(${c3[0]},${c3[1]},${c3[2]})`; // NEWG: 땅을 새 붓으로 따로 굽는 지역 (jeojat-art.js). 풀포기·꽃·갈대는 새 땅이 그린다
   // 풀포기, 꽃, 자갈, 연잎, 갈대
   for (let ty = 0; ty < MH; ty++) for (let tx = 0; tx < MW; tx++) {
     const code = G[ty * MW + tx], X = tx * LP, Yy = ty * LP;
-    if (groundOf(tx - OX, ty - OY) === GT.GRASS && code !== TL.TREE && code !== TL.ROCK && !inCave(tx - OX, ty - OY) && !(((REGION.sea && !REGION.grassy) || REGION.snow || (REGION.grassy && zoneOfTile(tx - OX, ty - OY) === '검은 바당')) && hash(tx + 55, ty) < 0.8)) {
+    if (!NEWG && groundOf(tx - OX, ty - OY) === GT.GRASS && code !== TL.TREE && code !== TL.ROCK && !inCave(tx - OX, ty - OY) && !(((REGION.sea && !REGION.grassy) || REGION.snow || (REGION.grassy && zoneOfTile(tx - OX, ty - OY) === '검은 바당')) && hash(tx + 55, ty) < 0.8)) {
       const pal = grassPal(tx - OX, ty - OY);
       for (let k = 0; k < 5; k++) {
         const x = X + Math.floor(hash(tx * 9 + k, ty) * 15), y = Yy + 2 + Math.floor(hash(tx, ty * 9 + k) * 13);
@@ -899,7 +900,7 @@ function renderMap() {
       }
       if (zf === '고갯길' && hash(tx + 31, ty) < 0.2) for (let k = 0; k < 3; k++) { const x = X + Math.floor(hash(tx + k, ty * 2) * 14), y = Yy + Math.floor(hash(tx * 2, ty + k) * 14); f(k % 2 ? '#c8702a' : '#a84a22', x, y, 2, 1); }
     }
-    if (code === TL.WATER) {
+    if (code === TL.WATER && !NEWG) {
       const d = wd[(Yy + 8) * Wp + X + 8];
       if (d > 6 && !REGION.sea && hash(tx + 3, ty * 7) < 0.22) {
         const x = X + 3 + Math.floor(hash(tx, ty + 40) * 8), y = Yy + 4 + Math.floor(hash(tx + 40, ty) * 8);
@@ -909,7 +910,7 @@ function renderMap() {
     }
   }
   for (let y = 0; y < Hp; y += 2) for (let x = 0; x < Wp; x += 2) {
-    const i = y * Wp + x; if (gt[i] === GT.WATER || ld[i] !== 2 || hash(x, y + 17) > (REGION.snow ? 0 : REGION.sea ? 0.012 : 0.07)) continue;
+    const i = y * Wp + x; if (NEWG || gt[i] === GT.WATER || ld[i] !== 2 || hash(x, y + 17) > (REGION.snow ? 0 : REGION.sea ? 0.012 : 0.07)) continue;
     const hgt = 4 + Math.floor(hash(x + 3, y) * 4);
     f('#1f4a26', x, y - hgt, 1, hgt); f('#4a8a3e', x, y - hgt, 1, 2); if (hash(x, y + 5) < 0.35) { f('#5a3418', x, y - hgt - 2, 1, 3); }
     f('#2a5a2e', x + 1, y - hgt + 2, 1, hgt - 2);
@@ -969,8 +970,9 @@ function renderMap() {
     }
   }
   if (REGION.paint) REGION.paint(f, LP, hash, tileAt2); BROOM.paint(f, LP, hash, tileAt2);
+  JLOOK.lay(c, D, c2); // 새 땅 위에 얹을 것: 여기까지 덧그린 잔 그림과 담·바위
   TOWN = null; if (REGION.yard && REGION.yard.art) { // 새로 그린 마을 땅을 얹는다. 지도 창에도 보이게 바탕에도 줄여서 찍어 둔다
-    TOWN = TOWNS[landId()] = TOWNS[landId()] || REGION.yard.bake({ src: c, LP, OX, OY, tile: (x, y) => tileAt2(x + OX, y + OY) }); const q = c.getContext('2d'); q.imageSmoothingEnabled = true; q.drawImage(TOWN.c, (TOWN.x + OX) * LP, (TOWN.y + OY) * LP, TOWN.w * LP, TOWN.h * LP); }
+    TOWN = TOWNS[landId()] = TOWNS[landId()] || REGION.yard.bake({ src: c, LP, OX, OY, tile: (x, y) => tileAt2(x + OX, y + OY), clear: NEWG }); const q = c.getContext('2d'); q.imageSmoothingEnabled = true; q.drawImage(TOWN.c, (TOWN.x + OX) * LP, (TOWN.y + OY) * LP, TOWN.w * LP, TOWN.h * LP); }
   return c;
 }
 
@@ -4036,7 +4038,8 @@ function drawMapLayer(cx, cy) {
   }
   const ay = cy / PX + OY * LP, sy = Math.max(0, ay), dy = (sy - ay) * PX;
   if (!(JLOOK.on() && JLOOK.covered(cx, cy))) ctx.drawImage(MAP, cx / PX + OX * LP, sy, W / PX, (H - dy) / PX, 0, dy, W, H - dy);
-  if (JLOOK.on()) JLOOK.ground(cx, cy);
+  if (JLOOK.on()) JLOOK.ground(cx, cy); else if (JLOOK.wide()) { const sm = ctx.imageSmoothingEnabled; JLOOK.ground(cx, cy); ctx.imageSmoothingEnabled = sm; } // 뒤에 그리는 안개 따위가 쓰던 부드러움을 그대로 둔다
+  if (JLOOK.over()) ctx.drawImage(JLOOK.over(), cx / PX + OX * LP, sy, W / PX, (H - dy) / PX, 0, dy, W, H - dy);
   if (TOWN) ctx.drawImage(TOWN.c, TOWN.x * TS - cx, TOWN.y * TS - cy, TOWN.w * TS, TOWN.h * TS);
 }
 function setFor(kind, col) { return kind === 'hunter' ? A.hunter(col) : A.SPR[kind]; }
@@ -4121,6 +4124,7 @@ function sceneryList(cx, cy, t) {
     L.push({ y, d: () => { shadowAt(x, y, k === 'pagoda' ? 48 : 22); spr(A.PROPS[k], x, y, PX); } });
   }
   if (atHome()) BROOM.sprites(L, t, (x, y) => x > cx - 260 && x < cx + W + 260 && y > cy - 20 && y < cy + H + 420); // 저잣거리의 보스 문과 방 꾸밈 (BOSS-ROOM-001)
+  if (atHome()) MAPART.sights(L, (x, y) => x > cx - 160 && x < cx + W + 160 && y > cy - 20 && y < cy + H + 200); // 저잣거리 들판의 명소 새 그림 (MAP-PARTS-001)
   if (!atHome()) { // 길가의 장승, 장승 무리, 큰 숯가마
     const near = (x, y) => x > cx - 160 && x < cx + W + 160 && y > cy - 20 && y < cy + H + 200, put = (x, y, v) => { if (near(x, y)) L.push({ y, box: [x - 24, x + 24, y - 120, y - 12], d: a => { ctx.globalAlpha = a; drawPost(x, y, v); ctx.globalAlpha = 1; } }); };
     const fw = REGION.WORK && (workKind() === 'follow' || (passed('follow') && prog().st < story().length)) ? REGION.WORK.follow.from : [-1, -1]; // 걸어간 장승의 자리는 비워 둔다

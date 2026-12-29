@@ -28,7 +28,7 @@ window.JLOOK = (() => {
     // M: 옆 덩이와 이어지게 더 넓게 따지는 테두리. 물은 물가에서 36점까지 깊어지므로 넉넉히
     const M = wet ? 48 : 16, Q = N * U, W = Q + M * 2, bx = ax * U - M, by = ay * U - M, gt = new Uint8Array(W * W), ds = new Uint8Array(W * W).fill(60);
     for (let y = 0, i = 0; y < W; y++) for (let x = 0; x < W; x++, i++) { const X = x + bx, Y = y + by; let k = ground(Math.floor(X / U), Math.floor(Y / U)); if (k !== STONE) { const q = ground(Math.floor((X + (vn(X + 900, Y + 900, 34) - 0.5) * 26 + (vn(X + 900, Y + 300, 9) - 0.5) * 6) / U), Math.floor((Y + (vn(X + 300, Y + 900, 34) - 0.5) * 26 + (vn(X, Y + 700, 9) - 0.5) * 6) / U)); if (q !== STONE) k = q; } gt[i] = k; }
-    const dry = k => k === FORGE ? PATH : k; // 길과 쇠부리터 흙은 한 땅으로 이어진다
+    const dry = k => k >= FORGE ? PATH : k; // 길과 쇠부리터 흙은 한 땅으로 이어진다
     for (let y = 0, i = 0; y < W; y++) for (let x = 0; x < W; x++, i++) { const g = dry(gt[i]); if ((x && dry(gt[i - 1]) !== g) || (y && dry(gt[i - W]) !== g) || (x < W - 1 && dry(gt[i + 1]) !== g) || (y < W - 1 && dry(gt[i + W]) !== g)) ds[i] = 0; else { if (x) ds[i] = Math.min(ds[i], ds[i - 1] + 1); if (y) ds[i] = Math.min(ds[i], ds[i - W] + 1); } }
     for (let y = W - 2; y >= 0; y--) for (let x = W - 2; x >= 0; x--) { const i = y * W + x; ds[i] = Math.min(ds[i], ds[i + 1] + 1, ds[i + W] + 1); }
     // 높낮이: 빛 받는 쪽과 그늘진 쪽. (Q+3)² 만 쓴다
@@ -39,7 +39,7 @@ window.JLOOK = (() => {
     const D = new Uint8ClampedArray(Q * Q * 4), at = (P, t) => P[cl(Math.floor(t * P.length), 0, P.length - 1)];
     for (let y = 0; y < Q; y++) for (let x = 0; x < Q; x++) { const i = (y + M) * W + x + M, X = x + ax * U, Y = y + ay * U, k = gt[i], e = ds[i], b4 = (B4[(y & 3) * 4 + (x & 3)] + 0.5) / 16 - 0.5, s = hm[Math.min(E - 1, y + 3) * E + Math.min(E - 1, x + 3)] - hm[y * E + x]; let q;
       if (k === GRASS) { const P = pal(Math.floor((X + (vn(X + 3000, Y + 3000, 40) - 0.5) * 60 + b4 * 14) / U), Math.floor(Y / U)); q = e < 1 ? P[0] : e < 2 ? P[5] : at(P, 0.45 - s * C.bump + (vn(X + 2000, Y * 2 + 2000, 120) - 0.5) * 0.34 + (vn(X + 20, Y + 4000, 26) - 0.5) * 0.24 + b4 * C.dith); }
-      else if (k === PATH || k === FORGE) { const P = k === FORGE ? C.forge : C.path; q = e < 3 ? at(P, 0.2 + b4 * 0.12) : at(P, 0.6 + (vn(X + 4000, Y + 4000, 60) - 0.5) * 0.42 + (vn(X + 40, Y * 1.6 + 1000, 20) - 0.5) * 0.24 - s * 0.05 + b4 * C.dith); }
+      else if (k === PATH || k >= FORGE) { const P = k >= FORGE ? (T.D ? T.D[k - FORGE] : C.forge) : C.path; q = e < 3 ? at(P, 0.2 + b4 * 0.12) : at(P, 0.6 + (vn(X + 4000, Y + 4000, 60) - 0.5) * 0.42 + (vn(X + 40, Y * 1.6 + 1000, 20) - 0.5) * 0.24 - s * 0.05 + b4 * C.dith); }
       else if (k === STONE) { const row = Math.floor(Y / 12), off = (row & 1) * 9, sx = ((X + off) % 18 + 18) % 18, sy = (Y % 12 + 12) % 12, n = H(Math.floor((X + off) / 18), row), P = C.stone; q = !sx || !sy ? (vn(X, Y + 900, 20) > 0.6 ? C.moss : P[0]) : P[cl(Math.floor(2.6 + n * 1.8 + (sx === 1 || sy === 1 ? 1 : 0) - (sx === 17 || sy === 11 ? 1 : 0) + (vn(X, Y + 50, 5) - 0.5) * 0.9), 1, 6)]; }
       else { const P = C.water; q = e < 2 ? C.foam : e < 4 ? P[7] : at(P, 0.94 - Math.min(e, 36) / 36 * 0.8 + (vn(X + 700, Y * 2.4 + 700, 22) - 0.5) * 0.24 + b4 * 0.08); }
       const o = (y * Q + x) * 4, sh = dark[y * Q + x] > (b4 + 0.5) * 0.8; D[o] = sh ? q[0] * 0.6 : q[0]; D[o + 1] = sh ? q[1] * 0.65 : q[1]; D[o + 2] = sh ? q[2] * 0.76 + 12 : q[2]; D[o + 3] = 255; }
@@ -47,7 +47,7 @@ window.JLOOK = (() => {
     const f = (q, x, y, w = 1, h = 1) => { x = Math.round(x); y = Math.round(y); const x1 = Math.min(Q, x + Math.round(w)), y1 = Math.min(Q, y + Math.round(h)); for (let j = Math.max(0, y); j < y1; j++) for (let i = Math.max(0, x); i < x1; i++) { const o = (j * Q + i) * 4; D[o] = q[0]; D[o + 1] = q[1]; D[o + 2] = q[2]; } };
     const raw = (x, y) => { x = Math.round(x) + M; y = Math.round(y) + M; return x < 0 || y < 0 || x >= W || y >= W ? -1 : y * W + x; }, kind = (x, y) => { const i = raw(x, y); return i < 0 || ds[i] < 5 ? -1 : dry(gt[i]); };
     for (let ty = ay - 2; ty <= ay + N; ty++) for (let tx = ax - 2; tx <= ax + N; tx++) { const c = T.code[idx(tx, ty)], h = (a, b = 0) => H(tx * 7 + a, ty * 11 + b), pi = T.pal[idx(tx, ty)], P = T.P[pi], lush = vn(tx + 60, ty + 90, 3.2), X0 = (tx - ax) * U, Y0 = (ty - ay) * U;
-      for (let k = 0; k < (lush > 0.52 ? 6 : 2); k++) { const x = X0 + h(k, 1) * U, y = Y0 + h(k, 2) * U; if (kind(x, y) !== GRASS) continue; const big = h(k, 3) < 0.4; f(P[1], x - 3, y, 7, 1); for (let j = -3; j < 4; j++) { if (!big && Math.abs(j) > 2) continue; const n = 2 + H(tx * 31 + k * 7 + j, ty) * (big ? 5 : 3) - Math.abs(j) * 0.5; f(P[j < 0 ? 3 : 2], x + j, y - n, 1, n); f(P[5], x + j, y - n); } }
+      for (let k = 0; k < (T.thin && T.thin.includes(pi) && h(9) < 0.8 ? 0 : lush > 0.52 ? 6 : 2); k++) { const x = X0 + h(k, 1) * U, y = Y0 + h(k, 2) * U; if (kind(x, y) !== GRASS) continue; const big = h(k, 3) < 0.4; f(P[1], x - 3, y, 7, 1); for (let j = -3; j < 4; j++) { if (!big && Math.abs(j) > 2) continue; const n = 2 + H(tx * 31 + k * 7 + j, ty) * (big ? 5 : 3) - Math.abs(j) * 0.5; f(P[j < 0 ? 3 : 2], x + j, y - n, 1, n); f(P[5], x + j, y - n); } }
       if (T.bare.includes(pi)) { if (pi === T.fall && h(70) < 0.3) for (let k = 0; k < 4; k++) { const x = X0 + h(k, 71) * U, y = Y0 + h(k, 72) * U; if (kind(x, y) === GRASS) f(C.leaf[k % 3], x, y, 3, 2); } }
       else if (h(40) < C.flowers && c !== TREE) { const q = C.petals[Math.floor(h(41) * C.petals.length)]; for (let k = 0; k < 4 + h(42) * 4; k++) { const x = X0 + h(k, 43) * 1.2 * U, y = Y0 + h(k, 44) * U; if (kind(x, y) !== GRASS) continue; f(P[1], x + 1, y + 2, 1, 3); f(q, x, y, 3, 2); f(q, x + 1, y - 1, 1, 4); f(C.pistil, x + 1, y); } }
       if (h(50) < 0.5) { const x = X0 + h(51) * U, y = Y0 + h(52) * U; if (kind(x, y) === PATH) { const w = 2 + h(53) * 4, p = C.path; f(p[0], x, y + 1, w, 2); f(p[4], x, y, w, 2); f(p[5], x, y, w - 1, 1); } }
@@ -61,8 +61,29 @@ window.JLOOK = (() => {
   // ---- 칸 표와 서 있는 것 ----
   let T = null, STAND = [], gen = 0; const chunks = new Map(), busy = new Set(), memo = {}, once = (k, fn) => memo[k] || (memo[k] = fn()), key = (a, b) => a + ',' + b;
   const on = () => landId() === 'jeojat', tileOf = (x, y) => inMap(x, y) ? G[gI(x, y)] : TL.TREE, fam = c => YARD_KIT.fam(c);
+  // ---- 다른 지역의 땅 (MAP-PARTS-001): 저잣거리와 같은 붓으로 땅만 다시 굽는다. 굴속과 보스 방은 예전 땅이 그대로 보이게 비워 두고,
+  //      지역마다 덧그린 잔 그림(메밀꽃·밭이랑·얼음 따위)과 담·바위는 예전 땅에서 달라진 점만 뽑아(lay) 새 땅 위에 얹는다 ----
+  const WIDE = ['jangseung', 'sogeum', 'seolpi', 'dokjang', 'baram', 'palace', 'gureum', 'hwangcheon'];
+  const wide = () => !window.LAND_GROUND_OFF && WIDE.includes(landId());
+  let OVER = null;
+  // o: 붓(f)으로 그린 것만 따로 받아 둔 투명한 판. 반투명 그림자는 그대로 반투명으로 남는다. 붓을 거치지 않고 바뀐 점은 구운 땅에서 옮겨 온다
+  function lay(c, base, o) { OVER = null; if (!wide() || !o) return; const D = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, g = o.getContext('2d'), I = g.getImageData(0, 0, c.width, c.height), E = I.data; let miss = 0;
+    for (let i = 0; i < D.length; i += 4) if (!E[i + 3] && (D[i] !== base[i] || D[i + 1] !== base[i + 1] || D[i + 2] !== base[i + 2])) { E[i] = D[i]; E[i + 1] = D[i + 1]; E[i + 2] = D[i + 2]; E[i + 3] = 255; miss++; }
+    if (miss) g.putImageData(I, 0, 0); lay.miss = miss; OVER = o; }
+  function buildWide() {
+    const hex = L => L.map(rgb), x0 = X0 - 4, y0 = Y0 - 4, w = X1 - X0 + 9, h = Y1 - Y0 + 9, P = [], ground = new Uint8Array(w * h), pal = new Uint8Array(w * h), code = new Uint8Array(w * h), hole = new Uint8Array(w * h), shade = [], num = p => { let i = P.indexOf(p); if (i < 0) i = P.push(p) - 1; return i; };
+    const all = REGION.snow || (REGION.sea && !REGION.grassy), BARE = new Set(['고갯길', '장승 고개', '대숲', '쇠부리터', '설령', '범바위', '검은 바당', '섬 나루터', '곶자왈', '그을린 뒤뜰', '불탄 탑 터']), bare = new Set(), thin = new Set(), D = [PALS.dirt, PALS.forge, PALS.cave];
+    for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) { const tx = x + x0, ty = y + y0, g = groundOf(tx, ty), z = inMap(tx, ty) ? zoneOfTile(tx, ty) : '', zz = zb(z);
+      ground[i] = g === GT.DIRT ? 5 + (zz === '쇠부리터' ? 1 : z === '도깨비 굴' ? 2 : 0) : g; pal[i] = num(grassPal(tx, ty)); code[i] = tileOf(tx, ty) === TL.TREE ? TL.TREE : 0; hole[i] = !inMap(tx, ty) || tx >= 146 || inCave(tx, ty) ? 1 : 0;
+      if (all || REGION.plain || BARE.has(zz)) bare.add(pal[i]); if (all || z === '검은 바당') thin.add(pal[i]); }
+    const ell = (x, y, a, b, k) => shade.push(0, x, y, a, b, k), rct = (x, y, a, b, k) => shade.push(1, x, y, a, b, k);
+    for (const o of OBJ) { const x = o.x / TS, y = o.y / TS; if (o.k === 'tree') ell(x + 0.3, y, 1.05, 0.4, 0.9); if (o.k === 'house') rct(o.h.x + 0.2, o.h.y + o.h.h, o.h.w + 0.5, 0.4, 0.9); if (o.k === 'gate') rct(x - 1.7, y, 3.6, 0.3, 0.9); }
+    T = { rock: { w: 0, h: 0, d: [] }, x0, y0, w, h, P, ground, pal, code, hole, D, shade: Float32Array.from(shade), stones: [], fall: P.indexOf(PALS.pass), bare: [...bare], thin: [...thin], cold: all || REGION.sea ? P.map((_, i) => i) : [],
+      C: { ...LOOK, path: hex(LOOK.path), moss: rgb(LOOK.moss), foam: rgb(LOOK.foam), petals: hex(LOOK.petals), leaf: hex(LOOK.leaf), pistil: rgb(LOOK.pistil), stone: PALS.stone, water: PALS.water, forge: PALS.forge } };
+    hire(); if (crew) crew.forEach(c => c.w.postMessage({ T, gen }));
+  }
   function build() {
-    chunks.clear(); busy.clear(); queue = []; gen++; T = null; STAND = []; if (!on()) return;
+    chunks.clear(); busy.clear(); queue = []; gen++; T = null; STAND = []; if (wide()) return buildWide(); OVER = null; if (!on()) return;
     JTREE.mix(OBJ.filter(o => o.k === 'tree' && (o.kind === 'snow' || o.kind === 'bamboo')));
     const hex = L => L.map(rgb), x0 = X0 - 4, y0 = Y0 - 4, w = X1 - X0 + 9, h = Y1 - Y0 + 9, P = [], ground = new Uint8Array(w * h), pal = new Uint8Array(w * h), code = new Uint8Array(w * h), shade = [], Y = REGION.yard, num = p => { let i = P.indexOf(p); if (i < 0) i = P.push(p) - 1; return i; };
     for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) { const tx = x + x0, ty = y + y0, g = groundOf(tx, ty); ground[i] = g === GT.DIRT ? (zb(zoneOfTile(tx, ty)) === '쇠부리터' ? 5 : GT.PATH) : g; pal[i] = num(grassPal(tx, ty)); code[i] = tileOf(tx, ty); }
@@ -94,16 +115,16 @@ window.JLOOK = (() => {
       crew = [0, 1].map(() => { const c = { w: new Worker(url), job: null }; c.w.onmessage = e => { c.job = null; if (e.data.gen === gen) keep(e.data.x, e.data.y, e.data.D); hand(); }; c.w.onerror = () => { crew = null; busy.clear(); }; return c; });
     } catch (e) { crew = null; }
   }
-  function keep(x, y, D) { const c = document.createElement('canvas'); c.width = c.height = N * U; const g = c.getContext('2d'); g.putImageData(new ImageData(D, N * U, N * U), 0, 0); if ((x + 1) * N > FAR) g.clearRect((FAR - x * N) * U, 0, N * U, N * U); if (y * N < Y0) g.clearRect(0, 0, N * U, (Y0 - y * N) * U); busy.delete(key(x, y)); chunks.set(key(x, y), c); if (chunks.size > KEEP) chunks.delete(chunks.keys().next().value); }
+  function keep(x, y, D) { const c = document.createElement('canvas'); c.width = c.height = N * U; const g = c.getContext('2d'); g.putImageData(new ImageData(D, N * U, N * U), 0, 0); if (T && T.hole) { for (let b = 0; b < N; b++) for (let a = 0; a < N; a++) { const tx = x * N + a, ty = y * N + b; if (tx < T.x0 || ty < T.y0 || tx >= T.x0 + T.w || ty >= T.y0 + T.h || T.hole[(ty - T.y0) * T.w + tx - T.x0]) g.clearRect(a * U, b * U, U, U); } } else if ((x + 1) * N > FAR) g.clearRect((FAR - x * N) * U, 0, N * U, N * U); if (y * N < Y0) g.clearRect(0, 0, N * U, (Y0 - y * N) * U); busy.delete(key(x, y)); chunks.set(key(x, y), c); if (chunks.size > KEEP) chunks.delete(chunks.keys().next().value); }
   function hand() { if (!crew) return; for (const c of crew) if (!c.job && queue.length) { const q = c.job = queue.shift(); c.w.postMessage({ x: q[0], y: q[1], gen }); } }
   function want(x0, y0, x1, y1) { // 이 칸들을 덮는 덩이 중 없는 것을 가운데에서 가까운 순서로 줄 세운다
-    if (!T) return; const mx = (x0 + x1) / 2 / N, my = (y0 + y1) / 2 / N, L = []; for (let y = Math.floor(y0 / N); y <= Math.floor(y1 / N); y++) for (let x = Math.floor(x0 / N); x <= Math.floor(x1 / N); x++) { const k = key(x, y); if (x * N < FAR && !chunks.has(k) && !(crew && crew.some(c => c.job && c.job[0] === x && c.job[1] === y))) L.push([x, y, Math.hypot(x + 0.5 - mx, (y + 0.5 - my) * 1.4)]); }
+    if (!T) return; const mx = (x0 + x1) / 2 / N, my = (y0 + y1) / 2 / N, L = []; for (let y = Math.floor(y0 / N); y <= Math.floor(y1 / N); y++) for (let x = Math.floor(x0 / N); x <= Math.floor(x1 / N); x++) { const k = key(x, y); if ((x * N < FAR || T.hole) && !chunks.has(k) && !(crew && crew.some(c => c.job && c.job[0] === x && c.job[1] === y))) L.push([x, y, Math.hypot(x + 0.5 - mx, (y + 0.5 - my) * 1.4)]); }
     queue = L.sort((a, b) => a[2] - b[2]); if (crew) hand(); else if (queue.length && ++idle % 3 === 0) { const [x, y] = queue.shift(); keep(x, y, bakeChunk(T, x, y)); } }
   function ground(cx, cy) {
     const x0 = cx / TS, y0 = cy / TS, x1 = (cx + W) / TS, y1 = (cy + H) / TS; want(x0 - 6, y0 - 6, x1 + 6, y1 + 6); ctx.imageSmoothingEnabled = false;
     for (let y = Math.floor(y0 / N); y <= Math.floor(y1 / N); y++) for (let x = Math.floor(x0 / N); x <= Math.floor(x1 / N); x++) { const k = key(x, y), c = chunks.get(k); if (!c) continue; chunks.delete(k); chunks.set(k, c); ctx.drawImage(c, x * N * TS - cx, y * N * TS - cy, N * TS, N * TS); }
   }
-  const covered = (cx, cy) => { const x1 = (cx + W) / TS; if (x1 > FAR) return false; for (let y = Math.floor(cy / TS / N); y <= Math.floor((cy + H) / TS / N); y++) for (let x = Math.floor(cx / TS / N); x <= Math.floor(x1 / N); x++) if (!chunks.has(key(x, y))) return false; return true; };
+  const covered = (cx, cy) => { const x1 = (cx + W) / TS; if (x1 > FAR || !on()) return false; for (let y = Math.floor(cy / TS / N); y <= Math.floor((cy + H) / TS / N); y++) for (let x = Math.floor(cx / TS / N); x <= Math.floor(x1 / N); x++) if (!chunks.has(key(x, y))) return false; return true; };
   const warm = (x, y) => want(x / TS - 20, y / TS - 14, x / TS + 20, y / TS + 14);
 
   // ---- 세워 그리는 작은 것들 ----
@@ -135,5 +156,5 @@ window.JLOOK = (() => {
   const house = h => once('h' + h.w + h.name, () => drawHanok(h.w, HANOK[h.name] || HANOK['']));
   const smoke = (o, t, a) => { if (o.h.name !== '대장간') return; const sx = o.x + (o.h.w * U / 2 + 12) * S, sy = o.y - (o.spr.height - 24) * S; // 굴뚝 꼭대기
     for (let i = 0; i < 7; i++) { const ph = (t * 0.32 + i / 7) % 1, r = 14 + ph * 26; ctx.globalAlpha = (1 - ph) * 0.62 * a; ctx.fillStyle = ph < 0.12 ? '#9a94a4' : '#dcd8e2'; ctx.fillRect(Math.round((sx + Math.sin(ph * 5 + i) * 8 + ph * 30 - r / 2) / 2) * 2, Math.round((sy - ph * 100 - r / 2) / 2) * 2, Math.round(r / 2) * 2, Math.round(r * 0.42) * 2); } ctx.globalAlpha = 1; };
-  return { S, on, build, ground, covered, warm, stand, behind, tree, house, smoke, gate: open => JPROP.get('temple', open ? 1 : 0), bakeChunk, info: () => ({ 덩이: chunks.size, 줄: queue.length, 일꾼: crew ? crew.length : 0, 서있는것: STAND.length }), get table() { return T; } };
+  return { wide, lay, over: () => OVER, S, on, build, ground, covered, warm, stand, behind, tree, house, smoke, gate: open => JPROP.get('temple', open ? 1 : 0), bakeChunk, info: () => ({ 덩이: chunks.size, 줄: queue.length, 일꾼: crew ? crew.length : 0, 서있는것: STAND.length }), get table() { return T; } };
 })();
