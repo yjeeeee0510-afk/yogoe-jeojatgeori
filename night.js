@@ -130,7 +130,7 @@ const NIGHT = (() => {
   const px3 = v => Math.round(v / 3) * 3;
   const brush = (x, y) => { x = px3(x); y = px3(y); return (c, a, b, w, h) => { ctx.fillStyle = c; ctx.fillRect(x + a, y + b, w, h); }; };
   function drawFire(x, y, s, t, blue, plain) { // 소금나루: 돌 화로에 피운 불. s: 남은 시간(초), 0이면 꺼짐
-    const f = brush(x, y), lit = s > 0 && !(s < 6 && Math.floor(t * 9) % 4 === 0), k = Math.floor(t * 8 + x) % 3; shadowAt(x, y, 42); f(INK, -21, -30, 42, 30); f('#6e6a72', -18, -27, 36, 24); f('#928e98', -18, -27, 36, 6); f('#4a4650', -18, -9, 36, 6); f(INK, -27, -39, 54, 12); f('#5a4a44', -24, -36, 48, 6); f(INK, -15, -45, 9, 9); f(INK, 3, -45, 12, 9); f('#6a4428', -12, -45, 24, 6);
+    const f = brush(x, y), lit = s > 0 && !(s < 6 && Math.floor(t * 9) % 4 === 0), k = Math.floor(t * 8 + x) % 3; if (!MAPART.prop('play-stone-brazier', x, y, { sh: 42 })) { shadowAt(x, y, 42); f(INK, -21, -30, 42, 30); f('#6e6a72', -18, -27, 36, 24); f('#928e98', -18, -27, 36, 6); f('#4a4650', -18, -9, 36, 6); f(INK, -27, -39, 54, 12); f('#5a4a44', -24, -36, 48, 6); f(INK, -15, -45, 9, 9); f(INK, 3, -45, 12, 9); f('#6a4428', -12, -45, 24, 6); }
     if (lit) { const c = blue ? ['#2a6aff', '#6ac0ff', '#e0f8ff'] : ['#e8622a', '#ffb040', '#fff0b0']; f(c[0], -18, -63 - k * 3, 36, 24 + k * 3); f(c[0], -9 + k * 3, -78 - k * 3, 12, 18); f(c[1], -12, -60, 24, 18); f(c[1], -3, -69 - k * 3, 9, 12); f(c[2], -6, -54, 12, 12); }
     if (s > 0 && !plain) bar(x - 21, y + 6, 42, 5, s / tune.night_post_time, null, '#ffc060');
   }
@@ -139,13 +139,16 @@ const NIGHT = (() => {
   function fakeLamp(e, t) { // 등으로 둔갑한 쥐: 켜진 등처럼 서 있지만 장대 밑에서 꼬리가 살랑거린다
     const h = HUE[(e.hx * 7 + e.hy) % 3 | 0], q = brush(e.x + 21, e.y), s = Math.round(Math.sin(t * 5 + e.hx) * 1.5) * 3; drawLamp(e.x, e.y, 999, t, true, h); q(INK, -12, -12, 27, 9); q('#c08a80', -12, -9, 24, 3); q(INK, 9, -21 + s, 12, 15); q('#c08a80', 12, -18 + s, 6, 9); q(INK, 18, -27 + s, 9, 12); q('#c08a80', 18, -24 + s, 6, 6);
   }
+  const LAMP_DX = 26; // 새 등 그림은 장대가 왼쪽 끝에 있어 그만큼 오른쪽으로 놓는다 (MINIGAME-PROPS-001)
   function drawLamp(x, y, s, t, plain, hue) { // 장대에 매단 등. s: 남은 시간(초), 0이면 꺼짐
     const f = brush(x, y), lit = s > 0 && !(s < 6 && Math.floor(t * 9) % 4 === 0), sw = Math.round(Math.sin(t * 1.7 + x)) * 3; shadowAt(x, y, 24);
+    if (MAPART.lamp('play-lamp-post', x + LAMP_DX, y, lit ? hue ? hue.c[0] : null : '#3a3448')) { if (lit && hue) textO(hue.n, px3(x) + 22, px3(y) - 128, 18, hue.c[0], 'center', true); if (s > 0 && !plain) bar(x - 21, y + 6, 42, 5, s / tune.night_post_time, null, '#ffc060'); return; }
     f(INK, -6, -114, 12, 114); f('#6a4428', -3, -111, 6, 108); f('#8e5e38', -3, -111, 3, 108); f(INK, -6, -117, 36, 9); f('#6a4428', -3, -114, 30, 3); f(INK, 21 + sw / 3, -108, 3, 9);
     const q = (c, a, b, w, h) => f(c, a + sw, b, w, h); q(INK, 9, -99, 27, 42); q('#8a3a2c', 12, -96, 21, 6); q('#8a3a2c', 12, -66, 21, 6); q(lit ? hue ? hue.c[0] : '#ffd870' : '#3a3448', 12, -90, 21, 24); if (lit) q(hue ? hue.c[1] : '#fff6d0', 18, -87, 9, 15); q(lit ? hue ? hue.c[2] : '#c8803a' : '#241f30', 18, -90, 3, 24); q(INK, 18, -57, 9, 6); if (lit && hue) textO(hue.n, px3(x) + 22, px3(y) - 128, 18, hue.c[0], 'center', true);
     if (s > 0 && !plain) bar(x - 21, y + 6, 42, 5, s / tune.night_post_time, null, '#ffc060');
   }
   function drawAltar(x, y, lit, t) { // 당산 등: 돌 받침 위의 큰 등
+    if (MAPART.lamp('play-stone-lantern', x, y, lit ? null : '#2a2430', { sh: 54 })) return;
     const f = brush(x, y); shadowAt(x, y, 54); f(INK, -27, -24, 54, 24); f('#7a7680', -24, -21, 48, 18); f('#9a96a2', -24, -21, 48, 6); f(INK, -15, -54, 30, 33); f('#6e6a72', -12, -51, 24, 30); f('#928e98', -12, -51, 9, 30);
     f(INK, -33, -108, 66, 57); f('#5e5a64', -30, -105, 60, 51); f(lit ? '#ffd870' : '#2a2430', -21, -99, 42, 39); if (lit) { f('#fff6d0', -12, -93 + (Math.floor(t * 6) % 2) * 3, 24, 27); } f('#5e5a64', -3, -99, 6, 39); f(INK, -42, -126, 84, 21); f('#7a7680', -39, -123, 78, 12); f('#9a96a2', -39, -123, 78, 3); f(INK, -12, -141, 24, 18); f('#928e98', -9, -138, 18, 12);
   }

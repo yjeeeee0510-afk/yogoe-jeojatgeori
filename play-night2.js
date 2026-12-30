@@ -31,7 +31,7 @@ window.PLAY_NIGHT2 = (() => {
       P.board(`봉화 읽기 · ${count() + 1}/3`, W.st === 'show' ? (g < 0 ? '건너편 봉우리를 보세요' : `${g + 1}번째 무리 · 몇 번 깜빡이나요?`) : W.st === 'ask' ? `${W.ans.length + 1}번째 무리는 몇 번? 위아래로 바꾸고 ${KEYN()}` : W.st === 'won' ? '똑같다! 건너편이 답했다' : `아니다 · 답은 ${W.code.join(', ')}`, q => {
         const s = ctx.createLinearGradient(0, 0, 0, P.PH); s.addColorStop(0, '#080c22'); s.addColorStop(1, '#24304e'); ctx.fillStyle = s; ctx.fillRect(0, 0, P.PW, P.PH); for (let i = 0; i < 40; i++) q('#7a8ab8', hash(i, 3) * P.PW, hash(i, 7) * 170, 3, 3);
         for (let x = 0; x < P.PW; x += 6) { const h = 150 + Math.max(0, 110 - Math.abs(x - 360) * 0.5) + Math.sin(x * 0.03) * 12; q('#141a34', x, P.PH - h, 6, h); if (Math.abs(x - 360) < 130) q('#c8d8ee', x, P.PH - h, 6, 9); }
-        q(INK, 336, 102, 48, 48); q('#5a5c68', 339, 105, 42, 42); q('#7c7e8a', 339, 105, 42, 6); if (lit) { glowAt(360, 90, 130, [255, 150, 60]); flame(q, 360, 105, t, 1.8); }
+        if (!MAPART.prop('play-beacon', 360, 152, { k: 0.42 })) { q(INK, 336, 102, 48, 48); q('#5a5c68', 339, 105, 42, 42); q('#7c7e8a', 339, 105, 42, 6); } if (lit) { glowAt(360, 90, 130, [255, 150, 60]); flame(q, 360, 105, t, 1.8); }
         for (let i = 0; i < n; i++) { const x = 360 + (i - (n - 1) / 2) * 108, on = W.st === 'show' ? i === g : W.st === 'ask' && i === W.ans.length, v = W.ans[i] !== undefined ? W.ans[i] : on && W.st === 'ask' ? W.cur : 0; q(on ? '#ffe08a' : '#4a5478', x - 45, 285, 90, 84); q('#10142a', x - 39, 291, 78, 72);
           if (v) { textO(String(v), x, 318, 36, W.st === 'lost' && W.ans[i] !== W.code[i] ? '#ff9a8a' : UI.gold, 'center', true); for (let j = 0; j < v; j++) q('#ffb040', x - v * 7.5 + j * 15 + 3, 345, 9, 9); } else textO('?', x, 327, 30, '#6a76a0', 'center', true); }
       });
@@ -59,7 +59,7 @@ window.PLAY_NIGHT2 = (() => {
     target(W) { const L = thaw.left(W), p = me(); if (!W.on) { const f = NIGHT.fires().sort((a, b) => dist(a, p) - dist(b, p))[0]; return f ? { ...f, label: '모닥불' } : null; } if (L.some(o => o.follow)) return { ...at(D().home), label: '마을 어귀' }; const o = L.sort((a, b) => dist(a, p) - dist(b, p))[0]; return o ? { x: o.x, y: o.y, label: '언 사람' } : null; },
     sprites(W, L, t, near) {
       for (const o of thaw.left(W)) if (near(o.x, o.y)) L.push({ y: o.y, d: () => { const s = o.follow ? 0 : Math.round(Math.sin(t * 40)) * 1.5, h = drawActor(o, FOLK[o.i][0], o.x + s, o.y, CPX); if (!o.follow) { ctx.save(); ctx.globalAlpha = 0.4; const q = P.brush(o.x, o.y); q('#a8d8f8', -27, -h - 3, 54, h + 3); q('#f0faff', -24, -h, 9, h - 12); ctx.restore(); } nameTag(o.follow ? FOLK[o.i][1] : '언 사람', o.x, o.y - h - 12, o.follow ? '#ffe0a0' : '#bfe4ff'); } });
-      if (W.on) { const p = me(); L.push({ y: p.y + 1, d: () => { const x = p.x + p.face * 27, q = P.brush(x, p.y - 48); q(INK, -12, -3, 24, 15); q('#8a5a3c', -9, 0, 18, 9); flame(q, 0, 0, t, 0.5 + 0.7 * Math.max(0, W.left / tune.thaw_time)); } }); }
+      if (W.on) { const p = me(); L.push({ y: p.y + 1, d: () => { const x = p.x + p.face * 27, q = P.brush(x, p.y - 48); if (!MAPART.prop('play-ember-bowl', x, p.y - 38)) { q(INK, -12, -3, 24, 15); q('#8a5a3c', -9, 0, 18, 9); } flame(q, 0, 0, t, 0.5 + 0.7 * Math.max(0, W.left / tune.thaw_time)); } }); }
     },
     lamps(W) { return W.on ? [[me().x, me().y - 40, tune.night_lamp_r * (0.8 + 0.5 * Math.max(0, W.left / tune.thaw_time))]] : []; },
     hud(W) { P.panel(W.on ? `불씨 · 데려온 사람 ${count()}/3` : `모닥불에서 불씨를 담으세요 · ${count()}/3`, W.on && W.left < 4 ? '#ff9a8a' : '#ffd890', W.on ? W.left / tune.thaw_time : undefined); },
@@ -83,7 +83,7 @@ window.PLAY_NIGHT2 = (() => {
     },
     busy: P.busy,
     target(W) { return W.on ? null : { ...at(D().mix), label: '등 가게' }; },
-    stand(L, t, near) { const o = at(D().mix); if (near(o.x, o.y)) L.push({ y: o.y - 20, d: () => { const q = P.brush(o.x, o.y - 20); shadowAt(o.x, o.y - 20, 96); q(INK, -54, -30, 108, 30); q('#8a5a34', -51, -27, 102, 24); q('#b8824c', -51, -27, 102, 6); for (let i = 0; i < 3; i++) { const c = NIGHT.HUE[i].c; q(INK, -45 + i * 33, -63, 24, 33); q(c[0], -42 + i * 33, -60, 18, 27); q(c[1], -36 + i * 33, -54, 6, 15); } } }); },
+    stand(L, t, near) { const o = at(D().mix); if (near(o.x, o.y)) L.push({ y: o.y - 20, d: () => { if (MAPART.prop('play-lantern-stall', o.x, o.y - 20, { sh: 96 })) return; const q = P.brush(o.x, o.y - 20); shadowAt(o.x, o.y - 20, 96); q(INK, -54, -30, 108, 30); q('#8a5a34', -51, -27, 102, 24); q('#b8824c', -51, -27, 102, 6); for (let i = 0; i < 3; i++) { const c = NIGHT.HUE[i].c; q(INK, -45 + i * 33, -63, 24, 33); q(c[0], -42 + i * 33, -60, 18, 27); q(c[1], -36 + i * 33, -54, 6, 15); } } }); },
     sprites(W, L, t, near) { mix.stand(L, t, near); }, after(L, t, near) { mix.stand(L, t, near); },
     hud(W) {
       if (!W.on) return; const t = W.T, M = MIX[W.want], hard = count() >= 2, got = MIX[W.mask];
@@ -91,8 +91,8 @@ window.PLAY_NIGHT2 = (() => {
         q('#1c1426', 0, 0, P.PW, P.PH); for (let i = 0; i < 12; i++) q('#281c34', i * 60, 0, 30, P.PH); q('#5a3c28', 0, 330, P.PW, 70); q('#8a5e3a', 0, 330, P.PW, 6);
         const sp = A.SPR.peddler && A.SPR.peddler.idle; if (sp) { ctx.imageSmoothingEnabled = false; ctx.drawImage(sp.c, 60, 330 - sp.h * 5, sp.w * 5, sp.h * 5); } q(INK, 36, 24, 288, 66); q('#f4ead4', 39, 27, 282, 60); text(`${hard ? M[2] : M[0]} 등 하나 주시오`, 180, 58, 20, '#2a1c14', 'center', true);
         q('#0e0a14', 36, 102, 288, 12); q(W.time < 3 ? '#ff7a5a' : '#ffd070', 36, 102, 288 * Math.max(0, W.time / tune.mix_time), 12);
-        for (let i = 0; i < 3; i++) { const x = 420 + i * 108, on = W.mask >> i & 1, h = NIGHT.HUE[i]; if (on) glowAt(x, 270, 78, h.g, 0.8); q(INK, x - 30, 225, 60, 84); q(on ? h.c[0] : '#3a3448', x - 27, 228, 54, 78); if (on) q(h.c[1], x - 12, 243, 24, 48); textO(`${['←', '↑', '→'][i]} ${h.n}`, x, 324, 18, on ? h.c[0] : '#8a84a0', 'center', true); }
-        if (got) { glowAt(528, 120, 130, got[1], 0.9); q(INK, 480, 60, 96, 120); q(`rgb(${got[1]})`, 486, 66, 84, 108); q('#ffffff', 516, 87, 24, 60); } else { q(INK, 480, 60, 96, 120); q('#3a3448', 486, 66, 84, 108); } textO(got ? got[0] : '꺼짐', 528, 198, 18, UI.text, 'center', true);
+        for (let i = 0; i < 3; i++) { const x = 420 + i * 108, on = W.mask >> i & 1, h = NIGHT.HUE[i]; if (on) glowAt(x, 270, 78, h.g, 0.8); if (!MAPART.lamp('play-paper-lantern', x, 309, on ? h.c[0] : '#3a3448', { k: 1.4 })) { q(INK, x - 30, 225, 60, 84); q(on ? h.c[0] : '#3a3448', x - 27, 228, 54, 78); if (on) q(h.c[1], x - 12, 243, 24, 48); } textO(`${['←', '↑', '→'][i]} ${h.n}`, x, 324, 18, on ? h.c[0] : '#8a84a0', 'center', true); }
+        if (MAPART.lamp('play-paper-lantern', 528, 180, got ? '#' + String(got[1]).split(',').map(v => (+v).toString(16).padStart(2, '0')).join('') : '#3a3448', { k: 1.9 })) { if (got) glowAt(528, 120, 130, got[1], 0.9); } else if (got) { glowAt(528, 120, 130, got[1], 0.9); q(INK, 480, 60, 96, 120); q(`rgb(${got[1]})`, 486, 66, 84, 108); q('#ffffff', 516, 87, 24, 60); } else { q(INK, 480, 60, 96, 120); q('#3a3448', 486, 66, 84, 108); } textO(got ? got[0] : '꺼짐', 528, 198, 18, UI.text, 'center', true);
       });
     },
   };
@@ -119,7 +119,7 @@ window.PLAY_NIGHT2 = (() => {
     },
     busy: P.busy,
     target(W) { return W.on ? null : { ...at(D().auction), label: '경매 자리' }; },
-    stand(L, t, near) { const o = at(D().auction); if (near(o.x, o.y)) L.push({ y: o.y - 20, d: () => { const q = P.brush(o.x, o.y - 20); shadowAt(o.x, o.y - 20, 108); for (let i = 0; i < 3; i++) { const a = -57 + i * 39; q(INK, a, -33, 36, 33); q('#8a5a34', a + 3, -30, 30, 27); q('#c89058', a + 3, -30, 30, 6); q('#e8c050', a + 15, -21, 6, 9); } } }); },
+    stand(L, t, near) { const o = at(D().auction); if (near(o.x, o.y)) L.push({ y: o.y - 20, d: () => { if (MAPART.prop('play-auction-lots', o.x, o.y - 20, { sh: 108 })) return; const q = P.brush(o.x, o.y - 20); shadowAt(o.x, o.y - 20, 108); for (let i = 0; i < 3; i++) { const a = -57 + i * 39; q(INK, a, -33, 36, 33); q('#8a5a34', a + 3, -30, 30, 27); q('#c89058', a + 3, -30, 30, 6); q('#e8c050', a + 15, -21, 6, 9); } } }); },
     sprites(W, L, t, near) { auction.stand(L, t, near); }, after(L, t, near) { auction.stand(L, t, near); },
     hud(W) {
       if (!W.on) return; const t = W.T;

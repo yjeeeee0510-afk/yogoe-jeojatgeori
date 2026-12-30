@@ -62,6 +62,7 @@ function matPic(k, x, y, z, mode) {
 }
 /** 칸 하나: 얻은 것은 col 바탕, 고른 것은 금테 */
 function matCell(x, y, w, col, lit, on) {
+  if (window.UISKIN && UISKIN.cell(x, y, w, col, lit, on)) return; // 새 가방 칸 (UI-SKIN-001)
   ctx.fillStyle = INK; ctx.fillRect(x, y, w, w); ctx.fillStyle = lit ? A.shade(col, -0.62) : '#191d42'; ctx.fillRect(x + 2, y + 2, w - 4, w - 4);
   if (lit) { ctx.fillStyle = col; ctx.fillRect(x + 2, y + 2, w - 4, 3); }
   if (on) { ctx.fillStyle = UI.gold; ctx.fillRect(x - 2, y - 2, w + 4, 3); ctx.fillRect(x - 2, y + w - 1, w + 4, 3); ctx.fillRect(x - 2, y - 2, 3, w + 4); ctx.fillRect(x + w - 1, y - 2, 3, w + 4); }

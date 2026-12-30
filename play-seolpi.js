@@ -48,7 +48,7 @@
       const g = W.g; if (!g) return;
       L.push({ y: g.y, d: () => { ctx.globalAlpha = g.st === 'come' ? Math.min(1, g.t) : 1; drawActor(g, 'yagwang', g.x, g.y, CPX); ctx.globalAlpha = 1; nameTag(g.st === 'look' ? '두리번두리번' : g.st === 'count' ? '구멍 세는 중' : '살금살금', g.x, g.y - 100, g.st === 'look' ? '#ff9a8a' : '#ffd070'); } });
     },
-    net(x, y) { const q = brush(x, y); q(INK, -21, -21, 42, 42); q('#a07848', -18, -18, 36, 36); q('#e8dcc0', -12, -12, 24, 24); for (let k = 0; k < 4; k++) { q('#8a7a60', -12 + k * 6, -12, 3, 24); q('#8a7a60', -12, -12 + k * 6, 24, 3); } },
+    net(x, y) { if (MAPART.prop('play-sieve', x, y, { mid: true })) return; const q = brush(x, y); q(INK, -21, -21, 42, 42); q('#a07848', -18, -18, 36, 36); q('#e8dcc0', -12, -12, 24, 24); for (let k = 0; k < 4; k++) { q('#8a7a60', -12 + k * 6, -12, 3, 24); q('#8a7a60', -12, -12 + k * 6, 24, 3); } },
     hud(W) { if (W.i < 0) return; const g = W.g; if (g.st === 'come') panel('야광귀가 온다 · 멀리 물러나 있으세요', '#d8ecff'); else if (g.st === 'look') panel('두리번거린다! 멈추세요', '#ff9a8a'); else panel('구멍을 세는 중 · 다가가 붙잡으세요', '#ffd070', 1 - g.t / g.len); },
   };
 
@@ -81,7 +81,7 @@
         if (u > 0.1) { q('#f4fbff', 21, 9, 3, 30); q('#f4fbff', 9, 21, 30, 3); } if (u > 0.35) { q('#2a5a90', 12, 12, 3, 12); q('#2a5a90', 15, 24, 18, 3); q('#2a5a90', 30, 27, 3, 12); } if (u > 0.7) { q('#1a3c74', 6, 6, 9, 3); q('#1a3c74', 33, 9, 3, 15); q('#1a3c74', 9, 36, 24, 3); }
       }
     },
-    sprites(W, L, t, near) { left(D().thinice).forEach(o => { if (near(o.x, o.y)) L.push({ y: o.y, d: () => { const q = brush(o.x, o.y); shadowAt(o.x, o.y, 54); q(INK, -27, -33, 54, 33); q('#c89a4e', -24, -30, 48, 27); q('#ecc67c', -24, -30, 48, 6); q('#8a6428', -24, -18, 48, 3); q('#8a6428', -24, -9, 48, 3); q('#a8342e', -3, -30, 6, 27); if (Math.floor(t * 3) % 4 === 0) q('#ffffff', 21, -42, 6, 6); } }); }); },
+    sprites(W, L, t, near) { left(D().thinice).forEach(o => { if (near(o.x, o.y)) L.push({ y: o.y, d: () => { if (MAPART.prop('play-hwangtae', o.x, o.y + 3, { sh: 60 })) return; const q = brush(o.x, o.y); shadowAt(o.x, o.y, 54); q(INK, -27, -33, 54, 33); q('#c89a4e', -24, -30, 48, 27); q('#ecc67c', -24, -30, 48, 6); q('#8a6428', -24, -18, 48, 3); q('#8a6428', -24, -9, 48, 3); q('#a8342e', -3, -30, 6, 27); if (Math.floor(t * 3) % 4 === 0) q('#ffffff', 21, -42, 6, 6); } }); }); },
     hud(W) { const p = me(); if (!thin(p.x, p.y)) return; const c = W.c[Math.floor(p.x / TS) + ',' + Math.floor(p.y / TS)], u = c ? c.t / tune.thin_break : 0; panel(u > 0.5 ? '금이 간다! 움직이세요' : '얇은 얼음 · 멈추지 마세요', u > 0.5 ? '#ff9a8a' : '#cfe6f2', 1 - u); },
   };
 
@@ -131,7 +131,7 @@
     ground(W) { const b = W.b; if (!snowball.big(W) || b.go > 0 || !gap(b, b.r + 90)) return; const p = me(), d = dist(b, p) || 1, u = { x: b.x, y: b.y, vx: (b.x - p.x) / d, vy: (b.y - p.y) / d }, g = snowball.aim(u), [x, y] = g || [u.vx, u.vy]; for (let k = 1; k < 9; k++) { ctx.fillStyle = g ? `rgba(255,190,60,${1 - k * 0.07})` : `rgba(240,248,255,${0.8 - k * 0.07})`; ctx.fillRect(Math.round((b.x + x * (b.r + k * 40)) / 3) * 3 - 6, Math.round((b.y + y * (b.r + k * 40)) / 3) * 3 - 6, 12, 12); } },
     sprites(W, L, t, near) {
       const b = W.b; if (near(b.x, b.y)) L.push({ y: b.y + 6, d: () => {
-        const r = Math.round(b.r / 3) * 3, X = Math.round(b.x / 3) * 3, Y = Math.round((b.y - r + 9) / 3) * 3; shadowAt(b.x, b.y + 6, r * 2);
+        const r = Math.round(b.r / 3) * 3, X = Math.round(b.x / 3) * 3, Y = Math.round((b.y - r + 9) / 3) * 3; shadowAt(b.x, b.y + 6, r * 2); const sb = MAPART.get('play-snowball'); if (sb && MAPART.prop('play-snowball', b.x, b.y + 9, { k: r / sb.w, flip: Math.floor(b.a / 40) % 2 === 1 })) return;
         for (let y = -r; y <= r; y += 3) { const w = Math.floor(Math.sqrt(Math.max(0, r * r - y * y)) / 3) * 3; ctx.fillStyle = INK; ctx.fillRect(X - w - 3, Y + y, w * 2 + 6, 3); if (Math.abs(y) < r - 2) { ctx.fillStyle = y > r * 0.35 ? '#9ab0d0' : y > -r * 0.3 ? '#d8e6f4' : '#ffffff'; ctx.fillRect(X - w, Y + y, w * 2, 3); } }
         for (let k = 0; k < 4; k++) { const u = ((b.a / r + k * 1.6) % 3.14) / 3.14; ctx.fillStyle = '#8ea6c8'; ctx.fillRect(X + Math.round((k * 0.28 - 0.5) * r / 3) * 3, Y + Math.round((u * 1.3 - 0.7) * r / 3) * 3, 6, 3); }
       } });

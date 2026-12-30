@@ -21,7 +21,9 @@ function rollList(o, key, topKey, n, vis, by) {
 /** 창 안에 그리는 버튼 */
 function winBtn(label, x, y, w, h, act, col = UI.gold, size = 16) { box(x, y, w, h); textO(label, x + w / 2, y + h / 2 + 1, size, col, 'center', true); hot(x, y, w, h, typeof act === 'string' ? tapKey(act) : act); }
 /** 창 모서리의 닫기 */
-function winClose(x, y, act = 'Escape') { box(x - 21, y - 21, 42, 42); textO('×', x, y + 1, 30, UI.text, 'center', true); hot(x - 32, y - 32, 64, 64, tapKey(act)); }
+function winClose(x, y, act = 'Escape') {
+  if (window.UISKIN && UISKIN.close(x, y)) { hot(x - 44, y - 4, 52, 52, tapKey(act)); return; } // 새 창 틀: 닫기 단추를 창 안쪽 모서리에 작게 (대표님 "너무 튄다, 칸 안으로", 2026-12-30)
+  box(x - 21, y - 21, 42, 42); textO('×', x, y + 1, 30, UI.text, 'center', true); hot(x - 32, y - 32, 64, 64, tapKey(act)); }
 
 const fsOK = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled); // 아이폰 사파리 등은 막혀 있다
 function toggleFull() {

@@ -152,11 +152,14 @@
     for (const b of [-108, -63]) { q(INK, -9, b - 3, w + 18, 12); q('#7e5a34', -6, b, w + 12, 6); q('#b08a54', -6, b, w + 12, 3); q('#f4f8fc', -3, b - 6, w * 0.6, 3);
       for (let k = 0; k < n * 2; k++) { const s = Math.round(Math.sin(t * 2 + k * 0.8 + b) * 0.8 + blow * 0.5) * 3, a = 15 + k * 24; q(INK, a - 3 + s, b + 9, 15, 33); q('#c89a4e', a + s, b + 9, 9, 27); q('#ecc67c', a + s, b + 9, 3, 24); q('#8a6428', a + 6 + s, b + 27, 3, 6); } }
   }
+  const FIRE_UP = 12, BEACON_UP = 36; // 새 그림에서 불꽃이 앉는 높이 (화면 픽셀)
   function drawFire(x, y, t) {
+    if (MAPART.prop('play-campfire', x, y + 6, { sh: 54 })) { const q = pen(x, y - FIRE_UP), k = Math.floor(t * 8) % 3; q('#c8482a', -12, -30 - k * 3, 24, 21 + k * 3); q('#ff9a40', -9, -36 + (k === 1 ? 6 : 0), 15, 24); q('#ffe08a', -3, -24 - k * 3, 9, 15); return; } // 새 장작 그림 위에 불꽃만 움직인다
     const q = pen(x, y), k = Math.floor(t * 8) % 3; shadowAt(x, y, 48); for (const [a, b] of [[-27, -6], [-15, 0], [0, 3], [12, 0], [21, -6]]) { q(INK, a - 3, b - 9, 18, 15); q('#7c7c80', a, b - 6, 12, 9); q('#b4b6b8', a, b - 6, 9, 3); }
     q(INK, -21, -15, 42, 9); q('#6a4a2c', -18, -12, 36, 3); q('#c8482a', -12, -30 - k * 3, 24, 21 + k * 3); q('#ff9a40', -9, -36 + (k === 1 ? 6 : 0), 15, 24); q('#ffe08a', -3, -24 - k * 3, 9, 15);
   }
   function drawBeacon(x, y, t, lit) { // 봉수대: 돌로 쌓은 굴뚝
+    const B = MAPART.get('play-beacon'); if (B && MAPART.prop('play-beacon', x, y + 6, { sh: 130 })) { if (lit) { const q = pen(x, y + 6 - B.h * 2 + BEACON_UP), k = Math.floor(t * 8) % 3; q('#c8482a', -21, -33 - k * 3, 42, 36 + k * 3); q('#ff9a40', -12, -39 + k * 3, 27, 36); q('#ffe08a', -6, -21, 12, 21); } return; }
     const q = pen(x, y); shadowAt(x, y, 120); q(INK, -66, -96, 132, 96); q('#6a6c76', -63, -93, 126, 90); for (let r = 0; r < 5; r++) for (let c = 0; c < 6; c++) { q('#868a94', -60 + c * 21 + (r % 2) * 6, -90 + r * 18, 15, 12); q('#a4a8b0', -60 + c * 21 + (r % 2) * 6, -90 + r * 18, 15, 3); }
     q(INK, -36, -150, 72, 57); q('#6a6c76', -33, -147, 66, 54); q('#a4a8b0', -33, -147, 66, 3); q('#f4f8fc', -36, -153, 48, 6); q('#f4f8fc', -66, -99, 54, 6); q('#16161c', -15, -30, 30, 27);
     if (lit) { const k = Math.floor(t * 8) % 3; q('#c8482a', -21, -183 - k * 3, 42, 36 + k * 3); q('#ff9a40', -12, -189 + k * 3, 27, 36); q('#ffe08a', -6, -171, 12, 21); }

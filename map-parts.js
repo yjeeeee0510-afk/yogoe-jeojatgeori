@@ -69,7 +69,7 @@ window.MAPART = (() => {
     },
     palace: { // 불타고 버려진 옛 궁궐 (우물골): 무너진 궐문 · 옛 궁길 · 연못 뜰 · 빈 전각 · 바위 뜰 · 그을린 뒤뜰
       trees: { '무너진 궐문': [['tree-palace-pine', 0.6], ['tree-zelkova', 0.4]], '옛 궁길': [['tree-palace-pine', 0.8], ['tree-zelkova', 0.2]], '연못 뜰': [['tree-plum-old', 0.5], ['tree-willow-mist', 0.5]], '빈 전각': [['tree-zelkova', 0.7], ['tree-plum-old', 0.3]], '바위 뜰': [['tree-burnt', 0.5], ['tree-palace-pine', 0.5]], '그을린 뒤뜰': [['tree-burnt', 1]] },
-      low: new Set(), walls: () => false,
+      clearPlay: true, low: new Set(), walls: () => false,
       rocks: { '바위 뜰': ['rock-garden', 'rock-palace-stone'], '그을린 뒤뜰': ['rock-charred'], '*': ['rock-palace-stone'] }, keepRock: [107, 2, 138, 27], // 불탄 탑 터 어귀는 예전 그대로
       plants: { '무너진 궐문': 0.03, '옛 궁길': 0.02, '연못 뜰': 0.03, '빈 전각': 0.03, '바위 뜰': 0.02 },
       plantKinds: { '무너진 궐문': ['plant-ruin-weed'], '옛 궁길': ['plant-fern'], '연못 뜰': ['plant-white-wildflower'], '빈 전각': ['plant-ruin-weed', 'plant-white-wildflower'], '바위 뜰': ['plant-ruin-weed'] },
@@ -81,7 +81,7 @@ window.MAPART = (() => {
     gureum: { // 구름 위 높은 고개 (구름재): 구름 옛길 · 돌계단 비탈 · 구름바다 · 솔바위 벼랑 · 하늘못
       trees: { '구름 옛길': [['tree-cliff-pine', 0.45], ['tree-azalea', 0.3], ['tree-ridge-oak', 0.25]], '돌계단 비탈': [['tree-ridge-oak', 0.6], ['tree-cliff-pine', 0.4]], '구름바다': [['tree-juniper-old', 0.5], ['tree-ridge-oak', 0.5]], '솔바위 벼랑': [['tree-cliff-pine', 1]], '하늘못': [['tree-azalea', 0.6], ['tree-juniper-old', 0.4]], '구름재': [['tree-cliff-pine', 0.6], ['tree-azalea', 0.4]] },
       grove: true, // 마을 둘레에 섞이던 층층 전나무(towns-art.js) 대신 새 나무를 쓴다
-      low: new Set(), walls: () => false,
+      clearPlay: true, low: new Set(), walls: () => false,
       rocks: { '구름바다': ['rock-mist'], '하늘못': ['rock-mist', 'rock-granite'], '*': ['rock-granite'] }, keepRock: [107, 2, 138, 26], // 구름 위 빈터 어귀는 예전 그대로
       plants: { '구름 옛길': 0.03, '돌계단 비탈': 0.03, '솔바위 벼랑': 0.03, '하늘못': 0.03 },
       plantKinds: { '구름 옛길': ['plant-alpine-grass', 'plant-edelweiss'], '돌계단 비탈': ['plant-alpine-grass'], '솔바위 벼랑': ['plant-edelweiss'], '하늘못': ['plant-edelweiss', 'plant-alpine-grass'] },
@@ -122,7 +122,12 @@ window.MAPART = (() => {
     g.putImageData(I, 0, 0); return made[n] = { c, w, h, px: S, still: /stump|dead|driftwood|birch-winter|snag/.test(n) };
   }
   const pick = (list, r) => { let a = 0; for (const [n, p] of list) { a += p; if (r < a) return n; } return list[list.length - 1][0]; };
-  function treeKind(z, tx, ty) { const M = land(), L = M && M.trees[z]; if (!L) return null; let n = pick(L, hash(tx * 7 + 3, ty * 11 + 5)); if (M.low.has(n) && M.walls(tx, ty)) n = L[0][0]; return get(n + '-a') ? n : null; }
+  // 놀이 자리(WORK)와 구름종 앞을 키 큰 나무가 가리면 그 나무만 낮은 그루터기로 바꾼다 (MINIGAME-PROPS-001)
+  let spotFor = null, spots = [];
+  function covers(n, tx, ty) { if (spotFor !== REGION) { spotFor = REGION; spots = [...Object.entries(REGION.WORK || {}).filter(([k, v]) => Array.isArray(v) && k !== 'bellNo' && k !== 'field').flatMap(([, v]) => typeof v[0] === 'number' ? [v] : v.filter(p => Array.isArray(p))), ...(REGION.BELLS || [])]; }
+    const s = get(n + '-a'); if (!s || !spots.length) return false; const hw = s.w * S / TS * 0.4, h = s.h * S / TS, x = tx + 0.5, y = ty + 1;
+    return spots.some(([sx, sy]) => x + hw > sx - 0.5 && x - hw < sx + 1.5 && y > sy + 0.8 && y - h < sy + 0.6); }
+  function treeKind(z, tx, ty) { const M = land(), L = M && M.trees[z]; if (!L) return null; let n = pick(L, hash(tx * 7 + 3, ty * 11 + 5)); if (M.low.has(n) && M.walls(tx, ty)) n = L[0][0]; if (!get(n + '-a')) return null; return M.clearPlay && get('tree-stump-a') && covers(n, tx, ty) ? 'tree-stump' : n; }
   const grove = () => { const M = land(); return !!(M && M.grove); };
   const isTree = k => typeof k === 'string' && k.startsWith('tree-') && !!get(k + '-a'), tree = (k, v) => get(k + '-' + V[v % 3]) || get(k + '-a');
   const inBox = (B, x, y) => B && x >= B[0] && x <= B[2] && y >= B[1] && y <= B[3];
@@ -149,5 +154,18 @@ window.MAPART = (() => {
     if (hidFor !== REGION) { hidFor = REGION; hid = new Set(); for (const Q of REGION.SIGHTS || []) if (has(Q.n) && (Q.k === 'ruin' || Q.k === 'cairn')) for (let y = Q.y - 3; y <= Q.y + 3; y++) for (let x = Q.x - 3; x <= Q.x + 3; x++) { const dx = x - Q.x, dy = y - Q.y; if (Q.k === 'ruin' ? Math.abs(dy) <= 2 : Math.hypot(dx, dy * 1.2) < 1.6) hid.add(x + ',' + y); } }
     return hid.has(tx + ',' + ty); }
   const has = n => { const M = land(); return !!(M && M.sights[n] && get(M.sights[n][0])); }; // 그 명소를 새 그림으로 그리는가
-  return { S, on, get, has, hide, grove, treeKind, isTree, tree, rock, plant, put, draw, post, kiln, sights, LANDS };
+  // 놀이 물건(play-*)처럼 따로 놓는 그림. 지역 표가 없는 굴속·깊은 밤에서도 그린다. o: sh 그림자 폭 · flip 좌우 뒤집기 · a 비침 · k 크기 배수 · mid (x, y)가 그림 한가운데 (MINIGAME-PROPS-001)
+  function prop(n, x, y, o = {}) { if (window.MAP_PARTS_OFF || window.PLAY_PROPS_OFF) return false; const s = o.spr || get(n); if (!s) return false; const k = (o.k || 1) * S, w = Math.round(s.w * k), h = Math.round(s.h * k); if (o.sh) shadowAt(x, y, o.sh);
+    ctx.save(); ctx.imageSmoothingEnabled = false; if (o.a != null) ctx.globalAlpha *= o.a; ctx.translate(Math.round(x), Math.round(y) + (o.mid ? Math.round(h / 2) : S)); if (o.flip) ctx.scale(-1, 1); ctx.drawImage(s.c, -Math.round(w / 2), -h, w, h); ctx.restore(); return true; }
+  // 등 그림의 노란 불빛만 다른 빛깔로 바꾼 그림 (꺼진 등 · 빛깔 등). col: '#rrggbb', 없으면 그대로 (MINIGAME-PROPS-001)
+  const tints = {};
+  function glow(n, col, pick) { const s = get(n); if (!s || !col) return s; const key = n + col; if (tints[key]) return tints[key]; const c = document.createElement('canvas'); c.width = s.c.width; c.height = s.c.height; const g = c.getContext('2d'); g.drawImage(s.c, 0, 0);
+    const d = g.getImageData(0, 0, c.width, c.height), a = d.data, C = [1, 3, 5].map(i => parseInt(col.slice(i, i + 2), 16));
+    for (let i = 0; i < a.length; i += 4) if (a[i + 3] && (pick === 'orange' ? a[i] > 190 && a[i + 1] > 70 && a[i + 1] < 180 && a[i + 2] < 140 && a[i] - a[i + 1] > 45 : a[i] > 200 && a[i + 1] > 170 && a[i] - a[i + 2] > 50)) { const k = 0.75 + 0.25 * (a[i + 1] - 170) / 85; for (let j = 0; j < 3; j++) a[i + j] = C[j] * k; }
+    if (pick === 'sail') { g.drawImage(s.c, 0, 0); const e = g.getImageData(0, 0, c.width, c.height), b = e.data; for (let i = 0; i < b.length; i += 4) if (b[i] > 185 && b[i + 1] > 140 && b[i] - b[i + 2] > 50) b[i + 3] = 0; g.clearRect(0, 0, c.width, c.height); g.putImageData(e, 0, 0); return tints[key] = { ...s, c }; } // 돛(밝은 누런 천)만 지운 그림
+    g.putImageData(d, 0, 0); return tints[key] = { ...s, c }; }
+  const lamp = (n, x, y, col, o = {}) => !!get(n) && prop(n, x, y, { ...o, spr: glow(n, col, o.pick) }); // o.pick 'orange': 주황 깃발을 바꾼다
+  /** 그림을 (x, y)에서 w×h로 늘려 그린다 (돌탑 돌처럼 길이가 바뀌는 것) */
+  function stretch(n, x, y, w, h) { if (window.MAP_PARTS_OFF || window.PLAY_PROPS_OFF) return false; const s = get(n); if (!s) return false; ctx.imageSmoothingEnabled = false; ctx.drawImage(s.c, Math.round(x), Math.round(y), Math.round(w), Math.round(h)); return true; }
+  return { S, on, get, has, hide, grove, treeKind, isTree, tree, rock, plant, put, draw, post, kiln, sights, prop, lamp, stretch, LANDS };
 })();

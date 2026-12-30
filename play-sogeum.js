@@ -51,7 +51,7 @@
     },
     target(W) { return nearest(left(D().clam).filter(o => !inTide(o.x, o.y)), '조개 숨구멍') || { ...at(D().clam[0]), label: '갯벌 (물이 빠지면)' }; },
     ground(W, t) { for (const o of left(D().clam)) { if (Math.abs(o.x - me().x) > 900 || inTide(o.x, o.y)) continue; const q = brush(o.x, o.y), b = Math.floor(t * 3 + o.i) % 4;
-      q('#2c2620', -18, -9, 36, 18); q('#4a4138', -15, -6, 30, 12); q('#1c1814', -9, -3, 6, 6); q('#1c1814', 6, 0, 6, 6); q('#e8dcc8', -3, -6, 9, 6); q('#a89878', -3, -3, 9, 3); if (b < 3) q('#d8ecf0', -9 + b * 6, -15 - b * 3, 6, 6); } },
+      if (!MAPART.prop('play-clam-hole', o.x, o.y, { mid: true })) { q('#2c2620', -18, -9, 36, 18); q('#4a4138', -15, -6, 30, 12); q('#1c1814', -9, -3, 6, 6); q('#1c1814', 6, 0, 6, 6); q('#e8dcc8', -3, -6, 9, 6); q('#a89878', -3, -3, 9, 3); } if (b < 3) q('#d8ecf0', -9 + b * 6, -15 - b * 3, 6, 6); } },
     hud(W) { if (W.dig >= 0) panel('조개를 캐는 중 · 움직이지 마세요', '#e8dcc8', W.d / tune.clam_dig); else if (state.tide.k > 0.02) panel('밀물이 들었다 · 물이 빠지기를 기다리세요', '#9cd8ff'); },
   };
 
@@ -102,6 +102,7 @@
     sprites(W, L, t, near) { D().mask.map(at).forEach((o, i) => { if (!near(o.x, o.y)) return; const n = prog().qd[i] ? 3 : W.i === i ? W.n : 0; L.push({ y: o.y - 20, d: () => mask.face(o.x, o.y - 84, n, 0.6) }); }); },
     after(L, t, near) { (D() ? D().mask : []).map(at).forEach(o => { if (near(o.x, o.y)) L.push({ y: o.y - 20, d: () => mask.face(o.x, o.y - 84, 3, 0.6) }); }); },
     face(x, y, n, k = 1) { // 처용 얼굴: 붉은 얼굴에 검은 사모, 복숭아 가지와 모란. n은 그린 만큼
+      if (n > 2 && MAPART.prop('play-cheoyong-face', x, y, { mid: true })) return; // 다 그린 얼굴은 새 그림
       ctx.save(); ctx.translate(Math.round(x / 3) * 3, Math.round(y / 3) * 3); ctx.scale(k, k); const q = (c, a, b, w, h) => { ctx.fillStyle = c; ctx.fillRect(a, b, w, h); };
       q(INK, -36, -42, 72, 84); q('#e8dcc0', -33, -39, 66, 78); q('#cfc0a0', -33, 33, 66, 6);
       if (n > 0) { q('#8e2430', -21, -18, 42, 48); q('#c2384a', -18, -18, 36, 42); q('#d85a5a', -18, -18, 36, 9); }

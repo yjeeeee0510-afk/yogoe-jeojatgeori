@@ -151,6 +151,10 @@
 <script src="map-parts.js"></script>
 <script src="boss-room-data.js"></script>
 <script src="boss-room.js"></script>
+<script src="cave-art-data.js"></script>
+<script src="cave-art.js"></script>
+<script src="ui-skin-data.js"></script>
+<script src="ui-skin.js"></script>
 <script>
 'use strict';
 // 요괴 저잣거리: 봇으로 북적이는 조선 장터에서 퀘스트를 받아 들판의 요괴를 실시간으로 싸워
@@ -309,6 +313,7 @@ function textO(s, x, y, size, c, align = 'center', bold = true, outline = '#0b0c
 }
 function rr(x, y, w, h, col, cut) { ctx.fillStyle = col; ctx.fillRect(x + cut, y, w - cut * 2, h); ctx.fillRect(x, y + cut, w, h - cut * 2); if (cut > 2) ctx.fillRect(x + cut / 2, y + cut / 2, w - cut, h - cut); } // 모서리를 계단으로 깎은 네모
 function box(x, y, w, h, hi, glass) { // 인물 그림체와 같은 창: 굵은 검은 선 → 금빛 테 → 검은 선 → 납작한 남색 바탕
+  if (UISKIN.box(x, y, w, h, hi, glass)) return; // 새 창 틀과 단추 (UI-SKIN-001)
   x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h);
   rr(x + 3, y + 5, w, h, 'rgba(4,4,12,0.45)', 6);
   rr(x, y, w, h, INK, 6);
@@ -971,7 +976,7 @@ function renderMap() {
       f('#4a7a3a', X + 4, Yy + 7, 4, 1); f('#6a9a4a', X + 5, Yy + 7, 2, 1);
     }
   }
-  if (REGION.paint) REGION.paint(f, LP, hash, tileAt2); BROOM.paint(f, LP, hash, tileAt2);
+  if (REGION.paint) REGION.paint(f, LP, hash, tileAt2); BROOM.paint(f, LP, hash, tileAt2); CAVEART.paint(f, LP, hash, tileAt2);
   JLOOK.lay(c, D, c2); // 새 땅 위에 얹을 것: 여기까지 덧그린 잔 그림과 담·바위
   TOWN = null; if (REGION.yard && REGION.yard.art) { // 새로 그린 마을 땅을 얹는다. 지도 창에도 보이게 바탕에도 줄여서 찍어 둔다
     TOWN = TOWNS[landId()] = TOWNS[landId()] || REGION.yard.bake({ src: c, LP, OX, OY, tile: (x, y) => tileAt2(x + OX, y + OY), clear: NEWG }); const q = c.getContext('2d'); q.imageSmoothingEnabled = true; q.drawImage(TOWN.c, (TOWN.x + OX) * LP, (TOWN.y + OY) * LP, TOWN.w * LP, TOWN.h * LP); }
@@ -1633,12 +1638,13 @@ function drawBoatRide() {
   for (let x = -60; x < W + 90; x += 48) { const k = Math.floor((x + sc * 0.25) / 48), X = k * 48 - sc * 0.25, hh = 30 + hash(k, 77) * 42; r('#0f2a4a', X, 96 - hh, 51, hh); r('#18406a', X + 6, 96 - hh * 0.6, 39, hh * 0.6); } r('#dcecf2', 0, 96, W, 3); // 멀리 보이는 뭍
   const bob = Q(Math.sin(t * 1.7) * 5) + (B.heavy > 0 ? 9 : 0); ctx.save(); ctx.translate(0, bob);
   // 배: 긴 나무 배, 앞머리는 가는 쪽
-  const x0 = 300, x1 = 972, y0 = 318, y1 = 510; r('rgba(8,20,48,0.4)', x0 - 12, y1 - 6, x1 - x0 + 24, 33);
+  const x0 = 300, x1 = 972, y0 = 318, y1 = 510; ctx.save(); if (dir < 0) { ctx.translate(1272, 0); ctx.scale(-1, 1); } const NEWBOAT = MAPART.stretch('play-ferry-deck', 282, 296, 762, 250); ctx.restore(); if (!NEWBOAT) { // 새 나룻배 그림 (MINIGAME-PROPS-001)
+  r('rgba(8,20,48,0.4)', x0 - 12, y1 - 6, x1 - x0 + 24, 33);
   for (let i = 0; i < 9; i++) { const e = Math.max(0, i - 5) * 12 + (i === 0 ? 18 : i === 1 ? 6 : 0); r(INK, x0 + e - 6, y0 + 6 + i * 24, x1 - x0 - e * 2 + 12, 27); }
   r('#64441f', x0, y0 + 12, x1 - x0, y1 - y0 - 12); for (let i = 0; i < 3; i++) { const e = (i + 1) * 12; r(['#7a5630', '#64441f', '#4a3018'][i], x0 + e, y1 - 3 + i * 9, x1 - x0 - e * 2, 9); }
   r('#b88e58', x0 + 3, y0 + 12, x1 - x0 - 6, 9); r('#b88e58', x0 + 3, y1 - 15, x1 - x0 - 6, 9); r('#8e683c', x0 + 3, y1 - 6, x1 - x0 - 6, 6);
   for (let x = x0 + 18; x < x1 - 18; x += 27) { r(hash(x, 3) < 0.5 ? '#a07848' : '#966e40', x, y0 + 24, 24, y1 - y0 - 42); r('#b88e58', x, y0 + 24, 3, y1 - y0 - 42); r('#4a3018', x + 24, y0 + 24, 3, y1 - y0 - 42); }
-  const bow = dir > 0 ? x1 : x0; for (let i = 0; i < 5; i++) { const w = 60 - i * 12; r(INK, bow + (dir > 0 ? 0 : -w) - 3, y0 + 30 + i * 12, w + 6, 132 - i * 24); r(i === 4 ? '#b88e58' : '#8e683c', bow + (dir > 0 ? 0 : -w), y0 + 33 + i * 12, w, 126 - i * 24); }
+  const bow = dir > 0 ? x1 : x0; for (let i = 0; i < 5; i++) { const w = 60 - i * 12; r(INK, bow + (dir > 0 ? 0 : -w) - 3, y0 + 30 + i * 12, w + 6, 132 - i * 24); r(i === 4 ? '#b88e58' : '#8e683c', bow + (dir > 0 ? 0 : -w), y0 + 33 + i * 12, w, 126 - i * 24); } }
   // 뱃사공과 노 (고물 쪽)
   const sx = dir > 0 ? x0 + 48 : x1 - 48, sw = Math.sin(t * 2.4) * 24; ctx.save(); ctx.translate(sx - dir * 24, 400); ctx.rotate(dir * (0.7 + sw * 0.006)); r(INK, -6, -60, 12, 210); r('#8e683c', -3, -57, 6, 204); r(INK, -12, 120, 24, 66); r('#a07848', -9, 123, 18, 60); ctx.restore();
   const acts = [{ y: 416, d: () => { const h = drawActor({ walk: 0, face: dir, x: sx, y: 416 }, 'hunjang', sx, 416, CPX); nameTag('뱃사공', sx, 416 - h - 12, '#d8c0ff'); } }, { y: B.y, d: () => drawActor(B, 'hunter', B.x, B.y, CPX, hunterColors(state.p)) }];
@@ -3934,6 +3940,7 @@ function workTarget() { // 화살표가 가리킬 곳
   return W.path ? { x: W.x, y: W.y - 60, label: '걸어가는 장승' } : { ...workAt(D.follow.from), label: '수상한 장승' };
 }
 function drawLaid(x, y, v) { // 쓰러진(또는 멘) 장승: 옆으로 눕힌 통나무에 얼굴
+  if (MAPART.prop('play-laid-jangseung', x, y + 3)) return;
   x = Math.round(x / 3) * 3; y = Math.round(y / 3) * 3; const f = (c, a, b, w, h) => { ctx.fillStyle = c; ctx.fillRect(x + a, y + b, w, h); }, face = ['#b8583a', '#5a8a7a', '#c08a50'][v];
   f(INK, -54, -36, 108, 36); f('#6a4428', -51, -33, 57, 30); f('#8e5e38', -51, -33, 57, 9); f(face, 6, -33, 39, 30); f('#fff8e8', 15, -30, 9, 9); f('#fff8e8', 15, -15, 9, 9); f(INK, 18, -27, 3, 3); f(INK, 18, -12, 3, 3); f(INK, 30, -27, 6, 18); f('#fff8e8', 33, -24, 3, 12); f('#f0e6d0', -39, -24, 33, 12); f('#2a1c1c', -33, -21, 6, 6); f('#2a1c1c', -21, -21, 6, 6);
 }
@@ -4129,6 +4136,7 @@ function sceneryList(cx, cy, t) {
     L.push({ y, d: () => { shadowAt(x, y, k === 'pagoda' ? 48 : 22); spr(A.PROPS[k], x, y, PX); } });
   }
   if (atHome()) BROOM.sprites(L, t, (x, y) => x > cx - 260 && x < cx + W + 260 && y > cy - 20 && y < cy + H + 420); // 저잣거리의 보스 문과 방 꾸밈 (BOSS-ROOM-001)
+  if (atHome() && state.p.x >= 132 * TS) CAVEART.sprites(L, t, (x, y) => x > cx - 360 && x < cx + W + 360 && y > cy - 20 && y < cy + H + 300); // 도깨비 굴 꾸밈 (CAVE-ART-001)
   if (atHome()) MAPART.sights(L, (x, y) => x > cx - 160 && x < cx + W + 160 && y > cy - 20 && y < cy + H + 200); // 저잣거리 들판의 명소 새 그림 (MAP-PARTS-001)
   if (!atHome()) { // 길가의 장승, 장승 무리, 큰 숯가마
     const near = (x, y) => x > cx - 160 && x < cx + W + 160 && y > cy - 20 && y < cy + H + 200, put = (x, y, v) => { if (near(x, y)) L.push({ y, box: [x - 24, x + 24, y - 120, y - 12], d: a => { ctx.globalAlpha = a; drawPost(x, y, v); ctx.globalAlpha = 1; } }); };
@@ -4493,7 +4501,11 @@ function drawRope(o, t) { // 쇠부리터 금줄: 기둥 둘 사이에 새끼줄
   for (let k = 1; k < 8; k++) { const x = x0 + (x1 - x0) * k / 8, yy = y - 60 + sag(k / 8), sw = Math.round(Math.sin(t * 2 + k) * 2) * 3;
     ctx.fillStyle = INK; ctx.fillRect(x - 6 + sw, yy, 15, 27); ctx.fillStyle = k % 2 ? '#f6f1e6' : '#e8d8b0'; ctx.fillRect(x - 3 + sw, yy + 3, 9, 21); if (k % 2) { ctx.fillStyle = '#c2384a'; ctx.fillRect(x + sw, yy + 9, 3, 9); } }
 }
+const KETTLE_TOP = 0.72; // 새 가마솥 그림에서 소금물 낯이 있는 높이 (그림 높이에 대한 비)
 function drawKettle(x, y, t, foam) { // 소금 굽는 가마솥: 돌 아궁이 위의 무쇠솥. foam 0~1 거품이 오른 만큼
+  const K = MAPART.get('play-salt-kettle'); if (K && MAPART.prop('play-salt-kettle', x, y + 6, { sh: 64 })) { const X = Math.round(x), Y = Math.round(y + 6 - K.h * 2 * KETTLE_TOP), f = (c, a, b, w, h) => { ctx.fillStyle = c; ctx.fillRect(X + a, Y + b, w, h); }; // 새 그림 위에 거품과 김만 움직인다
+    if (foam > 0) { const h = Math.round(foam * 8) * 2; for (let k = 0; k < 8; k++) { const b = Math.round(h * (0.6 + 0.4 * Math.sin(t * 5 + k * 1.7)) / 2) * 2; f('#eef4f2', -36 + k * 9, -b, 9, b + 6); f('#ffffff', -34 + k * 9, -b, 2, 2); } }
+    for (let k = 0; k < 3; k++) { const p = (t * 0.4 + k / 3) % 1; ctx.globalAlpha = 0.35 * (1 - p); f('#f0f4f4', -18 + k * 15 + Math.round(Math.sin(t + k) * 3) * 2, -14 - Math.round(p * 20) * 2, 10, 8); } ctx.globalAlpha = 1; return; }
   const q = (c, a, b, w, h) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x / 3) * 3 + a, Math.round(y / 3) * 3 + b, w, h); }; shadowAt(x, y, 56);
   q(INK, -39, -36, 78, 36); q('#6e6a64', -36, -33, 72, 30); for (let k = 0; k < 6; k++) { q('#8e8a84', -36 + k * 12, -33 + (k % 2) * 12, 9, 6); q('#4e4a46', -30 + k * 12, -12, 6, 3); }
   q(INK, -15, -24, 30, 24); q('#c8482a', -12, -18, 24, 15); q(Math.floor(t * 8) % 2 ? '#ffc060' : '#ff9a40', -6, -15 + (Math.floor(t * 6) % 2) * 3, 12, 12);
@@ -5005,8 +5017,11 @@ function drawHud() {
   slots.forEach(([k, name, cd, max], i) => {
     if (touchUI) return;
     const x = x0 + i * (sw + 3) + (i > 4 ? 8 : 0), y = 640; // 아랫줄 Z X C V Space와 가운뎃줄 A S D G를 띄워 둔다
-    ctx.fillStyle = UI.edge; ctx.fillRect(x, y, sw, 70); ctx.fillStyle = UI.frame; ctx.fillRect(x + 3, y + 3, sw - 6, 64); ctx.fillStyle = UI.bg; ctx.fillRect(x + 6, y + 6, sw - 12, 58);
+    if (!UISKIN.slot(x, y, sw, 70)) { ctx.fillStyle = UI.edge; ctx.fillRect(x, y, sw, 70); ctx.fillStyle = UI.frame; ctx.fillRect(x + 3, y + 3, sw - 6, 64); ctx.fillStyle = UI.bg; ctx.fillRect(x + 6, y + 6, sw - 12, 58); }
     const cx2 = x + sw / 2, locked = (cd === 'art' || cd === 'unite') && !jobT();
+    const NEWIC = UISKIN.skill(cd, way(), p.job && p.job.line, cx2, y + 27, locked, cd === 'seal' ? SEAL_COL[sT] : cd === null ? POT_COL[pT] : null); // 새 기술 그림 (UI-SKIN-001). 없으면 아래 옛 그림
+    if (NEWIC && cd === 'unite') { const u = (p.unite || 0) / 100, full = u >= 1 && !locked; ctx.fillStyle = '#1a1830'; ctx.fillRect(x + 10, y + 40, sw - 20, 5); ctx.fillStyle = full ? (Math.floor(state.t * 6) % 2 ? '#fff4c0' : UI.gold) : '#c8b0e8'; ctx.fillRect(x + 10, y + 40, (sw - 20) * Math.min(1, u), 5); }
+    if (!NEWIC) {
     if (cd === 'slash') { ctx.fillStyle = '#e8e8f0'; ctx.fillRect(cx2 - 3, y + 14, 6, 24); ctx.fillRect(cx2 - 7, y + 36, 14, 4); }
     if (cd === 'fire' || cd === 'wave') { const w = way(), c = w ? (cd === 'fire' ? '#ffb070' : '#9cd0ff') : '#c8c8d8';
       if (w === 'talis') talisman(cx2, y + 26, 1.3, c);
@@ -5022,6 +5037,7 @@ function drawHud() {
     if (cd === 'unite') { const u = (p.unite || 0) / 100, full = u >= 1 && !locked;
       ctx.fillStyle = locked ? '#5a5a70' : full ? UI.gold : '#c8b0e8'; ctx.beginPath(); ctx.arc(cx2 - 7, y + 26, 10, 0, TAU); ctx.arc(cx2 + 7, y + 26, 10, 0, TAU); ctx.fill();
       ctx.fillStyle = '#1a1830'; ctx.fillRect(x + 10, y + 40, sw - 20, 5); ctx.fillStyle = full ? (Math.floor(state.t * 6) % 2 ? '#fff4c0' : UI.gold) : '#c8b0e8'; ctx.fillRect(x + 10, y + 40, (sw - 20) * Math.min(1, u), 5); }
+    }
     const left = cd ? p.cd[cd] : 0;
     if (left > 0 && max) {
       ctx.fillStyle = 'rgba(10,10,20,0.65)'; ctx.beginPath(); ctx.moveTo(x + sw / 2, y + 35);
@@ -5212,11 +5228,12 @@ function drawMenu() {
     kinds.slice(page * DEX_PAGE, (page + 1) * DEX_PAGE).forEach((k, i) => {
       const x = 184 + (i % cols) * (cw + 6), y = 148 + Math.floor(i / cols) * (ch + 6), caught = state.dex[k] || 0, seen = state.seen[k], mx = x + cw / 2;
       box(x, y, cw, ch);
-      const sp = A.SPR[k].idle, tc = TYPE_COL[Y[k].type] || '#8a8aa0', sc = [2, 1.5, 1].find(v => sp.w * v <= cw - 14 && sp.h * v <= 112) || 1; // 큰 요괴는 줄여서 칸에 맞춘다
-      ctx.fillStyle = INK; ctx.beginPath(); ctx.ellipse(mx, y + 70, cw / 2 - 3, 54, 0, 0, TAU); ctx.fill();
-      ctx.fillStyle = caught ? A.shade(tc, -0.55) : '#1a1a2e'; ctx.beginPath(); ctx.ellipse(mx, y + 70, cw / 2 - 6, 51, 0, 0, TAU); ctx.fill();
-      if (caught) { ctx.fillStyle = A.shade(tc, -0.35); ctx.beginPath(); ctx.ellipse(mx, y + 104, 50, 14, 0, 0, TAU); ctx.fill(); }
-      if (caught) spr(sp, mx, y + 114, sc, 1); else if (seen) spr(sp, mx, y + 114, sc, 1, true, 0.25); else spr(sp, mx, y + 114, sc, 1, true, 0.08);
+      const sp = A.SPR[k].idle, tc = TYPE_COL[Y[k].type] || '#8a8aa0', rx = cw / 2 - 13, sc = [2, 1.5, 1].find(v => sp.w * v <= cw - 14 && sp.h * v <= 104) || 1; // 큰 요괴는 줄여서 칸에 맞춘다. 둥근 바탕과 요괴는 카드 테 안쪽에 여백을 두고 들어간다 (대표님 "칸 안에 들어가야지", 2026-12-30)
+      ctx.fillStyle = INK; ctx.beginPath(); ctx.ellipse(mx, y + 68, rx, 50, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = caught ? A.shade(tc, -0.55) : '#1a1a2e'; ctx.beginPath(); ctx.ellipse(mx, y + 68, rx - 3, 47, 0, 0, TAU); ctx.fill();
+      if (caught) { ctx.fillStyle = A.shade(tc, -0.35); ctx.beginPath(); ctx.ellipse(mx, y + 100, rx - 7, 12, 0, 0, TAU); ctx.fill(); }
+      ctx.save(); ctx.beginPath(); ctx.rect(x + 12, y + 12, cw - 24, ch - 24); ctx.clip(); // 요괴 그림이 카드 테를 넘지 않게 한다
+      if (caught) spr(sp, mx, y + 110, sc, 1); else if (seen) spr(sp, mx, y + 110, sc, 1, true, 0.25); else spr(sp, mx, y + 110, sc, 1, true, 0.08); ctx.restore();
       const nm = caught || seen ? Y[k].name : '???'; let ns = 17; for (ctx.font = `bold ${ns}px ${FONT}`; ns > 10 && ctx.measureText(nm).width > cw - 14; ctx.font = `bold ${ns}px ${FONT}`) ns--; // 긴 이름은 칸에 맞게 줄이고, 그래도 길면 두 줄로
       if (ns > 12) textO(nm, mx, y + 140, ns, caught ? UI.text : UI.dim, 'center', true);
       else { const cut = nm.includes(' ') ? nm.indexOf(' ') : Math.ceil(nm.length / 2); [nm.slice(0, cut), nm.slice(cut).trim()].forEach((l, j) => textO(l, mx, y + 130 + j * 15, 13, caught ? UI.text : UI.dim, 'center', true)); }

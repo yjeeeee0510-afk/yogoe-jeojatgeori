@@ -20,7 +20,7 @@ window.PLAY_NIGHT = (() => {
       if (p.dead || W.left <= 0) { W.on = false; sfx.broke(); burst(p.x, p.y - 80, '#8a8a9a', 14, 120); toast(ember.step() ? '불씨가 꺼졌다 · 마지막에 켠 등에서 다시 담으세요' : '불씨가 꺼졌다 · 당산 등에서 다시 담으세요', '#ffb0a0', 3); }
     },
     target(W) { if (!W.on) return { ...ember.source(), label: '불씨' }; return { ...NIGHT.lampAt(REGION.LAMPS[D().ember[ember.step()]]), label: `장승 ${ember.step() + 1}` }; },
-    sprites(W, L, t) { if (W.on) { const p = me(); L.push({ y: p.y + 1, d: () => { const q = P.brush(p.x + p.face * 27, p.y - 48); q(INK, -12, -3, 24, 15); q('#8a5a3c', -9, 0, 18, 9); flame(p.x + p.face * 27, p.y - 48, t, 0.5 + 0.7 * Math.max(0, W.left / tune.ember_time)); } }); } },
+    sprites(W, L, t) { if (W.on) { const p = me(); L.push({ y: p.y + 1, d: () => { const q = P.brush(p.x + p.face * 27, p.y - 48); if (!MAPART.prop('play-ember-bowl', p.x + p.face * 27, p.y - 38)) { q(INK, -12, -3, 24, 15); q('#8a5a3c', -9, 0, 18, 9); } flame(p.x + p.face * 27, p.y - 48, t, 0.5 + 0.7 * Math.max(0, W.left / tune.ember_time)); } }); } },
     lamps(W) { return W.on ? [[me().x, me().y - 40, tune.night_lamp_r * (0.7 + 0.6 * Math.max(0, W.left / tune.ember_time))]] : []; },
     hud(W) { if (W.on) P.panel(`불씨 · 장승 ${ember.step()}/${D().ember.length}`, W.left < 5 ? '#ff9a8a' : '#ffd890', W.left / tune.ember_time); },
   };
@@ -75,7 +75,7 @@ window.PLAY_NIGHT = (() => {
     },
     busy: P.busy,
     target(W) { return W.on ? null : { ...at(D().net), label: '그물 놓는 자리' }; },
-    sprites(W, L, t, near) { const o = at(D().net); if (near(o.x, o.y)) L.push({ y: o.y - 20, d: () => { const q = P.brush(o.x, o.y - 20); shadowAt(o.x, o.y - 20, 66); q(INK, -33, -48, 6, 48); q(INK, 27, -48, 6, 48); q(INK, -33, -48, 66, 6); for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) q((i + j) % 2 ? '#b8a878' : '#8a7a50', -27 + i * 9, -42 + j * 9, 6, 6); } }); },
+    sprites(W, L, t, near) { const o = at(D().net); if (near(o.x, o.y)) L.push({ y: o.y - 20, d: () => { if (MAPART.prop('play-net-rack', o.x, o.y - 20, { sh: 66 })) return; const q = P.brush(o.x, o.y - 20); shadowAt(o.x, o.y - 20, 66); q(INK, -33, -48, 6, 48); q(INK, 27, -48, 6, 48); q(INK, -33, -48, 66, 6); for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) q((i + j) % 2 ? '#b8a878' : '#8a7a50', -27 + i * 9, -42 + j * 9, 6, 6); } }); },
     after(L, t, near) { net.sprites(null, L, t, near); },
     fire(q, x, y, t, a, got) { ctx.save(); ctx.globalAlpha = a; ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(glowSpr(80, 170, 255), x - 60, y - 66, 120, 120); ctx.restore(); if (a < 0.4) return; const j = Math.floor(t * 9 + x) % 3 * 3; q('#2a7aff', x - 15, y - 21 - j, 30, 36 + j); q('#7ad0ff', x - 9, y - 12, 18, 24); q('#f0fcff', x - 3, y - 3, 6, 12); if (got) for (let i = -2; i < 3; i++) { q('#d8c890', x + i * 12, y - 30, 3, 57); q('#d8c890', x - 27, y + i * 12, 54, 3); } },
     hud(W) {
@@ -107,9 +107,9 @@ window.PLAY_NIGHT = (() => {
       if (W.k === L.length - 2 && gap(end, 100)) { W.on = false; workDone(0); }
     },
     target(W) { const L = ford.pts(); return W.on ? { ...L[W.k + 1], label: W.k === L.length - 2 ? '뭍' : `등 ${W.k + 1}` } : { ...L[0], label: '물때 건너기' }; },
-    planks(upto) { const L = ford.pts(); for (let i = 0; i < upto && i + 1 < L.length; i++) { const a = L[i], b = L[i + 1], d = dist(a, b), n = Math.floor(d / 30); for (let j = 0; j <= n; j++) { const q = P.brush(a.x + (b.x - a.x) * j / n, a.y + (b.y - a.y) * j / n), s = (j % 3 - 1) * 3; q('#241c16', -24, -9 + s, 48, 21); q(j % 2 ? '#8a6a44' : '#9c7a50', -21, -6 + s, 42, 15); q('#b89468', -21, -6 + s, 30, 3); } } },
+    planks(upto) { const L = ford.pts(); for (let i = 0; i < upto && i + 1 < L.length; i++) { const a = L[i], b = L[i + 1], d = dist(a, b), n = Math.floor(d / 30); for (let j = 0; j <= n; j++) { const q = P.brush(a.x + (b.x - a.x) * j / n, a.y + (b.y - a.y) * j / n), s = (j % 3 - 1) * 3; if (MAPART.prop('play-plank', a.x + (b.x - a.x) * j / n, a.y + (b.y - a.y) * j / n + 2 + s, { mid: true })) continue; q('#241c16', -24, -9 + s, 48, 21); q(j % 2 ? '#8a6a44' : '#9c7a50', -21, -6 + s, 42, 15); q('#b89468', -21, -6 + s, 30, 3); } } },
     ground(W) { ford.planks(W.on ? W.k + 1 : 1); },
-    sprites(W, L, t, near) { ford.pts().slice(1, -1).forEach((o, i) => { if (near(o.x, o.y)) L.push({ y: o.y - 24, d: () => NIGHT.drawFire(o.x + 48, o.y - 24, W.on && i < W.k ? 999 : 0, t, false, true) }); }); const a = ford.pts()[0]; if (!W.on && near(a.x, a.y)) L.push({ y: a.y - 30, d: () => { const q = P.brush(a.x, a.y - 30); shadowAt(a.x, a.y - 30, 24); q(INK, -3, -75, 9, 75); q('#8a6a3c', 0, -72, 3, 72); q(INK, 6, -75, 33, 24); q('#5ab0f0', 9, -72, 27, 18); } }); },
+    sprites(W, L, t, near) { ford.pts().slice(1, -1).forEach((o, i) => { if (near(o.x, o.y)) L.push({ y: o.y - 24, d: () => NIGHT.drawFire(o.x + 48, o.y - 24, W.on && i < W.k ? 999 : 0, t, false, true) }); }); const a = ford.pts()[0]; if (!W.on && near(a.x, a.y)) L.push({ y: a.y - 30, d: () => { if (MAPART.prop('play-flag-blue', a.x + 12, a.y - 30, { sh: 24 })) return; const q = P.brush(a.x, a.y - 30); shadowAt(a.x, a.y - 30, 24); q(INK, -3, -75, 9, 75); q('#8a6a3c', 0, -72, 3, 72); q(INK, 6, -75, 33, 24); q('#5ab0f0', 9, -72, 27, 18); } }); },
     lamps(W) { return W.on ? ford.pts().slice(1, W.k + 1).map(o => [o.x + 48, o.y - 40, 270]) : []; },
     hud(W) { if (!W.on) return; const left = Math.max(0, tune.ford_time + tune.tide_ramp - W.t0); P.panel(W.t0 < tune.ford_time ? `밀물까지 ${Math.ceil(tune.ford_time - W.t0)}초` : '밀물이 쫓아온다!', W.t0 < tune.ford_time - 6 ? '#9cd8ff' : '#ff9a8a', left / (tune.ford_time + tune.tide_ramp)); },
   };

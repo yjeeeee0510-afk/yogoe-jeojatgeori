@@ -41,7 +41,7 @@
       const good = w > W.c.w - tune.cairn_slack; W.L.push({ x: good ? b.x : x0, w: good ? b.w : w }); sfx[good ? 'strong' : 'hit'](); if (good) W.nice = 0.6; if (W.L.length > FLOORS) { W.win = 0.9; sfx.loot(); } else cairn.next(W);
     },
     busy, target(W) { return W.on ? null : nearest(left(D().cairn), '무너진 돌탑'); },
-    stone(q, x, y, w, k) { q(INK, x, y, w, SH); q(['#8e94a4', '#a09a90', '#7e8a92'][k % 3], x + 3, y + 3, w - 6, SH - 6); q('#ccd2dc', x + 3, y + 3, w - 6, 6); q('#545a68', x + 3, y + SH - 9, w - 6, 6); },
+    stone(q, x, y, w, k) { if (MAPART.stretch('play-cairn-slab', x, y, w, SH)) return; q(INK, x, y, w, SH); q(['#8e94a4', '#a09a90', '#7e8a92'][k % 3], x + 3, y + 3, w - 6, SH - 6); q('#ccd2dc', x + 3, y + 3, w - 6, 6); q('#545a68', x + 3, y + SH - 9, w - 6, 6); },
     hud(W) {
       if (!W.on) { panel(`쌓은 돌탑 ${count()}/3`, '#d8ecff'); return; } W.nice = Math.max(0, (W.nice || 0) - 1 / 60);
       board(`돌탑 쌓기 · ${Math.min(FLOORS, W.L.length - 1)}/${FLOORS}층`, `${KEYN()} 돌 내려놓기 · 아랫돌과 겹친 만큼만 남는다`, q => { sky(q, '#3a5a94', '#a8c8e4'); for (let i = 0; i < 5; i++) cloud(q, (i * 190 + W.T * 9) % 860 - 100, 60 + i % 3 * 90); q('#4a5a48', 0, PH - 24, PW, 24); q('#7a9268', 0, PH - 24, PW, 6);
@@ -67,8 +67,8 @@
     hud(W) {
       if (!W.on) return; board(`돌계단 오르기 · ${Math.min(3, count() + 1)}번째 계단`, '방향키로 한 칸씩 · 구르는 돌 사이로 맨 위까지', q => {
         for (let r = 0; r < ROWS; r++) { const y = PH - (r + 1) * RH - 18, safe = !W.L.some(l => l.r === r); q(safe ? '#7c8a78' : r % 2 ? '#7a7e8c' : '#6c7080', 0, y, PW, RH); q(safe ? '#a4b498' : '#a4a8b4', 0, y, PW, 5); q('#474a58', 0, y + RH - 5, PW, 5); } q('#474a58', 0, PH - 18, PW, 18); q('#dfeaf6', 0, 0, PW, 24); cloud(q, 60, 18); cloud(q, 430, 21, 1.4);
-        for (const l of W.L) for (const x of climb.rocks(W, l)) { const X = x * CW + 6, Yy = PH - (l.r + 1) * RH - 21, s = Math.floor(W.T * 5 + x) % 2; q(INK, X, Yy, 48, 39); q('#a08c74', X + 3, Yy + 3, 42, 33); q('#cdb898', X + 6, Yy + 3, 24, 9); q('#5e5044', s ? X + 12 : X + 27, s ? Yy + 21 : Yy + 15, 9, 6); }
-        if (Math.floor(W.hit * 10) % 2 === 0) { const X = W.x * CW + 15, Yy = PH - (W.y + 1) * RH - 30; q(INK, X, Yy, 30, 48); q('#e8c8a0', X + 6, Yy + 9, 18, 12); q('#1e2438', X - 6, Yy + 3, 42, 6); q('#1e2438', X + 6, Yy - 6, 18, 12); q('#3a6ab0', X + 3, Yy + 21, 24, 21); q('#6a9ae0', X + 3, Yy + 21, 9, 21); } });
+        for (const l of W.L) for (const x of climb.rocks(W, l)) { const X = x * CW + 6, Yy = PH - (l.r + 1) * RH - 21, s = Math.floor(W.T * 5 + x) % 2; if (MAPART.prop('play-roll-rock', X + 24, Yy + 37, { flip: !!s })) continue; q(INK, X, Yy, 48, 39); q('#a08c74', X + 3, Yy + 3, 42, 33); q('#cdb898', X + 6, Yy + 3, 24, 9); q('#5e5044', s ? X + 12 : X + 27, s ? Yy + 21 : Yy + 15, 9, 6); }
+        if (Math.floor(W.hit * 10) % 2 === 0) { const X = W.x * CW + 15, Yy = PH - (W.y + 1) * RH - 30; if (!MAPART.prop('play-mini-hunter-back', X + 15, Yy + 46, { k: 0.7 })) { q(INK, X, Yy, 30, 48); q('#e8c8a0', X + 6, Yy + 9, 18, 12); q('#1e2438', X - 6, Yy + 3, 42, 6); q('#1e2438', X + 6, Yy - 6, 18, 12); q('#3a6ab0', X + 3, Yy + 21, 24, 21); q('#6a9ae0', X + 3, Yy + 21, 9, 21); } } });
     },
   };
 
@@ -88,7 +88,7 @@
       if (!W.on) { panel(`건넌 줄 ${count()}/3`, '#d8ecff'); return; }
       board('벼랑 줄타기', '← → 기우는 반대쪽을 누르기 · 깃발이 서면 그쪽으로 바람이 분다', q => { sky(q, '#4a78b8', '#dcebf8'); for (let i = 0; i < 6; i++) cloud(q, ((i * 170 - W.T * 26) % 900 + 900) % 900 - 100, 300 + i % 3 * 30, 1.3);
         for (const s of [0, 1]) { const x = s ? PW - 84 : 0; q(INK, x, 210, 84, 190); q('#7e7468', x + (s ? 3 : 0), 213, 81, 187); q('#8aa868', x, 210, 84, 12); q('#5c5248', x + 24, 270, 24, 90); } q('#5a4430', 72, 222, PW - 144, 6); q('#c8a878', 72, 219, PW - 144, 3);
-        const x = 84 + W.x * (PW - 168), y = 219 + (W.fall > 0 ? (0.9 - W.fall) * 300 : 0); ctx.save(); ctx.translate(x, y); ctx.rotate(W.a * 0.7); const r = (c, a, b, w, h) => { ctx.fillStyle = c; ctx.fillRect(a, b, w, h); }; r(INK, -15, -78, 30, 78); r('#e8c8a0', -9, -69, 18, 15); r('#1e2438', -24, -75, 48, 6); r('#1e2438', -9, -90, 18, 18); r('#3a6ab0', -12, -54, 24, 33); r('#d8dce8', -12, -21, 9, 21); r('#d8dce8', 3, -21, 9, 21); r('#8a5a30', -78, -45, 156, 5); r('#e86a5a', -90, -54, 18, 18); r('#f0c050', 72, -54, 18, 18); ctx.restore();
+        const x = 84 + W.x * (PW - 168), y = 219 + (W.fall > 0 ? (0.9 - W.fall) * 300 : 0); ctx.save(); ctx.translate(x, y); ctx.rotate(W.a * 0.7); const r = (c, a, b, w, h) => { ctx.fillStyle = c; ctx.fillRect(a, b, w, h); }; if (!MAPART.prop('play-mini-hunter-side', 0, -2)) { r(INK, -15, -78, 30, 78); r('#e8c8a0', -9, -69, 18, 15); r('#1e2438', -24, -75, 48, 6); r('#1e2438', -9, -90, 18, 18); r('#3a6ab0', -12, -54, 24, 33); r('#d8dce8', -12, -21, 9, 21); r('#d8dce8', 3, -21, 9, 21); } r('#8a5a30', -78, -45, 156, 5); r('#e86a5a', -90, -54, 18, 18); r('#f0c050', 72, -54, 18, 18); ctx.restore();
         const f = W.warn > 0 ? W.dir : Math.abs(W.wind) > 0.12 ? Math.sign(W.wind) : 0; q(INK, PW / 2 - 2, 30, 5, 75); if (f) { q(W.warn > 0 ? '#ffd050' : '#ff7a5a', f > 0 ? PW / 2 + 3 : PW / 2 - 72, 33, 69, 30); textO(f > 0 ? '바람 ▶' : '◀ 바람', PW / 2 + f * 38, 48, 15, '#ffffff', 'center', true); } else q('#a8b8cc', PW / 2 + 3, 33, 12, 42);
         q(INK, PW / 2 - 153, 366, 306, 18); q('#2e6a48', PW / 2 - 75, 369, 150, 12); q(Math.abs(W.a) > 0.7 ? '#ff7060' : '#ffffff', PW / 2 + W.a * 150 - 4, 360, 9, 30); });
     },
@@ -105,7 +105,7 @@
       const k = tapped(W), n = W.n; if (!k) return; let x = W.sel % n, y = Math.floor(W.sel / n); x = (x + (k === 'ArrowRight') - (k === 'ArrowLeft') + n) % n; y = (y + (k === 'ArrowDown') - (k === 'ArrowUp') + n) % n; W.sel = y * n + x; sfx.ok();
     },
     busy, target(W) { return W.on ? null : { ...at(D().moon), label: '하늘못 물가' }; },
-    pic(no) { const P = moon.P = moon.P || {}; if (P[no]) return P[no]; const c = document.createElement('canvas'); c.width = c.height = 300; const g = c.getContext('2d'), f = (q, x, y, w, h) => { g.fillStyle = q; g.fillRect(x, y, w, h); }; // 달과 토끼. 네 귀퉁이가 서로 달라 돌린 것이 보인다
+    pic(no) { const P = moon.P = moon.P || {}; if (P[no]) return P[no]; const c = document.createElement('canvas'); c.width = c.height = 300; const g = c.getContext('2d'), f = (q, x, y, w, h) => { g.fillStyle = q; g.fillRect(x, y, w, h); }; const M = !window.PLAY_PROPS_OFF && !window.MAP_PARTS_OFF && MAPART.get('play-full-moon'); if (M) { g.imageSmoothingEnabled = false; g.drawImage(M.c, 0, 0, 300, 300); return P[no] = c; } // 달과 토끼. 네 귀퉁이가 서로 달라 돌린 것이 보인다
       f('#16305e', 0, 0, 300, 300); for (let y = 0; y < 300; y += 6) for (let x = 0; x < 300; x += 6) { const d = Math.hypot(x - 147, y - 147); if (d < 126) f(d < 108 ? (x + y) % 36 < 6 ? '#ffeeb0' : '#ffe49a' : '#e8c46a', x, y, 6, 6); } const R = no === 1 ? '#b88a4a' : '#c89a58';
       for (const [x, y, w, h] of [[96, 66, 18, 66], [126, 60, 18, 72], [84, 120, 78, 54], [102, 168, 90, 72], [186, 198, 24, 24]]) f(R, x, y, w, h); f('#5a3a20', 102, 138, 12, 12); f('#5a3a20', 210, 84, 9, 90); f('#5a3a20', 192, 78, 45, 18); f('#8a5a30', 198, 174, 48, 48); if (no) { f('#ffffff', 30, 24, 9, 9); f('#ffffff', 252, 36, 6, 6); f('#ffffff', 24, 246, 6, 6); f('#ffffff', 264, 258, 9, 9); f('#8ac0f0', 0, 282, 90, 6); f('#8ac0f0', 210, 12, 84, 6); } if (no === 2) { f('#f0a0b0', 60, 210, 30, 12); f('#f0a0b0', 210, 54, 24, 12); } return P[no] = c; },
     hud(W) {
