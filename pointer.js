@@ -84,6 +84,7 @@ function ultList() {
 function touchPlan() {
   const B = {}, act = (t, c = 'Enter') => { B.act = { t, c, k: 'gold' }; }, two = (t, c) => { B.two = { t, c }; }, left = (t, c = 'Escape') => { B.left = { t, c }; };
   if (SETTINGS.on) { if (!SETTINGS.view.wait && !SETTINGS.view.clash) left('닫기'); return B; }
+  if (RECORDS.on) { left(RECORDS.view.card ? '뒤로' : '닫기'); return B; } // 내 기록실: 나머지는 창 안의 단추로
   if (scene === 'title') { B.set = { t: '설정', c: 'Set' }; B.sound = { t: '소리', c: 'KeyM' }; if (fsOK) B.full = { t: '전체화면', c: 'FS' }; if (hasSave() && !state.askNew) B.fresh = { t: '처음부터', c: 'KeyN' }; return B; }
   if (scene === 'pause') { left('계속'); return B; }
   if (scene === 'results') { act('돌아가기'); return B; }

@@ -193,6 +193,7 @@ window.CONFIG = {
   horse_price: { value: 30, min: 0, max: 300, step: 5 },        // 역참 말: 가 본 마을로 한 번 타는 값, 엽전
   charm_home_price: { value: 40, min: 0, max: 300, step: 5 },   // 귀환 부적 한 장 값, 엽전
   confirm_time: { value: 2.5, min: 1, max: 6, step: 0.5 },     // 귀환 부적: 이 안에 T를 한 번 더 눌러야 쓴다, 초
+  rec_keep: { value: 5, min: 1, max: 10, step: 1 },             // 기록실: 보스와 난이도마다 남기는 빠른 기록의 수 (BOSS-RECORD-001)
     geuseun_near: { value: 260, min: 80, max: 500, step: 10 },     // 이 거리 안으로 들어오면 그슨대가 커지기 시작한다, px
     geuseun_big: { value: 1.6, min: 1, max: 2.5, step: 0.1 },      // 바로 앞에서 몸 크기 배율 (그림만 커지고 맞는 범위는 그대로)
     samjok_back: { value: 0.8, min: 0, max: 2, step: 0.1 },        // 삼족구가 한 번 물고 물러나는 시간, 초

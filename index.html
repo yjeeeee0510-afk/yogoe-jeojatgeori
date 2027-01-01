@@ -107,6 +107,7 @@
 <script src="play-jeojat.js"></script>
 <script src="boss-geurimja.js"></script>
 <script src="boss-tier.js"></script>
+<script src="records.js"></script>
 <script src="boss-seal.js"></script>
 <script src="region-night.js"></script>
 <script src="region-night2.js"></script>
@@ -3061,13 +3062,13 @@ const foxPx = () => A.SPR.fox.v6 ? 2 : 3; // 구미호 화면 배율: 150칸판�
 function foxTails() { const f = state.raid.boss; return Math.max(1, Math.ceil(f.hp / f.hpMax * 9)); }
 /** 보스를 이겼다: 보스마다 정한 보상을 받고, 얻은 것(state.raidGot)과 가장 빠른 기록(stats.best)을 결과 화면에 넘긴다 */
 function bossDown() {
-  const R = state.raid, p = state.p, bag = new Set(p.bag), count = () => ({ gold: p.gold, potions: potN(tune.pot_t_boss), embers: p.embers || 0, moons: p.moons || 0, mats: { ...mk().b } }), a = count();
+  const R = state.raid, p = state.p, bag = new Set(p.bag), count = () => ({ gold: p.gold, potions: potN(tune.pot_t_boss), embers: p.embers || 0, moons: p.moons || 0, mats: { ...mk().b } }), a = count(), lv0 = p.lv; // lv0: 보상으로 오르기 전, 싸울 때의 레벨 (기록실)
   if (R.kind !== 'mirror') BTIER.mats(R.kind);
   ({ bul: bulDown, imugi: imuDown, sangun: sanDown, ogong: ogongDown }[R.kind] || (BOSSX[R.kind] ? () => BOSSX[R.kind].down() : foxDown))();
   if (!state.raidWin) return; // 비친 나는 결과 화면이 없다
   const z = count(), B = state.stats.best = state.stats.best || {}, k = BTIER.key(state.lastBoss, BTIER.now()), old = B[k]; BTIER.cleared(state.lastBoss); state.raidTier = BTIER.now();
   state.raidGot = { gold: z.gold - a.gold + (R.paid || 0), potions: z.potions - a.potions, embers: z.embers - a.embers, moons: z.moons - a.moons, mats: Object.keys(z.mats).map(id => [id, z.mats[id] - (a.mats[id] || 0)]).filter(m => m[1] > 0), gear: p.bag.filter(it => !bag.has(it)) }; // paid: 금돼지와 싸우며 주운 엽전
-  state.raidRec = { old, isNew: !old || R.t < old }; if (state.raidRec.isNew) B[k] = R.t; save();
+  state.raidRec = { old, isNew: !old || R.t < old }; RECORDS.add(k, R.t, lv0); if (state.raidRec.isNew) B[k] = R.t; save(); // 기록실에는 빠른 다섯 개를 날짜·레벨과 함께 (records.js, BOSS-RECORD-001)
 }
 /** 초를 '1분 11초'로 */
 const clockText = s => `${Math.floor(s / 60)}분 ${Math.floor(s % 60)}초`;
@@ -5473,7 +5474,7 @@ const scenes = {
     },
   },
   pause: {
-    update() { if (pressed('KeyP') || pressed('Escape')) scene = 'play'; else if (BTIER.shut()) { if (pressed('Backspace')) BTIER.quitAsk(); } else if (pressed('Enter')) SETTINGS.open(); }, // 보스전 중에는 이어하기와 포기하기뿐
+    update() { if (pressed('KeyP') || pressed('Escape')) scene = 'play'; else if (BTIER.shut()) { if (pressed('Backspace')) BTIER.quitAsk(); } else if (pressed('Enter')) SETTINGS.open(); else if (pressed('KeyX')) RECORDS.open(); }, // 보스전 중에는 이어하기와 포기하기뿐
     draw() { // 멈춤 창이 곧 메뉴다: 누르면 그 창으로 간다
       scenes.play.draw(); hotClear(); ctx.fillStyle = 'rgba(11,12,22,0.5)'; ctx.fillRect(0, 0, W, H);
       if (BTIER.shut()) { box(410, 220, 460, 290); textO('잠시 멈춤', W / 2, 266, 34, UI.gold, 'center', true); winBtn(keyN(K('pause') + ' ', '') + '이어하기', 470, 300, 340, 80, 'KeyP', UI.gold, 24); winBtn(state.askQuit ? '한 번 더 누르면 포기' : '⌫ 포기하기', 470, 398, 340, 80, 'Backspace', UI.red, 24); return; } // 닫힌 보스전: 두 개만 (BOSS-GATE-001)
@@ -5481,6 +5482,7 @@ const scenes = {
       const go = code => () => { scene = 'play'; hit.add(code); }, p = state.p, B = [...TABS.map((n, i) => [keyN(K(TAB_KEY_IDS[i]) + ' ', '') + n, go('Menu' + i)]), [keyN(K('map') + ' ', '') + '지도', go('Map')], [keyN(K('sound') + ' ', '') + (muted ? '소리 켜기' : '소리 끄기'), 'KeyM']];
       if (fsOK) B.push(['전체화면', toggleFull]);
       if (p.charms > 0) B.push([state.askHome ? '한 번 더: 귀환' : `귀환 부적 ${p.charms}`, () => { if (state.askHome) go('KeyB')(); else { state.askHome = true; sfx.ok(); } }, state.askHome ? UI.red : UI.gold]); // 두 번 눌러야 쓴다
+      B.push([keyN(K('x') + ' ', '') + '기록실', 'KeyX']); // 기록실: 모든 보스의 내 기록 (records.js). 있던 단추의 자리가 밀리지 않게 맨 뒤에
       B.forEach(([s, act, c], i) => winBtn(s, 312 + i % 5 * 132, 208 + Math.floor(i / 5) * 86, 128, 76, act, c, 16));
       winBtn(keyN(K('act') + ' ', '') + '환경설정', 470, 390, 340, 70, 'Enter', UI.text, 20); // 소리 크기·흔들림·밤 밝기·단축키 (settings.js)
       winBtn(keyN(K('pause') + ' ', '') + '계속하기', 470, 478, 340, 80, 'KeyP', UI.gold, 24); ctx.restore();
@@ -5519,6 +5521,7 @@ function step() {
   if (!A.READY && scene === 'title' && params.get('manual') !== '1') { hit.clear(); return; } // 그림이 다 구워지기 전엔 시작하지 않는다
   if (pressed('KeyM')) { setMuted(!muted); hit.delete('KeyM'); }
   if (SETTINGS.on) { if (nav && hit.size && !hit.has(nav.code)) nav = null; SETTINGS.update(); hit.clear(); return; }
+  if (RECORDS.on) { if (nav && hit.size && !hit.has(nav.code)) nav = null; RECORDS.update(); hit.clear(); return; } // 내 기록실 (records.js)
   if (scene === 'play' && state && state.hitstop > 0) { state.hitstop -= STEP; return; } // 맞힘 멈춤: 누른 키는 남겨 둔다
   if (roaming() || (nav && hit.size && !hit.has(nav.code))) nav = null;
   scenes[scene].update(STEP); hit.clear();
@@ -5537,7 +5540,7 @@ function drawFrame() { hotClear();
     ctx.fillStyle = '#0b0c16'; ctx.fillRect(0, 0, W, H); textO(TITLE, W / 2, H / 2 - 20, 56, UI.gold, 'center', true);
     textO('그림을 준비하는 중' + '.'.repeat(1 + Math.floor(clock.now() * 3) % 3), W / 2, H / 2 + 44, 20, UI.dim, 'center', false); return; }
   if (scene === 'title' && JLOOK.on()) JLOOK.warm(state.p.x, state.p.y); // 첫 화면을 보는 동안 마을 땅을 미리 굽는다
-  scenes[scene].draw(); if (SETTINGS.on) SETTINGS.draw();
+  scenes[scene].draw(); if (RECORDS.on) RECORDS.draw(); if (SETTINGS.on) SETTINGS.draw();
   if (scene === 'play' && state && state.redT > 0) { // 맞았을 때 화면 가장자리가 붉게 번쩍
     const a = Math.min(1, state.redT / 0.35) * 0.55, g = ctx.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, H * 0.85);
     g.addColorStop(0, 'rgba(200,20,20,0)'); g.addColorStop(1, `rgba(200,20,20,${a})`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
