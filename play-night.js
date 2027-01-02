@@ -3,7 +3,7 @@
 // 자리는 region-night.js의 WORK, 조절 값은 config.js 「깊은 밤 놀이」. 부르는 방법은 play-sogeum.js 머리글과 같다. lamps(W)는 night.js가 빛 자리를 물을 때 부른다
 window.PLAY_NIGHT = (() => {
   const P = window.PANEL, at = o => workAt(o), D = () => REGION.WORK, me = () => state.p, gap = (o, r) => Math.hypot(me().x - o.x, me().y - o.y) < r;
-  const flame = (x, y, t, k = 1) => { const q = P.brush(x, y), j = Math.floor(t * 9) % 3; q('#e8622a', -12 * k, -24 * k - j * 3, 24 * k, 24 * k + j * 3); q('#ffb040', -9 * k, -18 * k, 18 * k, 18 * k); q('#fff0b0', -3, -9 * k, 6, 9 * k); };
+  const flame = (x, y, t, k = 1) => { if (BOARDART.flame(x, y, t, 0.7 * k, x)) return; const q = P.brush(x, y), j = Math.floor(t * 9) % 3; q('#e8622a', -12 * k, -24 * k - j * 3, 24 * k, 24 * k + j * 3); q('#ffb040', -9 * k, -18 * k, 18 * k, 18 * k); q('#fff0b0', -3, -9 * k, 6, 9 * k); };
 
   // ---- 불씨 나르기: 당산 등에서 불씨를 담아, 꺼지기 전에 장승 다섯의 등을 차례로 켠다 ----
   const ember = {
@@ -77,11 +77,11 @@ window.PLAY_NIGHT = (() => {
     target(W) { return W.on ? null : { ...at(D().net), label: '그물 놓는 자리' }; },
     sprites(W, L, t, near) { const o = at(D().net); if (near(o.x, o.y)) L.push({ y: o.y - 20, d: () => { if (MAPART.prop('play-net-rack', o.x, o.y - 20, { sh: 66 })) return; const q = P.brush(o.x, o.y - 20); shadowAt(o.x, o.y - 20, 66); q(INK, -33, -48, 6, 48); q(INK, 27, -48, 6, 48); q(INK, -33, -48, 66, 6); for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) q((i + j) % 2 ? '#b8a878' : '#8a7a50', -27 + i * 9, -42 + j * 9, 6, 6); } }); },
     after(L, t, near) { net.sprites(null, L, t, near); },
-    fire(q, x, y, t, a, got) { ctx.save(); ctx.globalAlpha = a; ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(glowSpr(80, 170, 255), x - 60, y - 66, 120, 120); ctx.restore(); if (a < 0.4) return; const j = Math.floor(t * 9 + x) % 3 * 3; q('#2a7aff', x - 15, y - 21 - j, 30, 36 + j); q('#7ad0ff', x - 9, y - 12, 18, 24); q('#f0fcff', x - 3, y - 3, 6, 12); if (got) for (let i = -2; i < 3; i++) { q('#d8c890', x + i * 12, y - 30, 3, 57); q('#d8c890', x - 27, y + i * 12, 54, 3); } },
+    fire(q, x, y, t, a, got) { ctx.save(); ctx.globalAlpha = a; ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(glowSpr(80, 170, 255), x - 60, y - 66, 120, 120); ctx.restore(); if (a < 0.4) return; const j = Math.floor(t * 9 + x) % 3 * 3; if (!BOARDART.wisp(x, y - 26, t, a)) { q('#2a7aff', x - 15, y - 21 - j, 30, 36 + j); q('#7ad0ff', x - 9, y - 12, 18, 24); q('#f0fcff', x - 3, y - 3, 6, 12); } if (got) for (let i = -2; i < 3; i++) { q('#d8c890', x + i * 12, y - 30, 3, 57); q('#d8c890', x - 27, y + i * 12, 54, 3); } },
     hud(W) {
       if (!W.on) return; const t = W.T, tip = W.st === 'show' ? '불이 뜨는 자리를 잘 보세요' : W.st === 'cast' ? `방향키 옮기기 · ${KEYN()} 그물 던지기 · 헛그물 ${W.miss}/${tune.net_miss}` : W.st === 'won' ? '모두 담았다!' : '여기였다…';
       P.board(`도깨비불 그물 · 불 ${W.got.length}/${W.fires.length}`, tip, q => {
-        const g = ctx.createLinearGradient(0, 0, 0, P.PH); g.addColorStop(0, '#0a1430'); g.addColorStop(1, '#0e2c4c'); ctx.fillStyle = g; ctx.fillRect(0, 0, P.PW, P.PH); for (let i = 0; i < 46; i++) q(i % 3 ? '#1c3e66' : '#345e8a', (hash(i, 5) * P.PW + Math.sin(t + i) * 9 + P.PW) % P.PW, 60 + hash(i, 9) * 330, 27, 3); q('#c8d4f0', 636, 12, 30, 30); q('#0a1430', 627, 9, 21, 27);
+        const NEWBG = BOARDART.bg('bg-net'); if (!NEWBG) { const g = ctx.createLinearGradient(0, 0, 0, P.PH); g.addColorStop(0, '#0a1430'); g.addColorStop(1, '#0e2c4c'); ctx.fillStyle = g; ctx.fillRect(0, 0, P.PW, P.PH); } for (let i = 0; i < 46; i++) q(i % 3 ? '#1c3e66' : '#345e8a', (hash(i, 5) * P.PW + Math.sin(t + i) * 9 + P.PW) % P.PW, 60 + hash(i, 9) * 330, 27, 3); if (!NEWBG) { q('#c8d4f0', 636, 12, 30, 30); q('#0a1430', 627, 9, 21, 27); }
         for (let i = 0; i < COLS * ROWS; i++) { const [x, y] = spot(i), k = W.fires.indexOf(i), T = W.n - 0.6 - k * tune.net_show; q('#24466c', x - 21, y + 21, 42, 3);
           if (W.st === 'show' && k >= 0 && T > 0 && T < tune.net_show * 1.25) net.fire(q, x, y, t, Math.min(1, T * 8, (tune.net_show * 1.25 - T) * 8));
           if (W.st !== 'show' && (W.got.includes(i) || W.st === 'lost' && k >= 0)) net.fire(q, x, y, t, 1, W.got.includes(i)); if (W.bad.includes(i)) { q('#8a4a4a', x - 15, y - 3, 30, 6); q('#8a4a4a', x - 3, y - 15, 6, 30); } }

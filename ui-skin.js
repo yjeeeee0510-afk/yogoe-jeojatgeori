@@ -23,6 +23,12 @@ window.UISKIN = (() => {
   /** 닫기 단추: 창의 오른쪽 위 모서리(x, y) 안쪽에 작게, 테와 같은 빛깔로 눈에 덜 띄게 그린다 */
   function close(x, y) { if (!scope || !on() || !get('ui-button')) return false; const X = Math.round(x) - 37, Y = Math.round(y) + 15; nine('ui-button', X, Y, 22, 22, K.button[0], 6);
     ctx.strokeStyle = '#d8c8a0'; ctx.lineWidth = 2; ctx.lineCap = 'square'; ctx.beginPath(); ctx.moveTo(X + 8, Y + 8); ctx.lineTo(X + 14, Y + 14); ctx.moveTo(X + 14, Y + 8); ctx.lineTo(X + 8, Y + 14); ctx.stroke(); return true; }
+  /** 이름표: 사람·집·요괴 머리 위의 작은 팻말 (UI-SKIN-003). 글자는 부른 쪽이 그린다 */
+  function tag(x, y, w, h) { if (!on() || !get('ui-button')) return false; ctx.save(); ctx.globalAlpha *= 0.9; const ok = nine('ui-button', x - 3, y - 1, w + 6, h + 2, K.button[0], 4); ctx.restore(); return ok; }
+  /** 작은 지도의 안쪽 테: 지도 그림 둘레에 가방 칸과 같은 테를 두른다 (UI-SKIN-003) */
+  function frame(x, y, w, h) { const s = on() && get('ui-cell'); if (!s) return false; const b = K.cell[0], B = 4; x -= B; y -= B; w += 2 * B; h += 2 * B; ctx.imageSmoothingEnabled = false;
+    const sx = [0, b, s.w - b], sw = [b, s.w - 2 * b, b], dx = [x, x + B, x + w - B], dw = [B, w - 2 * B, B], dy = [y, y + B, y + h - B], dh = [B, h - 2 * B, B];
+    for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) if (i !== 1 || j !== 1) ctx.drawImage(s.c, sx[i], sx[j], sw[i], sw[j], dx[i], dy[j], dw[i], dh[j]); return true; }
   /** 화면 아래 기술 단추의 칸 */
   function slot(x, y, w, h) { return on() && nine('ui-slot', x, y, w, h, K.slot[0], K.slot[1]); }
   /** 가방 칸: 얻은 것은 col 빛이 돌고, 고른 것은 금테 */
@@ -48,5 +54,5 @@ window.UISKIN = (() => {
   function wrap(fn, when) { return function () { const k = when(); if (k) scope++; try { return fn.apply(this, arguments); } finally { if (k) scope--; } }; }
   /** 휴대폰의 둥근 단추와 이동 막대도 새 창과 같은 빛깔로: 남색 바탕, 붉은 나무 테, 안쪽 금빛 줄. 자리와 크기, 누르는 범위는 그대로 (대표님 "시작하자", 2026-12-30) */
   if (on() && typeof document !== 'undefined') { const st = document.createElement('style'); st.id = 'ui-skin-touch'; st.textContent = '#tc .btn { background-color: rgba(26,30,78,.8); border: 3px solid #8e3f2c; box-shadow: 0 0 0 2px #1a0e12, inset 0 0 0 2px #d8a848, inset 0 0 0 4px rgba(10,12,34,.55), inset 0 -7px 10px rgba(8,10,30,.4); color: #f6ecd0; text-shadow: 0 1px 0 #0a0c1e, 0 0 3px #0a0c1e; font-weight: 700; }\n#tc .btn b { color: #f0d080; font-weight: 400; }\n#tc .btn.gold { background-color: rgba(128,86,20,.9); border-color: #8e3f2c; box-shadow: 0 0 0 2px #1a0e12, inset 0 0 0 2px #ffe08a, inset 0 0 0 4px rgba(60,36,6,.5); }\n#tc .btn.seal { background-color: rgba(96,50,132,.9); border-color: #8e3f2c; }\n#tc .btn.seal2 { background-color: rgba(30,74,146,.9); border-color: #8e3f2c; }\n#tc .btn.seal3 { background-color: rgba(150,40,116,.9); border-color: #8e3f2c; }\n#tc .btn.heal { background-color: rgba(34,96,56,.9); border-color: #8e3f2c; }\n#tc .btn.on { background-color: rgba(98,62,150,.92); box-shadow: 0 0 0 2px #1a0e12, inset 0 0 0 2px #ffe08a, inset 0 0 0 4px rgba(10,12,34,.4); }\n#tc .btn.top { border-radius: 4px; }\n#tc .stick { border: 3px solid rgba(142,63,44,.85); background: rgba(26,30,78,.4); box-shadow: 0 0 0 2px rgba(26,14,18,.7), inset 0 0 0 2px rgba(216,168,72,.7); }\n#tc .knob { background: rgba(216,168,72,.75); border: 2px solid #8e3f2c; box-shadow: 0 0 0 2px rgba(26,14,18,.7); }'; document.head.appendChild(st); }
-  return { on, get, nine, box, close, slot, cell, skill, wrap };
+  return { on, get, nine, box, close, tag, frame, slot, cell, skill, wrap };
 })();

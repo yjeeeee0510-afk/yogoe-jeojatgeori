@@ -183,7 +183,7 @@
   // ---- 그리기 ----
   const pen = (x, y) => { x = Math.round(x / 3) * 3; y = Math.round(y / 3) * 3; return (c, a, b, w, h) => { ctx.fillStyle = c; ctx.fillRect(x + a, y + b, w, h); }; };
   /** 불길 하나. k 0~1 크기 */
-  function flame(x, y, t, k = 1, seed = 0) {
+  function flame(x, y, t, k = 1, seed = 0) { if (window.BOARDART && BOARDART.flame(x, y + 3, t, 1.5 * k, seed)) return; // 새 그림 불길 (BOARD-ART-001)
     const q = pen(x, y), r3 = v => Math.round(v / 3) * 3;
     for (let i = -2; i <= 2; i++) { const s = Math.sin(t * 9 + i * 1.9 + seed) * 0.5 + Math.sin(t * 5.3 + i * 3.1 + seed) * 0.5, h = Math.max(9, r3((30 + (2 - Math.abs(i)) * 13 + s * 13) * k)), X = r3(i * 12 * Math.max(0.6, k)) - 6, sw = Math.round(s) * 3;
       q('#b8331a', X - 3, -h + 6, 18, h - 6); q('#f0702a', X, -h + 3, 12, h - 3); q('#e8541e', X + 3 + sw, -h - 6, 6, 12); if (h > 24) { q('#ffb648', X + 3, -r3(h * 0.6), 6, r3(h * 0.55)); if (Math.abs(i) < 2) q('#fff2b0', X + 3, -r3(h * 0.3), 6, r3(h * 0.25)); } }

@@ -64,9 +64,9 @@
     hud(W) {
       if (!W.on) return; const t = W.T;
       board('숨 참고 물질', '방향키 헤엄 · 물 위로 올라오면 담긴다 · 해파리는 피하세요', q => {
-        const g = ctx.createLinearGradient(0, 0, 0, PH); g.addColorStop(0, '#5fb8d8'); g.addColorStop(0.16, '#2c86b4'); g.addColorStop(1, '#0c2c50'); ctx.fillStyle = g; ctx.fillRect(0, 0, PW, PH);
-        q('#d8f0f8', 0, 0, PW, 27); for (let i = 0; i < 24; i++) q('#ffffff', i * 30 + Math.sin(t * 2 + i) * 6, 27, 18, 3);
-        for (let i = 0; i < 24; i++) { const x = i * 31, y = PH - 24 - (i * 7 % 5) * 6; q('#141c28', x, y, 33, 60); q('#28384a', x, y, 33, 3); if (i % 3 === 0) for (let j = 0; j < 9; j++) q(j % 2 ? '#2e6a48' : '#4a9060', x + 12 + Math.sin(t * 1.6 + j * 0.6 + i) * j, PH - 40 - j * 9, 6, 9); }
+        const NEWBG = BOARDART.bg('bg-dive'); if (!NEWBG) { const g = ctx.createLinearGradient(0, 0, 0, PH); g.addColorStop(0, '#5fb8d8'); g.addColorStop(0.16, '#2c86b4'); g.addColorStop(1, '#0c2c50'); ctx.fillStyle = g; ctx.fillRect(0, 0, PW, PH); } // 새 그림 바닷속 (BOARD-ART-001), 없으면 옛 그림
+        if (!NEWBG) q('#d8f0f8', 0, 0, PW, 27); for (let i = 0; i < 24; i++) q('#ffffff', i * 30 + Math.sin(t * 2 + i) * 6, 27, 18, 3);
+        for (let i = 0; i < 24; i++) { const x = i * 31, y = PH - 24 - (i * 7 % 5) * 6; if (!NEWBG) { q('#141c28', x, y, 33, 60); q('#28384a', x, y, 33, 3); } if (i % 3 === 0 && !BOARDART.weed(x + 15, PH - 18 - (i % 2) * 6, t, i)) for (let j = 0; j < 9; j++) q(j % 2 ? '#2e6a48' : '#4a9060', x + 12 + Math.sin(t * 1.6 + j * 0.6 + i) * j, PH - 40 - j * 9, 6, 9); }
         SHELLS.forEach(([x, y], i) => {
           if (done(i) || W.bag.includes(i)) return; const old = !MAPART.prop(i % 2 ? 'play-conch' : 'play-abalone', x, y, { mid: true }); if (old) q(INK, x - 18, y - 12, 36, 24);
           if (!old) { /* 새 그림 */ } else if (i % 2) { q('#c88a5a', x - 15, y - 9, 30, 18); q('#f0c890', x - 9, y - 9, 12, 6); q('#7a4a30', x + 3, y - 3, 9, 9); } else { q('#5a7a78', x - 15, y - 9, 30, 18); q('#a8e0d0', x - 9, y - 6, 18, 9); q('#ffffff', x - 6, y - 6, 6, 3); }
@@ -109,7 +109,7 @@
     hud(W) {
       if (!W.on) return; const t = W.T, w = WIND[W.d], soon = W.n !== W.d;
       board('태우 띄우기', `가려는 쪽으로 바람이 불 때 돛 · ${KEYN()} 돛 ${W.sail ? '내리기' : '올리기'} · 돛을 내려야 섬바위에 댄다`, q => {
-        ctx.fillStyle = '#1e5a8c'; ctx.fillRect(0, 0, PW, PH); for (let i = 0; i < 60; i++) { const u = hash(i, 5) * PW + w[0] * t * 60, v = hash(i, 9) * PH + w[1] * t * 60; q(i % 3 ? '#3a7cb0' : '#8cc8e8', ((u % PW) + PW) % PW, ((v % PH) + PH) % PH, w[0] ? 24 : 6, w[0] ? 3 : 15); }
+        if (!BOARDART.bg('bg-raft')) { ctx.fillStyle = '#1e5a8c'; ctx.fillRect(0, 0, PW, PH); } for (let i = 0; i < 60; i++) { const u = hash(i, 5) * PW + w[0] * t * 60, v = hash(i, 9) * PH + w[1] * t * 60; q(i % 3 ? '#3a7cb0' : '#8cc8e8', ((u % PW) + PW) % PW, ((v % PH) + PH) % PH, w[0] ? 24 : 6, w[0] ? 3 : 15); }
         for (const [x, y] of REEFS) { if (MAPART.prop('play-sea-rock', x, y + 14)) continue; q('#8cc8e8', x - 30, y - 12, 60, 30); q(INK, x - 24, y - 18, 48, 33); q('#3a3a46', x - 21, y - 15, 42, 27); q('#5c5c6a', x - 21, y - 15, 24, 9); }
         ISLETS.forEach(([x, y], i) => { if (MAPART.lamp('play-isle-rock', x, y + 22, done(i) ? '#7ad08a' : null, { pick: 'orange' })) return; q('#a8dcf0', x - 45, y - 18, 90, 42); q(INK, x - 39, y - 30, 78, 48); q('#54545e', x - 36, y - 27, 72, 42); q('#6e8a4a', x - 36, y - 27, 72, 12); q('#8cac5c', x - 30, y - 27, 30, 6); q(INK, x, y - 63, 6, 36); q(done(i) ? '#7ad08a' : '#ff8a5a', x + 6, y - 63, 27, 18); });
         raft.boat(q, W.x, W.y, W.sail, w); const a = WIND[W.n], col = soon ? '#ffd070' : '#d8f4ff'; box(12, 9, 138, 48); text((soon ? '곧 ' : '') + a[2], 98, 33, 16, col, 'center', true);

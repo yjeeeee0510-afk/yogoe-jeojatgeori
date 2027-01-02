@@ -131,6 +131,8 @@
 <script src="fx-attack.js"></script>
 <script src="fx-ally.js"></script>
 <script src="fx-match.js"></script>
+<script src="board-art-data.js"></script>
+<script src="board-art.js"></script>
 <script src="yagwang.js"></script>
 <script src="dense.js"></script>
 <script src="yo14.js" async></script>
@@ -4469,7 +4471,8 @@ function drawWorld() {
 }
 function nameTag(s, x, y, col, size = 13) {
   ctx.font = `bold ${size}px ${FONT}`; const w = ctx.measureText(s).width + 12;
-  ctx.fillStyle = 'rgba(10,8,24,0.55)'; ctx.fillRect(Math.round(x - w / 2), Math.round(y - size / 2 - 4), Math.round(w), size + 7);
+  const X = Math.round(x - w / 2), Y = Math.round(y - size / 2 - 4);
+  if (!(window.UISKIN && UISKIN.tag(X, Y, Math.round(w), size + 7))) { ctx.fillStyle = 'rgba(10,8,24,0.55)'; ctx.fillRect(X, Y, Math.round(w), size + 7); } // 새 그림 팻말 (UI-SKIN-003), 없으면 옛 네모
   text(s, x, y, size, col, 'center', true);
 }
 function teleEdge(tl, t) { // 예고한 자리의 테두리만
@@ -4831,7 +4834,7 @@ function drawMinimap() {
   for (const a of state.allies) dot(a.x, a.y, UI.green, 3);
   QUEST.drawMini((x, y) => [ox + (x - wx0) * s, oy + (y - wy0) * s], ix, iy, iw, ih); // 할 일 자리와 새로 받을 수 있는 일
   dot(state.p.x, state.p.y, '#ffffff', 5);
-  ctx.restore(); hot(x0, y0, w, h, tapKey('Map')); // 누르면 전체 지도
+  ctx.restore(); if (window.UISKIN) UISKIN.frame(ix, iy, iw, ih); hot(x0, y0, w, h, tapKey('Map')); // 누르면 전체 지도
 }
 // ---- 전체 지도 (Tab·M) ----------------------------------------------------------------------
 // 땅·나무·집·길·사람 자리를 모두 지금 지역의 자료(MAP·OBJ·HOUSES·REGION)에서 읽어 그린다. 마을을 넓히거나 집을 옮기면 지도도 따라 바뀐다

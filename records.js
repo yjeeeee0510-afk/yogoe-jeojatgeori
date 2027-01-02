@@ -10,7 +10,7 @@
 // index.html보다 먼저 읽고, 부를 때 그쪽의 state·ctx·box·text·hot·BTIER를 쓴다. 숫자는 config.js의 rec_keep.
 
 /** 게임 판 번호: 기록에 함께 적는다. evidence/changes.tsv의 iteration 번호와 같게, 판을 새로 낼 때마다 올린다 */
-const GAME_VER = 130;
+const GAME_VER = 131;
 
 const RECORDS = (() => {
   const S = { on: false, i: 0, t: 0, top: 0, msg: '', card: null }, VIS = 10, RH = 52;

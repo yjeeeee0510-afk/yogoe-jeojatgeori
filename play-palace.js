@@ -106,8 +106,8 @@
     hud(W) {
       if (!W.on) return; const n = [0, 1, 2].filter(done).length, x = W.st ? W.bx : bucketX(W.sw);
       board(`두레박 건지기 · 금팔찌 조각 ${n}/3`, `${KEYN()} 두레박 내리기 · 반짝이는 것이 지나갈 자리를 보고 내리세요`, q => {
-        q('#10141e', 0, 0, PW, PH); for (let r = 0; r < 5; r++) for (let i = -1; i < 11; i++) { q('#222a3a', i * 72 + (r % 2) * 36, r * 48, 69, 45); q('#323c52', i * 72 + (r % 2) * 36, r * 48, 69, 6); }
-        const g = ctx.createLinearGradient(0, 210, 0, PH); g.addColorStop(0, '#2a7ab0'); g.addColorStop(1, '#0a2440'); ctx.fillStyle = g; ctx.fillRect(0, 210, PW, PH - 210); for (let i = 0; i < 14; i++) q('#a8e0f8', i * 54 + Math.sin(W.T * 2 + i) * 9, 210, 30, 3); q('#0a121c', 0, PH - 30, PW, 30); for (let i = 0; i < 18; i++) q('#24323e', i * 42, PH - 36 - i % 3 * 6, 33, 18);
+        const NEWBG = BOARDART.bg('bg-dip'); if (!NEWBG) q('#10141e', 0, 0, PW, PH); if (!NEWBG) for (let r = 0; r < 5; r++) for (let i = -1; i < 11; i++) { q('#222a3a', i * 72 + (r % 2) * 36, r * 48, 69, 45); q('#323c52', i * 72 + (r % 2) * 36, r * 48, 69, 6); }
+        if (!NEWBG) { const g = ctx.createLinearGradient(0, 210, 0, PH); g.addColorStop(0, '#2a7ab0'); g.addColorStop(1, '#0a2440'); ctx.fillStyle = g; ctx.fillRect(0, 210, PW, PH - 210); } for (let i = 0; i < 14; i++) q('#a8e0f8', i * 54 + Math.sin(W.T * 2 + i) * 9, 210, 30, 3); if (!NEWBG) { q('#0a121c', 0, PH - 30, PW, 30); for (let i = 0; i < 18; i++) q('#24323e', i * 42, PH - 36 - i % 3 * 6, 33, 18); }
         if (W.got !== 'gold') { const a = dip.piece(W), k = Math.floor(W.T * 5) % 3; if (!MAPART.prop('play-gold-piece', a, BED + 13)) { q('#7a5a18', a - 18, BED + 3, 36, 12); q('#ffd860', a - 15, BED, 30, 9); q('#fff8d0', a - 15, BED, 12, 3); q('#0a2440', a - 6, BED + 6, 12, 6); } q('#ffffff', a + 15, BED - 12 - k * 3, 3, 9); q('#ffffff', a + 12, BED - 9 - k * 3, 9, 3); }
         const b = dip.paw(W); if (!MAPART.prop('play-water-paw', b, BED + 31)) { q('#12302c', b - 21, BED - 3, 42, 36); q('#2e6a5c', b - 18, BED, 36, 30); for (const s of [-15, -3, 9]) q('#e8f0d0', b + s, BED - 12, 6, 12); }
         q('#8a6438', 0, 21, PW, 12); q('#c89858', 0, 21, PW, 3); q('#d8c8a0', x - 1, 33, 3, W.by - 33); const c = (k, u, v, w, h) => q(k, x + u, W.by + v, w, h); if (!MAPART.prop('play-bucket', x, W.by + 37)) { c(INK, -24, 0, 48, 39); c('#8a5a30', -21, 3, 42, 33); c('#c08450', -21, 3, 12, 33); c('#4a4e5c', -21, 9, 42, 3); c('#4a4e5c', -21, 27, 42, 3); } if (W.got === 'gold') { c('#ffd860', -12, -9, 24, 9); c('#fff8d0', -12, -9, 9, 3); } if (W.got === 'mud') c('#4a3a28', -15, -3, 30, 6);
@@ -140,8 +140,8 @@
     hud(W) {
       if (!W.on) return; const n = W.row.length, st = 120, x0 = PW / 2 - (n - 1) * st / 2, S = ROOFS[W.i];
       board(`지붕 줄 세우기 · ${W.i + 1}번째 지붕`, `← → 고르기 · ${KEYN()} 들고 놓기 · 든 채로 움직이면 자리가 바뀐다`, q => {
-        q('#1a2238', 0, 0, PW, PH); for (let i = 0; i < 26; i++) q('#5a6a94', i * 137 % PW, i * 53 % 180, 3, 3);
-        q(INK, 0, 294, PW, 106); q('#343c54', 0, 297, PW, 103); q('#5c6888', 0, 297, PW, 9); for (let i = 0; i < 21; i++) { q('#20263a', i * 36, 312, 6, 90); q('#48536f', i * 36 + 9, 312, 12, 90); }
+        const NEWBG = BOARDART.bg('bg-roof'); if (!NEWBG) { q('#1a2238', 0, 0, PW, PH); for (let i = 0; i < 26; i++) q('#5a6a94', i * 137 % PW, i * 53 % 180, 3, 3); }
+        if (!NEWBG) { q(INK, 0, 294, PW, 106); q('#343c54', 0, 297, PW, 103); q('#5c6888', 0, 297, PW, 9); for (let i = 0; i < 21; i++) { q('#20263a', i * 36, 312, 6, 90); q('#48536f', i * 36 + 9, 312, 12, 90); } }
         W.clue.forEach((s, i) => text(s, PW / 2 + (i % 2 ? 165 : -165) * (W.clue.length > 1 ? 1 : 0), 30 + Math.floor(i / 2) * 28, 17, '#ffe8b0', 'center')); text('앞', 24, 276, 16, UI.gold, 'center', true); text('뒤', PW - 24, 276, 16, UI.dim, 'center', true);
         W.row.forEach((k, i) => { const x = x0 + i * st, on = i === W.sel, y = 291 - (on && W.held ? 27 : 0); if (on) { q(W.held ? '#8a6a28' : '#3a4a78', x - 54, 168, 108, 156); } roof.doll(q, x, y, k, on); textO(FIG[k][0], x, 345, 16, W.win > 0 ? UI.gold : on ? '#ffffff' : '#c8d0e8', 'center', true); });
         if (W.win > 0) textO('옛 순서 그대로다!', PW / 2, 128, 22, UI.gold, 'center', true); else if (W.miss >= 0 && !W.held) text(`제자리에 선 잡상 ${W.miss}/${S.length}`, PW / 2, 378, 15, '#b0f0c8', 'center', true); });

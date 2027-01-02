@@ -4,7 +4,7 @@
 window.PLAY_NIGHT2 = (() => {
   const P = window.PANEL, at = o => workAt(o), D = () => REGION.WORK, me = () => state.p, gap = (o, r) => Math.hypot(me().x - o.x, me().y - o.y) < r;
   const count = () => prog().qd.filter(Boolean).length, going = () => prog().qState === 'active';
-  const flame = (q, x, y, t, k = 1) => { const j = Math.floor(t * 9 + x) % 3 * 3; q('#e8622a', x - 12 * k, y - 27 * k - j, 24 * k, 27 * k + j); q('#ffb040', x - 9 * k, y - 18 * k, 18 * k, 18 * k); q('#fff0b0', x - 3, y - 9 * k, 6, 9 * k); };
+  const flame = (q, x, y, t, k = 1) => { if (BOARDART.flame(x, y, t, 0.7 * k, x)) return; const j = Math.floor(t * 9 + x) % 3 * 3; q('#e8622a', x - 12 * k, y - 27 * k - j, 24 * k, 27 * k + j); q('#ffb040', x - 9 * k, y - 18 * k, 18 * k, 18 * k); q('#fff0b0', x - 3, y - 9 * k, 6, 9 * k); };
   const glowAt = (x, y, r, c, a = 1) => { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a; ctx.drawImage(glowSpr(...c), x - r, y - r, r * 2, r * 2); ctx.restore(); };
 
   // ---- 봉화 읽기: 건너편 불이 무리 지어 깜빡인다. 무리마다 몇 번이었는지 위아래로 맞춰 답한다. 세 판, 무리는 둘·셋·넷 ----
@@ -29,8 +29,8 @@ window.PLAY_NIGHT2 = (() => {
     hud(W) {
       if (!W.on) return; const t = W.T, [g, lit] = W.st === 'show' ? signal.beat(W) : [-1, W.st === 'won'], n = W.code.length;
       P.board(`봉화 읽기 · ${count() + 1}/3`, W.st === 'show' ? (g < 0 ? '건너편 봉우리를 보세요' : `${g + 1}번째 무리 · 몇 번 깜빡이나요?`) : W.st === 'ask' ? `${W.ans.length + 1}번째 무리는 몇 번? 위아래로 바꾸고 ${KEYN()}` : W.st === 'won' ? '똑같다! 건너편이 답했다' : `아니다 · 답은 ${W.code.join(', ')}`, q => {
-        const s = ctx.createLinearGradient(0, 0, 0, P.PH); s.addColorStop(0, '#080c22'); s.addColorStop(1, '#24304e'); ctx.fillStyle = s; ctx.fillRect(0, 0, P.PW, P.PH); for (let i = 0; i < 40; i++) q('#7a8ab8', hash(i, 3) * P.PW, hash(i, 7) * 170, 3, 3);
-        for (let x = 0; x < P.PW; x += 6) { const h = 150 + Math.max(0, 110 - Math.abs(x - 360) * 0.5) + Math.sin(x * 0.03) * 12; q('#141a34', x, P.PH - h, 6, h); if (Math.abs(x - 360) < 130) q('#c8d8ee', x, P.PH - h, 6, 9); }
+        const NEWBG = BOARDART.bg('bg-signal'); if (!NEWBG) { const s = ctx.createLinearGradient(0, 0, 0, P.PH); s.addColorStop(0, '#080c22'); s.addColorStop(1, '#24304e'); ctx.fillStyle = s; ctx.fillRect(0, 0, P.PW, P.PH); for (let i = 0; i < 40; i++) q('#7a8ab8', hash(i, 3) * P.PW, hash(i, 7) * 170, 3, 3); }
+        if (!NEWBG) for (let x = 0; x < P.PW; x += 6) { const h = 150 + Math.max(0, 110 - Math.abs(x - 360) * 0.5) + Math.sin(x * 0.03) * 12; q('#141a34', x, P.PH - h, 6, h); if (Math.abs(x - 360) < 130) q('#c8d8ee', x, P.PH - h, 6, 9); }
         if (!MAPART.prop('play-beacon', 360, 152, { k: 0.42 })) { q(INK, 336, 102, 48, 48); q('#5a5c68', 339, 105, 42, 42); q('#7c7e8a', 339, 105, 42, 6); } if (lit) { glowAt(360, 90, 130, [255, 150, 60]); flame(q, 360, 105, t, 1.8); }
         for (let i = 0; i < n; i++) { const x = 360 + (i - (n - 1) / 2) * 108, on = W.st === 'show' ? i === g : W.st === 'ask' && i === W.ans.length, v = W.ans[i] !== undefined ? W.ans[i] : on && W.st === 'ask' ? W.cur : 0; q(on ? '#ffe08a' : '#4a5478', x - 45, 285, 90, 84); q('#10142a', x - 39, 291, 78, 72);
           if (v) { textO(String(v), x, 318, 36, W.st === 'lost' && W.ans[i] !== W.code[i] ? '#ff9a8a' : UI.gold, 'center', true); for (let j = 0; j < v; j++) q('#ffb040', x - v * 7.5 + j * 15 + 3, 345, 9, 9); } else textO('?', x, 327, 30, '#6a76a0', 'center', true); }
@@ -88,7 +88,7 @@ window.PLAY_NIGHT2 = (() => {
     hud(W) {
       if (!W.on) return; const t = W.T, M = MIX[W.want], hard = count() >= 2, got = MIX[W.mask];
       P.board(`등불 섞기 · ${count() + 1}/4 · 손님 ${W.sold}/3`, W.st === 'ask' ? `왼쪽 불 · 위 물 · 오른쪽 나무를 켜고 끄기 · ${KEYN()} 내걸기 · 실수 ${W.miss}/${tune.mix_miss}` : W.st === 'yes' ? '마음에 든다며 값을 치렀다!' : `${M[0]} 등은 ${['불', '물', '나무'].filter((_, i) => W.want >> i & 1).join('+')}이었다`, q => {
-        q('#1c1426', 0, 0, P.PW, P.PH); for (let i = 0; i < 12; i++) q('#281c34', i * 60, 0, 30, P.PH); q('#5a3c28', 0, 330, P.PW, 70); q('#8a5e3a', 0, 330, P.PW, 6);
+        if (!BOARDART.bg('bg-mix', P.PW, P.PH, { dy: -14 })) { q('#1c1426', 0, 0, P.PW, P.PH); for (let i = 0; i < 12; i++) q('#281c34', i * 60, 0, 30, P.PH); q('#5a3c28', 0, 330, P.PW, 70); q('#8a5e3a', 0, 330, P.PW, 6); }
         const sp = A.SPR.peddler && A.SPR.peddler.idle; if (sp) { ctx.imageSmoothingEnabled = false; ctx.drawImage(sp.c, 60, 330 - sp.h * 5, sp.w * 5, sp.h * 5); } q(INK, 36, 24, 288, 66); q('#f4ead4', 39, 27, 282, 60); text(`${hard ? M[2] : M[0]} 등 하나 주시오`, 180, 58, 20, '#2a1c14', 'center', true);
         q('#0e0a14', 36, 102, 288, 12); q(W.time < 3 ? '#ff7a5a' : '#ffd070', 36, 102, 288 * Math.max(0, W.time / tune.mix_time), 12);
         for (let i = 0; i < 3; i++) { const x = 420 + i * 108, on = W.mask >> i & 1, h = NIGHT.HUE[i]; if (on) glowAt(x, 270, 78, h.g, 0.8); if (!MAPART.lamp('play-paper-lantern', x, 309, on ? h.c[0] : '#3a3448', { k: 1.4 })) { q(INK, x - 30, 225, 60, 84); q(on ? h.c[0] : '#3a3448', x - 27, 228, 54, 78); if (on) q(h.c[1], x - 12, 243, 24, 48); } textO(`${['←', '↑', '→'][i]} ${h.n}`, x, 324, 18, on ? h.c[0] : '#8a84a0', 'center', true); }
@@ -124,7 +124,7 @@ window.PLAY_NIGHT2 = (() => {
     hud(W) {
       if (!W.on) return; const t = W.T;
       P.board(`한밤의 경매 · ${count() + 1}/3`, W.st === 'ask' ? `셋 가운데 하나만 거짓말을 한다 · 좌우로 고르고 ${KEYN()}` : W.st === 'won' ? `들켰다! ${NAMES[W.liar]}의 말이 거짓이었다` : `${NAMES[W.liar]}가 거짓말쟁이였다 · 새 판을 벌인다`, q => {
-        q('#1a1420', 0, 0, P.PW, P.PH); q('#6a4428', 0, 318, P.PW, 82); q('#96643a', 0, 318, P.PW, 6); glowAt(360, 160, 330, [255, 170, 80], 0.25);
+        if (!BOARDART.bg('bg-auction', P.PW, P.PH, { dy: -12 })) { q('#1a1420', 0, 0, P.PW, P.PH); q('#6a4428', 0, 318, P.PW, 82); q('#96643a', 0, 318, P.PW, 6); } glowAt(360, 160, 330, [255, 170, 80], 0.25);
         const sp = A.SPR.club && A.SPR.club.idle; for (let i = 0; i < 3; i++) { const x = 126 + i * 234, on = i === W.cur, bad = W.st !== 'ask' && i === W.liar, hop = on && W.st === 'ask' ? Math.round(Math.abs(Math.sin(t * 5)) * 3) * 3 : 0;
           if (on) glowAt(x, 230, 120, [255, 210, 110], 0.5); if (sp) { ctx.imageSmoothingEnabled = false; const k = Math.min(4, 132 / sp.h); ctx.drawImage(sp.c, x - sp.w * k / 2, 306 - hop - sp.h * k, sp.w * k, sp.h * k); }
           if (i === 0) q('#e8e0c0', x - 30, 165 - hop, 9, 18); if (i === 1) { q(INK, x - 12, 195 - hop, 27, 12); } if (i === 2) q('#6a4a2c', x - 18, 216 - hop, 36, 18);
